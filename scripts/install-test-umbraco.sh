@@ -3,9 +3,11 @@ set -euo pipefail
 
 # Install test for ContentIntelligence.Umbraco (US-1222), entirely in Docker:
 #   1. packs the package from this repo;
-#   2. builds an empty Umbraco site from Umbraco's template and adds only that package (no code);
+#   2. builds an empty Umbraco site from Umbraco's template and adds only that package (no package
+#      code; a few sample pages are seeded as test scaffolding, so the Insights tab can be opened);
 #   3. starts it without Matomo settings: the dashboard must say "Matomo is not configured";
-#   4. starts it with the three settings: the dashboard must show Matomo's live figures.
+#   4. starts it with the three settings: the dashboard must show Matomo's live figures, and the
+#      home page's Insights tab must load its figures without errors.
 #
 #   scripts/install-test-umbraco.sh path/to/env-file [umbraco-version]
 #
@@ -41,7 +43,8 @@ done
 echo "== pack"
 mkdir -p "$WORK/pkgs"
 cp "$SCRIPT_DIR/install-test-umbraco/Dockerfile" "$WORK/"
-mkdir -p "$WORK/site-extra"
+# Test scaffolding only, not package setup: a few sample pages, so the Insights tab has documents.
+cp -R "$SCRIPT_DIR/listing-screenshots/site-extra" "$WORK/site-extra"
 docker run --rm -v "$REPO_ROOT":/src -v "$WORK/pkgs":/out -v ci-nuget:/root/.nuget/packages -w /src \
   mcr.microsoft.com/dotnet/sdk:10.0 \
   dotnet pack src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj -c Release -o /out --nologo -v q
@@ -60,7 +63,7 @@ check() { # $1 = unconfigured|configured
     ${SCREENSHOT_DIR:+-e SCREENSHOT=/shots/install-$1.png -v "$SCREENSHOT_DIR":/shots} \
     -v "$SCRIPT_DIR/install-test-umbraco/check.mjs":/check/check.mjs:ro \
     mcr.microsoft.com/playwright:v1.64.1-noble \
-    sh -c 'cd /tmp && npm init -y >/dev/null && npm i -s playwright@1.64.1 >/dev/null 2>&1 && cp /check/check.mjs . && node check.mjs'
+    sh -c 'cd /tmp && npm init -y >/dev/null && { npm i -s playwright@1.64.1 >/dev/null 2>/tmp/npm.err || { echo "ERROR: npm could not install Playwright:" >&2; tail -5 /tmp/npm.err >&2; exit 1; }; } && cp /check/check.mjs . && node check.mjs'
 }
 
 echo "== without Matomo settings"

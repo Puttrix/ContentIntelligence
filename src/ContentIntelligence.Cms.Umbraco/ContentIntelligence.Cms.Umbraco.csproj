@@ -21,15 +21,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Supported Umbraco versions: [17.8.0, 18.0.0) (US-1202), built against the lowest so
-         nothing newer can be used by accident. 17.8.0 rather than 17.0.0 because every earlier
-         17.x pulls in dependencies with known high-severity advisories (MessagePack 3.1.4,
-         System.Security.Cryptography.Pkcs/Xml; NU1903), same reasoning as Cms.Optimizely's 13.5.0.
-         The Demo runs 17.8.x. A new major is allowed only once it has been tested (ADR-010);
-         the host's own Umbraco version wins inside the range. -->
-    <PackageReference Include="Umbraco.Cms.Core" Version="[17.8.0, 18.0.0)" />
+    <!-- Supported Umbraco versions: [17.8.0, 19.0.0), Umbraco 17 and 18 in one package (ADR-010,
+         US-1223), built against the lowest so nothing newer can be used by accident. 17.8.0 rather
+         than 17.0.0 because every earlier 17.x pulls in dependencies with known high-severity
+         advisories (NU1903). On 18, 18.0-18.2 carry advisories of Umbraco's own dependencies; 18.3.0
+         is the first clean 18 and the tested one. The install test passes on 17.8.0 and 18.3.0.
+         A new major (19) is allowed only once it has been tested. -->
+    <PackageReference Include="Umbraco.Cms.Core" Version="[17.8.0, 19.0.0)" />
     <!-- AuthorizationPolicies.BackOfficeAccess for the API controller (US-1114). -->
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.8.0, 18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.8.0, 19.0.0)" />
   </ItemGroup>
 
   <ItemGroup>

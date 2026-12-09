@@ -21,7 +21,7 @@ Periods: today, yesterday, the last 7 or 30 days, this month, or a custom range.
 
 ## Requirements
 
-- Umbraco 17.8 or a later 17.x
+- Umbraco 17 (17.8 or later) or Umbraco 18 (18.3 or later recommended: 18.0–18.2 pull in packages with known security advisories)
 - A Matomo instance, self-hosted or Matomo Cloud (AI assistants need Matomo 5.5 or later)
 - A Matomo API token with view access to the site
 

@@ -1,5 +1,6 @@
 // Sample content for the listing screenshots (US-1204): a document type and a small, fictional site
 // tree, created once at startup so the Insights tab has real documents to open. Not part of the package.
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
@@ -13,13 +14,13 @@ namespace ListingScreenshots;
 public sealed class SampleContentComposer : IComposer
 {
     public void Compose(IUmbracoBuilder builder) =>
-        builder.AddNotificationHandler<UmbracoApplicationStartedNotification, SampleContent>();
+        builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, SampleContent>();
 }
 
 public sealed class SampleContent(IContentTypeService types, IContentService content, IShortStringHelper strings)
-    : INotificationHandler<UmbracoApplicationStartedNotification>
+    : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
-    public void Handle(UmbracoApplicationStartedNotification notification)
+    public async Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken cancellationToken)
     {
         if (content.GetRootContent().Any()) return;
 
@@ -28,7 +29,9 @@ public sealed class SampleContent(IContentTypeService types, IContentService con
             Key = Guid.NewGuid(), Alias = "page", Name = "Page", Icon = "icon-document", AllowedAsRoot = true,
         };
         page.AllowedContentTypes = [new ContentTypeSort(page.Key, 0, page.Alias)];
-        types.Save(page);
+        // CreateAsync exists in Umbraco 17 and 18 (18 removed the synchronous Save).
+        var created = await types.CreateAsync(page, Constants.Security.SuperUserKey);
+        if (!created.Success) throw new InvalidOperationException($"Sample document type not created: {created.Result}");
 
         IContent Add(string name, int parentId)
         {
