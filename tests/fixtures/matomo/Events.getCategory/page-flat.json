@@ -1,0 +1,30 @@
+[
+    {
+        "label": "Navigation - Menu Click",
+        "nb_visits": 1,
+        "nb_events": 1,
+        "nb_events_with_value": 0,
+        "sum_event_value": 0,
+        "min_event_value": null,
+        "max_event_value": null,
+        "sum_daily_nb_uniq_visitors": 1,
+        "nb_visits_percent_of_total": "50%",
+        "avg_event_value": 0,
+        "Events_EventCategory": "Navigation",
+        "Events_EventAction": "Menu Click"
+    },
+    {
+        "label": "UI - Accordion Click",
+        "nb_visits": 1,
+        "nb_events": 1,
+        "nb_events_with_value": 0,
+        "sum_event_value": 0,
+        "min_event_value": null,
+        "max_event_value": null,
+        "sum_daily_nb_uniq_visitors": 1,
+        "nb_visits_percent_of_total": "50%",
+        "avg_event_value": 0,
+        "Events_EventCategory": "UI",
+        "Events_EventAction": "Accordion Click"
+    }
+]

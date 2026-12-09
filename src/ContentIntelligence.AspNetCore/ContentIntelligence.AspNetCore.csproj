@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ContentIntelligence.Core\ContentIntelligence.Core.csproj" />
+    <ProjectReference Include="..\ContentIntelligence.Application\ContentIntelligence.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ControllerBase, ApiController, IActionResult - no CMS package (ADR-001, ADR-007). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

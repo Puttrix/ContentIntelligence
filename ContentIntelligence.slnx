@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ContentIntelligence.Application/ContentIntelligence.Application.csproj" />
+    <Project Path="src/ContentIntelligence.AspNetCore/ContentIntelligence.AspNetCore.csproj" />
+    <Project Path="src/ContentIntelligence.Cms.Optimizely/ContentIntelligence.Cms.Optimizely.csproj" />
+    <Project Path="src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj" />
+    <Project Path="src/ContentIntelligence.Core/ContentIntelligence.Core.csproj" />
+    <Project Path="src/ContentIntelligence.Domain/ContentIntelligence.Domain.csproj" />
+    <Project Path="src/ContentIntelligence.Infrastructure/ContentIntelligence.Infrastructure.csproj" />
+    <Project Path="src/ContentIntelligence.Providers.Matomo/ContentIntelligence.Providers.Matomo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ContentIntelligence.Application.Tests/ContentIntelligence.Application.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.ArchitectureTests/ContentIntelligence.ArchitectureTests.csproj" />
+    <Project Path="tests/ContentIntelligence.AspNetCore.Tests/ContentIntelligence.AspNetCore.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Cms.Optimizely.Tests/ContentIntelligence.Cms.Optimizely.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Cms.Umbraco.Tests/ContentIntelligence.Cms.Umbraco.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Core.Tests/ContentIntelligence.Core.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Infrastructure.Tests/ContentIntelligence.Infrastructure.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Providers.Matomo.Tests/ContentIntelligence.Providers.Matomo.Tests.csproj" />
+  </Folder>
+</Solution>

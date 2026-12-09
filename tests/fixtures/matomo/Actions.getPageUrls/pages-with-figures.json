@@ -1,0 +1,35 @@
+[
+  {
+    "label": "/company/careers/ - Others",
+    "nb_hits": 656,
+    "nb_visits": 600,
+    "segment": "pageUrl=^https%253A%252F%252Fexample.test%252Fcompany%252Fcareers"
+  },
+  {
+    "label": "/about",
+    "url": "https://example.test/about",
+    "nb_hits": 120,
+    "nb_visits": 90,
+    "bounce_rate": "35%",
+    "avg_time_on_page": 64,
+    "exit_rate": "41.5%"
+  },
+  {
+    "label": "/about",
+    "url": "https://staging.example.test/about",
+    "nb_hits": 3,
+    "nb_visits": 2,
+    "bounce_rate": "0%",
+    "avg_time_on_page": 10,
+    "exit_rate": "50%"
+  },
+  {
+    "label": "/blog/b",
+    "url": "https://example.test/blog/b?utm_source=x",
+    "nb_hits": "40",
+    "nb_visits": 30,
+    "bounce_rate": "60%",
+    "avg_time_on_page": 20,
+    "exit_rate": "70%"
+  }
+]

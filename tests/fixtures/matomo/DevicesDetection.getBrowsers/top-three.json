@@ -1,0 +1,17 @@
+[
+    {
+        "label": "Chrome",
+        "nb_visits": 28517,
+        "logo": "plugins/Morpheus/icons/dist/browsers/CH.png"
+    },
+    {
+        "label": "Mobile Safari",
+        "nb_visits": 14195,
+        "logo": "plugins/Morpheus/icons/dist/browsers/MF.png"
+    },
+    {
+        "label": "Firefox",
+        "nb_visits": 14136,
+        "logo": "plugins/Morpheus/icons/dist/browsers/FF.png"
+    }
+]

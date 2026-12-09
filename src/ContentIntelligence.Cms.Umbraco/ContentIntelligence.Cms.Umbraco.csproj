@@ -1,0 +1,88 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <ItemGroup>
+    <!-- PrivateAssets="All" stops pack from emitting a NuGet <dependency> for these
+         (there's no separate package for them) - CopyProjectReferencesToPackage below
+         flattens their DLLs into this package's lib/ folder instead. -->
+    <ProjectReference Include="..\ContentIntelligence.Core\ContentIntelligence.Core.csproj" PrivateAssets="All" />
+    <ProjectReference Include="..\ContentIntelligence.Application\ContentIntelligence.Application.csproj" PrivateAssets="All" />
+    <ProjectReference Include="..\ContentIntelligence.AspNetCore\ContentIntelligence.AspNetCore.csproj" PrivateAssets="All" />
+    <!-- Matomo is bundled, not a separate package (ADR-010, US-1222): a site installs only this
+         package, and the composer registers it. Infrastructure (response caching) is referenced
+         directly: Providers.Matomo references it privately, so it wouldn't be packed otherwise. -->
+    <ProjectReference Include="..\ContentIntelligence.Providers.Matomo\ContentIntelligence.Providers.Matomo.csproj" PrivateAssets="All" />
+    <ProjectReference Include="..\ContentIntelligence.Infrastructure\ContentIntelligence.Infrastructure.csproj" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brings in ControllerBase, ApiController, IActionResult, etc.
+         The Razor SDK alone does not pull ASP.NET Core MVC for class libraries. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Supported Umbraco versions: [17.8.0, 18.0.0) (US-1202), built against the lowest so
+         nothing newer can be used by accident. 17.8.0 rather than 17.0.0 because every earlier
+         17.x pulls in dependencies with known high-severity advisories (MessagePack 3.1.4,
+         System.Security.Cryptography.Pkcs/Xml; NU1903), same reasoning as Cms.Optimizely's 13.5.0.
+         The Demo runs 17.8.x. A new major is allowed only once it has been tested (ADR-010);
+         the host's own Umbraco version wins inside the range. -->
+    <PackageReference Include="Umbraco.Cms.Core" Version="[17.8.0, 18.0.0)" />
+    <!-- AuthorizationPolicies.BackOfficeAccess for the API controller (US-1114). -->
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.8.0, 18.0.0)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The bundled Matomo provider's own dependency (US-1222): PrivateAssets on its project
+         reference keeps it out of the nuspec, so this package declares it instead. The other
+         Microsoft.Extensions packages Matomo and Infrastructure use come with ASP.NET Core
+         (the FrameworkReference above). Keep in step with Providers.Matomo. -->
+    <PackageReference Include="Microsoft.Extensions.Http.Polly" Version="10.0.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Required so the App_Plugins/ContentIntelligence wwwroot content (dashboard
+         manifest + Lit bundle) is exposed to the host as static web assets. -->
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <!-- RCLs namespace static web assets under /_content/{PackageId}/ by default.
+         Umbraco's App_Plugins auto-discovery scans literal /App_Plugins/* paths, so
+         this must be served from the root instead. -->
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- The installable Umbraco package (ADR-010, US-1202). Shared metadata (authors,
+         license, icon, URLs) is in Directory.Build.props. Version 0.1.0-local is for the
+         Demo (match its Directory.Packages.props entry); a release passes -p:Version. -->
+    <IsPackable>true</IsPackable>
+    <PackageId>ContentIntelligence.Umbraco</PackageId>
+    <Version>0.1.0-local</Version>
+    <Title>Content Intelligence for Umbraco</Title>
+    <Description>Matomo analytics inside the Umbraco backoffice: a site dashboard and an Insights tab on every page, with views, visitors, traffic sources, goals, events, site search, page flow, devices and pages that need attention. Aggregated data only; the Matomo token stays on the server.</Description>
+    <!-- umbraco-marketplace lists the package on marketplace.umbraco.com; only this package
+         carries it. VersionDependencyMode stays at its default (the package adds backoffice UI). -->
+    <PackageTags>umbraco-marketplace;umbraco;umbraco-cms;matomo;analytics;content;dashboard</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Core/Domain/Application/AspNetCore/Infrastructure/Providers.Matomo aren't published as
+         separate packages (ADR-010), so their DLLs are flattened into this package instead of
+         becoming NuGet dependencies. -->
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\package\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\docs\package\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,8 @@
+[
+  { "label": "Search Engines", "nb_visits": 4852, "referrer_type": 2, "segment": "referrerType==search" },
+  { "label": "Direct Entry", "nb_visits": 4054, "referrer_type": 1, "segment": "referrerType==direct" },
+  { "label": "Websites", "nb_visits": 3110, "referrer_type": 3, "segment": "referrerType==website" },
+  { "label": "Social Networks", "nb_visits": 1407, "referrer_type": 7, "segment": "referrerType==social" },
+  { "label": "AI Assistants", "nb_visits": 12, "referrer_type": 9, "segment": "referrerType==ai" },
+  { "label": "Something New", "nb_visits": 2, "referrer_type": 42, "segment": "referrerType==newthing" }
+]

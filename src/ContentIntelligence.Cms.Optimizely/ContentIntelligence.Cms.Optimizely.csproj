@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <ItemGroup>
+    <!-- PrivateAssets="All": flattened into this package's lib/ folder at pack
+         time (US-1105), same as Cms.Umbraco - no separate Core packages yet. -->
+    <ProjectReference Include="..\ContentIntelligence.Core\ContentIntelligence.Core.csproj" PrivateAssets="All" />
+    <ProjectReference Include="..\ContentIntelligence.Application\ContentIntelligence.Application.csproj" PrivateAssets="All" />
+    <ProjectReference Include="..\ContentIntelligence.AspNetCore\ContentIntelligence.AspNetCore.csproj" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Optimizely CMS 13 (.NET 10), restored from nuget.optimizely.com (nuget.config).
+         This is the package's minimum supported CMS version (">= 13.5.0" in the nuspec),
+         so it is pinned explicitly - a floating "13.*" silently raises the minimum
+         whenever Optimizely ships. 13.5.0 rather than 13.0.0 because 13.0.0's
+         dependency closure has known high-severity advisories (SixLabors.ImageSharp
+         3.1.12, System.Security.Cryptography.Pkcs/Xml 10.0.x; NU1903). Hosts on 13.0-13.4
+         must upgrade - EPiServer packages pin each other exactly, so mixing fails (NU1107). -->
+    <PackageReference Include="EPiServer.CMS.UI.Core" Version="13.5.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Local test package (US-1105) - not published anywhere. Installed into
+         a local OptimizelyDemo site via scripts/pack-cms-optimizely-to-demo.sh.
+         The dashboard bundle (wwwroot/content-intelligence) ships as static web
+         assets under /_content/ContentIntelligence.Cms.Optimizely/. -->
+    <IsPackable>true</IsPackable>
+    <PackageId>ContentIntelligence.Cms.Optimizely</PackageId>
+    <Version>0.1.0-local</Version>
+    <!-- Core/Domain/Application/AspNetCore aren't published as separate packages yet,
+         so their DLLs are flattened into this package instead of becoming NuGet dependencies. -->
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

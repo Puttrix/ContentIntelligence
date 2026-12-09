@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- Package metadata shared by every published package (ADR-015, US-1202). A change of
+       owner means updating Authors, Company and Copyright here in the next release. -->
+  <PropertyGroup>
+    <Authors>Putte Arvfors</Authors>
+    <Company>Putte Arvfors</Company>
+    <Copyright>Copyright (c) 2026 Putte Arvfors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Puttrix/ContentIntelligence</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Puttrix/ContentIntelligence</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+  </PropertyGroup>
+</Project>

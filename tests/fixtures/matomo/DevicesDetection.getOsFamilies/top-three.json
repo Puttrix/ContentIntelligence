@@ -1,0 +1,17 @@
+[
+    {
+        "label": "GNU/Linux",
+        "nb_visits": 14341,
+        "logo": "plugins/Morpheus/icons/dist/os/LIN.png"
+    },
+    {
+        "label": "iOS",
+        "nb_visits": 14195,
+        "logo": "plugins/Morpheus/icons/dist/os/IOS.png"
+    },
+    {
+        "label": "Mac",
+        "nb_visits": 14176,
+        "logo": "plugins/Morpheus/icons/dist/os/MAC.png"
+    }
+]

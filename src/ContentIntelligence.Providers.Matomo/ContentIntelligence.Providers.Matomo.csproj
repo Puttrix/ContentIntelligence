@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- PrivateAssets="All" stops pack from emitting a NuGet <dependency> for Core
+         (no separate Core package exists). CopyProjectReferencesToPackage below
+         flattens Core/Domain DLLs into this package's lib/ folder instead. -->
+    <ProjectReference Include="..\ContentIntelligence.Core\ContentIntelligence.Core.csproj" PrivateAssets="All" />
+    <!-- Response caching decorator (US-672); flattened into this package the same way. -->
+    <ProjectReference Include="..\ContentIntelligence.Infrastructure\ContentIntelligence.Infrastructure.csproj" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Polly" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.0" />
+    <!-- Infrastructure's own dependencies: its PrivateAssets reference above doesn't pass them
+         on, so this package must declare them for the flattened Infrastructure.dll (US-672). -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ContentIntelligence.Providers.Matomo.Tests" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>ContentIntelligence.Providers.Matomo</PackageId>
+    <Version>0.1.0-local</Version>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

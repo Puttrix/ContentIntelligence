@@ -1,0 +1,104 @@
+{
+    "date": "Dec 2 – 8, 2026",
+    "previousPages": [
+        {
+            "label": "example.test/blog/announcements/announcements-187",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/company/contact/contact-087",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/company/leadership/leadership-083",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/products/enterprise/enterprise-307",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/products/enterprise/enterprise-371",
+            "referrals": 1
+        },
+        {
+            "label": "Others",
+            "referrals": 1
+        }
+    ],
+    "previousSiteSearches": [],
+    "pageMetrics": {
+        "loops": 0,
+        "pageviews": 10,
+        "entries": 4,
+        "exits": 2
+    },
+    "followingPages": [
+        {
+            "label": "example.test/company/careers/careers-309",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/company/contact/contact-109",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/company/contact/contact-255",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/documentation/examples/examples-126",
+            "referrals": 1
+        },
+        {
+            "label": "example.test/resources/downloads/downloads-045",
+            "referrals": 1
+        },
+        {
+            "label": "Others",
+            "referrals": 3
+        }
+    ],
+    "followingSiteSearches": [],
+    "outlinks": [],
+    "downloads": [],
+    "referrers": [
+        {
+            "label": "From search engines",
+            "shortName": "search",
+            "visits": 2,
+            "details": [
+                {
+                    "label": "DuckDuckGo",
+                    "referrals": "1"
+                },
+                {
+                    "label": "Google",
+                    "referrals": "1"
+                }
+            ]
+        },
+        {
+            "label": "From social networks",
+            "shortName": "social",
+            "visits": 1,
+            "details": [
+                {
+                    "label": "Sourceforge",
+                    "referrals": "1"
+                }
+            ]
+        },
+        {
+            "label": "From websites",
+            "shortName": "website",
+            "visits": 1,
+            "details": [
+                {
+                    "label": "https://moz.com/",
+                    "referrals": "1"
+                }
+            ]
+        }
+    ]
+}

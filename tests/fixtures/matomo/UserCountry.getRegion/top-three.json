@@ -1,0 +1,17 @@
+[
+    {
+        "label": "California, United States",
+        "nb_visits": 5727,
+        "logo": "plugins/Morpheus/icons/dist/flags/us.png"
+    },
+    {
+        "label": "Sachsen, Germany",
+        "nb_visits": 3846,
+        "logo": "plugins/Morpheus/icons/dist/flags/de.png"
+    },
+    {
+        "label": "England, United Kingdom",
+        "nb_visits": 3635,
+        "logo": "plugins/Morpheus/icons/dist/flags/gb.png"
+    }
+]

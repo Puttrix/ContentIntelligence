@@ -1,0 +1,4 @@
+[
+  { "idsite": "3", "idgoal": "1", "name": "Contact form", "match_attribute": "url", "pattern": "/company/contact/thanks", "revenue": "0" },
+  { "idsite": "3", "idgoal": "2", "name": "Newsletter sign-up", "match_attribute": "event_category", "pattern": "Newsletter", "revenue": "0" }
+]

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "Category": "Analytics & Insights",
+  "AlternateCategory": "Editor Tools",
+  "PackageType": "Integration",
+  "LicenseTypes": [
+    "Free"
+  ],
+  "Tags": [
+    "matomo",
+    "analytics",
+    "content insights",
+    "editor dashboard",
+    "privacy friendly"
+  ],
+  "AuthorDetails": {
+    "Name": "Putte Arvfors",
+    "Url": "https://github.com/Puttrix",
+    "ImageUrl": "https://github.com/Puttrix.png"
+  },
+  "DocumentationUrl": "https://github.com/Puttrix/ContentIntelligence/blob/HEAD/docs/package/README.md",
+  "IssueTrackerUrl": "https://github.com/Puttrix/ContentIntelligence/issues",
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/dashboard.png",
+      "Caption": "The dashboard in the Content section: the site's figures with trends, visitors right now, and the pages that need attention, with the reasons."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/insights.png",
+      "Caption": "The Insights tab on a page: its status with plain-language reasons, its figures against the previous period, and visits per day."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/insights-page-flow.png",
+      "Caption": "Page flow in the Insights tab: where the page's visitors came from and where they went next, with its devices and locations."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/traffic-sources.png",
+      "Caption": "Traffic sources, including AI assistants such as ChatGPT, with the top websites and campaigns."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/goals-and-events.png",
+      "Caption": "Goal conversions and tracked events with their trends; form submits can be highlighted as conversion-like."
+    }
+  ]
+}

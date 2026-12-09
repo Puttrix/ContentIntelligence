@@ -1,0 +1,41 @@
+@model ContentIntelligence.Cms.Optimizely.Controllers.InsightsPageModel
+@* Page Insights panel (US-1136), shown inside the edit UI's iframe gadget - so a bare
+   page, without the CMS platform navigation the dashboard page has. *@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Content Intelligence Insights</title>
+    <script type="module" src="@Url.Content("~/_content/ContentIntelligence.Cms.Optimizely/content-intelligence/dashboard.js")"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            font-size: 14px;
+            background: #fff;
+        }
+
+        content-intelligence-page-insights {
+            --uui-size-layout-1: 12px;
+        }
+
+        .not-a-page {
+            margin: 12px;
+            color: #6f6f72;
+        }
+    </style>
+</head>
+<body>
+    @if (Model.PageUrl is null)
+    {
+        <p class="not-a-page">Not a page: select a page to see its analytics.</p>
+    }
+    else
+    {
+        <content-intelligence-page-insights api-base="@Url.Content("~/content-intelligence/api")" page-url="@Model.PageUrl"></content-intelligence-page-insights>
+    }
+</body>
+</html>

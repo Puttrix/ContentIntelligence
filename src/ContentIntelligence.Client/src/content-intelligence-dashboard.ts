@@ -1,0 +1,721 @@
+// Plain "lit": the Umbraco build aliases this to Umbraco's own Lit
+// (@umbraco-cms/backoffice/external/lit); the standalone build bundles it.
+import { html, css } from "lit";
+import {
+  type CustomRange,
+  type LoadState,
+  type PeriodChoice,
+  ContentIntelligenceApiElement,
+  DEFAULT_PERIOD,
+  defaultCustomRange,
+  periodQuery,
+  rangeError,
+  renderPeriodPicker,
+  baseStyles,
+  comparisonNote,
+  renderStats,
+  type Stat,
+  NO_UNIQUE_VISITORS,
+  renderNotAvailable,
+  renderNotConfigured,
+} from "./shared.js";
+import type { VisitsOverTime } from "./visits-chart.js";
+import type { TrafficSources } from "./sources.js";
+import type { GoalsResponse } from "./goals.js";
+import type { EventsResponse } from "./events.js";
+import type { SiteSearchResponse } from "./site-search.js";
+import type { AudienceResponse } from "./audience.js";
+import { type AttentionList, renderStatusBadge, statusStyles } from "./status.js";
+
+interface SiteSummary {
+  visits: number;
+  pageViews: number;
+  /** null when Matomo has no figure for the period (US-1154). */
+  uniqueVisitors: number | null;
+  bounceRate: number;
+  avgTimeOnSiteSeconds: number;
+  goalsConverted: number;
+  /** The comparable earlier window (US-1145); null when it couldn't be fetched. */
+  previous?: Omit<SiteSummary, "previous"> | null;
+}
+
+interface LiveVisitors {
+  visitors: number;
+  lastMinutes: number;
+}
+
+interface PageTrafficSummary {
+  url: string;
+  pageViews: number;
+  /** null when Matomo has no figure for the period (US-1154). */
+  uniqueVisitors: number | null;
+  bounceRate: number;
+}
+
+/**
+ * CMS-neutral Content Intelligence dashboard (US-670, US-695, US-696, US-697, US-698, US-1104, US-1148, US-1151, US-1215).
+ * With several analytics sites (US-1213, ADR-012) a site selector picks the site every figure is for.
+ * Fetches site-wide analytics from the shared server-side API
+ * (ContentIntelligenceApiControllerBase, ADR-007) so the Matomo token never
+ * reaches the browser. Each CMS entry point registers the element and
+ * supplies its own API route via the `api-base` attribute.
+ */
+export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiElement {
+  static properties = {
+    ...ContentIntelligenceApiElement.properties,
+    _loadState: { state: true },
+    _summary: { state: true },
+    _errorMessage: { state: true },
+    _period: { state: true },
+    _range: { state: true },
+    _sites: { state: true },
+    _site: { state: true },
+    _topPagesState: { state: true },
+    _topPages: { state: true },
+    _topPagesError: { state: true },
+    _live: { state: true },
+    _visitsState: { state: true },
+    _visits: { state: true },
+    _visitsError: { state: true },
+    _sourcesState: { state: true },
+    _goalsState: { state: true },
+    _goals: { state: true },
+    _goalsError: { state: true },
+    _eventsState: { state: true },
+    _events: { state: true },
+    _eventsError: { state: true },
+    _searchState: { state: true },
+    _search: { state: true },
+    _searchError: { state: true },
+    _audienceState: { state: true },
+    _audience: { state: true },
+    _audienceError: { state: true },
+    _sources: { state: true },
+    _sourcesError: { state: true },
+    _liveLoading: { state: true },
+    _liveError: { state: true },
+    _attentionState: { state: true },
+    _attention: { state: true },
+    _attentionError: { state: true },
+  };
+
+  declare _loadState: LoadState;
+  declare _summary: SiteSummary | null;
+  declare _errorMessage: string;
+  declare _period: PeriodChoice;
+  declare _range: CustomRange;
+  /** The configured sites, default first (ADR-012); a selector shows only when there are several. */
+  declare _sites: { key: string; name: string; isDefault: boolean }[];
+  /** The chosen site's key; "" for the default site. */
+  declare _site: string;
+  declare _topPagesState: LoadState;
+  declare _topPages: PageTrafficSummary[];
+  declare _topPagesError: string;
+  declare _live: LiveVisitors | null;
+  declare _visitsState: LoadState;
+  declare _visits: VisitsOverTime | null;
+  declare _visitsError: string;
+  declare _sourcesState: LoadState;
+  declare _goalsState: LoadState;
+  declare _goals: GoalsResponse | null;
+  declare _goalsError: string;
+  declare _eventsState: LoadState;
+  declare _events: EventsResponse | null;
+  declare _eventsError: string;
+  declare _searchState: LoadState;
+  declare _search: SiteSearchResponse | null;
+  declare _searchError: string;
+  declare _audienceState: LoadState;
+  declare _audience: AudienceResponse | null;
+  declare _audienceError: string;
+  declare _sources: TrafficSources | null;
+  declare _sourcesError: string;
+  declare _liveLoading: boolean;
+  declare _liveError: string;
+  declare _attentionState: LoadState;
+  declare _attention: AttentionList | null;
+  declare _attentionError: string;
+
+  constructor() {
+    super();
+    this._loadState = "loading";
+    this._summary = null;
+    this._errorMessage = "";
+    this._period = DEFAULT_PERIOD;
+    this._range = defaultCustomRange();
+    this._sites = [];
+    this._site = "";
+    this._topPagesState = "loading";
+    this._topPages = [];
+    this._topPagesError = "";
+    this._live = null;
+    this._visitsState = "loading";
+    this._visits = null;
+    this._visitsError = "";
+    this._sourcesState = "loading";
+    this._sources = null;
+    this._goalsState = "loading";
+    this._goals = null;
+    this._goalsError = "";
+    this._eventsState = "loading";
+    this._events = null;
+    this._eventsError = "";
+    this._searchState = "loading";
+    this._search = null;
+    this._searchError = "";
+    this._audienceState = "loading";
+    this._audience = null;
+    this._audienceError = "";
+    this._sourcesError = "";
+    this._liveLoading = true;
+    this._liveError = "";
+    this._attentionState = "loading";
+    this._attention = null;
+    this._attentionError = "";
+  }
+
+  static styles = [
+    baseStyles,
+    statusStyles,
+    css`
+    h1 {
+      margin: 0 0 16px;
+    }
+
+    h2 {
+      margin: 32px 0 12px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 900px;
+      background: var(--uui-color-surface, #fff);
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--uui-color-border, #e0e0e0);
+    }
+
+    th {
+      font-size: 0.8rem;
+      color: var(--uui-color-text-alt, #6f6f72);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td.numeric,
+    th.numeric {
+      text-align: right;
+    }
+
+    /* Live visitors (US-698): set apart from the period-aware cards - it ignores the period picker. */
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 14px 20px;
+      border: 1px solid var(--uui-color-border, #e0e0e0);
+      border-left: 4px solid var(--uui-color-positive, #2bc37c);
+      border-radius: 6px;
+      background: var(--uui-color-surface, #fff);
+    }
+
+    .live .value {
+      font-size: 1.6rem;
+    }
+
+    .live.is-loading .value {
+      opacity: 0.4;
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--uui-color-positive, #2bc37c);
+      animation: live-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes live-pulse {
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot {
+        animation: none;
+      }
+    }
+
+    .live-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Needs attention (US-1215): one row per page, badge first, so the status reads before the URL. */
+    .attention {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-width: 900px;
+      background: var(--uui-color-surface, #fff);
+      border: 1px solid var(--uui-color-border, #e0e0e0);
+      border-radius: 6px;
+    }
+
+    .attention li {
+      display: grid;
+      grid-template-columns: 11rem 1fr;
+      gap: 4px 16px;
+      align-items: baseline;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--uui-color-border, #e0e0e0);
+    }
+
+    .attention li:last-child {
+      border-bottom: none;
+    }
+
+    .attention .page {
+      word-break: break-all;
+    }
+
+    .attention .reason {
+      grid-column: 2;
+      font-size: 0.85rem;
+    }
+
+    .attention-note {
+      font-size: 0.85rem;
+      margin: 0 0 12px;
+    }
+  `,
+  ];
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.checkSetup();
+    this.#fetchLive();
+    this.#fetchAnalytics();
+    this.#fetchTopPages();
+    this.#fetchVisits();
+    this.#fetchSources();
+    this.#fetchGoals();
+    this.#fetchEvents();
+    this.#fetchSearch();
+    this.#fetchAudience();
+    this.#fetchAttention();
+    this.#fetchSites();
+  }
+
+  async #fetchSites() {
+    try {
+      const res = await this.apiGet("/sites");
+      if (res.ok) this._sites = (await res.json()) as typeof this._sites;
+    } catch {
+      // No selector: the default site's figures still show.
+    }
+  }
+
+  #onSiteChange(e: Event) {
+    this._site = (e.target as HTMLSelectElement).value;
+    this.#fetchLive();
+    this.#fetchPeriod();
+  }
+
+  /** `&site=key` for a site other than the default, else nothing (single-site requests stay unchanged). */
+  get #siteQuery() {
+    return this._site ? `&site=${encodeURIComponent(this._site)}` : "";
+  }
+
+  #renderSitePicker() {
+    if (this._sites.length < 2) return "";
+    return html`
+      <div class="toolbar">
+        <select aria-label="Site" class="site-select" .value=${this._site} @change=${this.#onSiteChange}>
+          ${this._sites.map((s) => html`<option value=${s.isDefault ? "" : s.key} ?selected=${(s.isDefault ? "" : s.key) === this._site}>${s.name}</option>`)}
+        </select>
+      </div>
+    `;
+  }
+
+  #onRefreshLive() {
+    this.#fetchLive();
+  }
+
+  #onPeriodChange(period: PeriodChoice) {
+    this._period = period;
+    this.#fetchPeriod();
+  }
+
+  #onRangeChange(range: CustomRange) {
+    this._range = range;
+    this.#fetchPeriod();
+  }
+
+  /** The query for the chosen period (US-1211): a preset, or the custom range's dates. */
+  get #query() {
+    return periodQuery(this._period, this._range) + this.#siteQuery;
+  }
+
+  /** Refetches everything that depends on the period; nothing while a custom range is invalid (the picker says why). */
+  #fetchPeriod() {
+    if (this._period === "Custom" && rangeError(this._range)) return;
+    this._loadState = "loading";
+    this._topPagesState = "loading";
+    this.#fetchAnalytics();
+    this.#fetchTopPages();
+    this.#fetchVisits();
+    this.#fetchSources();
+    this.#fetchGoals();
+    this.#fetchEvents();
+    this.#fetchSearch();
+    this.#fetchAudience();
+    this.#fetchAttention();
+  }
+
+  #attentionRequest = 0;
+
+  async #fetchAttention() {
+    const request = ++this.#attentionRequest;
+    this._attentionState = "loading";
+    try {
+      const res = await this.apiGetLatest("attention", `/attention?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const attention = (await res.json()) as AttentionList;
+      if (request !== this.#attentionRequest) return;
+      this._attention = attention;
+      this._attentionState = "loaded";
+    } catch (e) {
+      if (request !== this.#attentionRequest) return;
+      this._attentionError = e instanceof Error ? e.message : "Unknown error";
+      this._attentionState = "error";
+    }
+  }
+
+  #renderAttention() {
+    if (this._attentionState === "error") return html`<p class="error">Could not load pages that need attention: ${this._attentionError}</p>`;
+    if (this._attention === null) return html`<p class="muted">Judging pages&hellip;</p>`;
+    const { covered, pages } = this._attention;
+    const pagesWord = covered === 1 ? "page" : "pages";
+    if (covered === 0) return html`<p class="muted attention-empty">No page traffic to judge in this period.</p>`;
+    return html`
+      <p class="muted attention-note">
+        ${pages.length === 0
+          ? `None of the ${covered.toLocaleString()} most visited ${pagesWord} in this period and the one before needs attention.`
+          : `Based on the ${covered.toLocaleString()} most visited ${pagesWord} in this period and the one before.`}
+      </p>
+      ${pages.length === 0
+        ? ""
+        : html`<ul class="attention" aria-busy=${this._attentionState === "loading"}>
+            ${pages.map(
+              (p) => html`
+                <li data-level=${p.status.level}>
+                  ${renderStatusBadge(p.status.level)}
+                  <span class="page">${p.editUrl ? html`<a href=${p.editUrl}>${p.url}</a>` : p.url}</span>
+                  <span class="muted reason">${p.status.reasons[0]?.text ?? ""}</span>
+                </li>
+              `
+            )}
+          </ul>`}
+    `;
+  }
+
+  /** Guards against a slow response for an earlier period overwriting a newer one. */
+  #visitsRequest = 0;
+
+  async #fetchVisits() {
+    const request = ++this.#visitsRequest;
+    this._visitsState = "loading";
+    try {
+      const res = await this.apiGetLatest("visits-over-time", `/visits-over-time?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const visits = (await res.json()) as VisitsOverTime;
+      if (request !== this.#visitsRequest) return;
+      this._visits = visits;
+      this._visitsState = "loaded";
+    } catch (e) {
+      if (request !== this.#visitsRequest) return;
+      this._visitsError = e instanceof Error ? e.message : "Unknown error";
+      this._visitsState = "error";
+    }
+  }
+
+  #sourcesRequest = 0;
+
+  async #fetchSources() {
+    const request = ++this.#sourcesRequest;
+    this._sourcesState = "loading";
+    try {
+      const res = await this.apiGetLatest("sources", `/sources?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const sources = (await res.json()) as TrafficSources;
+      if (request !== this.#sourcesRequest) return;
+      this._sources = sources;
+      this._sourcesState = "loaded";
+    } catch (e) {
+      if (request !== this.#sourcesRequest) return;
+      this._sourcesError = e instanceof Error ? e.message : "Unknown error";
+      this._sourcesState = "error";
+    }
+  }
+
+  #goalsRequest = 0;
+
+  async #fetchGoals() {
+    const request = ++this.#goalsRequest;
+    this._goalsState = "loading";
+    try {
+      const res = await this.apiGetLatest("goals", `/goals?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const goals = (await res.json()) as GoalsResponse;
+      if (request !== this.#goalsRequest) return;
+      this._goals = goals;
+      this._goalsState = "loaded";
+    } catch (e) {
+      if (request !== this.#goalsRequest) return;
+      this._goalsError = e instanceof Error ? e.message : "Unknown error";
+      this._goalsState = "error";
+    }
+  }
+
+  #eventsRequest = 0;
+
+  async #fetchEvents() {
+    const request = ++this.#eventsRequest;
+    this._eventsState = "loading";
+    try {
+      const res = await this.apiGetLatest("events", `/events?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const events = (await res.json()) as EventsResponse;
+      if (request !== this.#eventsRequest) return;
+      this._events = events;
+      this._eventsState = "loaded";
+    } catch (e) {
+      if (request !== this.#eventsRequest) return;
+      this._eventsError = e instanceof Error ? e.message : "Unknown error";
+      this._eventsState = "error";
+    }
+  }
+
+  #searchRequest = 0;
+
+  async #fetchSearch() {
+    const request = ++this.#searchRequest;
+    this._searchState = "loading";
+    try {
+      const res = await this.apiGetLatest("site-search", `/site-search?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const search = (await res.json()) as SiteSearchResponse;
+      if (request !== this.#searchRequest) return;
+      this._search = search;
+      this._searchState = "loaded";
+    } catch (e) {
+      if (request !== this.#searchRequest) return;
+      this._searchError = e instanceof Error ? e.message : "Unknown error";
+      this._searchState = "error";
+    }
+  }
+
+  #audienceRequest = 0;
+
+  async #fetchAudience() {
+    const request = ++this.#audienceRequest;
+    this._audienceState = "loading";
+    try {
+      const res = await this.apiGetLatest("audience", `/audience?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const audience = (await res.json()) as AudienceResponse;
+      if (request !== this.#audienceRequest) return;
+      this._audience = audience;
+      this._audienceState = "loaded";
+    } catch (e) {
+      if (request !== this.#audienceRequest) return;
+      this._audienceError = e instanceof Error ? e.message : "Unknown error";
+      this._audienceState = "error";
+    }
+  }
+
+  #analyticsRequest = 0;
+
+  async #fetchAnalytics() {
+    const request = ++this.#analyticsRequest;
+    try {
+      const res = await this.apiGetLatest("analytics", `/analytics?${this.#query}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const summary = (await res.json()) as SiteSummary;
+      if (request !== this.#analyticsRequest) return;
+      this._summary = summary;
+      this._loadState = "loaded";
+    } catch (e) {
+      if (request !== this.#analyticsRequest) return;
+      this._errorMessage = e instanceof Error ? e.message : "Unknown error";
+      this._loadState = "error";
+    }
+  }
+
+  #liveRequest = 0;
+
+  async #fetchLive() {
+    const request = ++this.#liveRequest;
+    this._liveLoading = true;
+    this._liveError = "";
+    try {
+      // no-store: the live count must always be fresh (the API also sends Cache-Control: no-store).
+      const res = await this.apiGet(`/live${this._site ? `?site=${encodeURIComponent(this._site)}` : ""}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const live = (await res.json()) as LiveVisitors;
+      if (request !== this.#liveRequest) return;
+      this._live = live;
+    } catch (e) {
+      if (request !== this.#liveRequest) return;
+      this._liveError = e instanceof Error ? e.message : "Unknown error";
+    } finally {
+      if (request === this.#liveRequest) this._liveLoading = false;
+    }
+  }
+
+  #topPagesRequest = 0;
+
+  async #fetchTopPages() {
+    const request = ++this.#topPagesRequest;
+    try {
+      const res = await this.apiGetLatest("top-pages", `/top-pages?${this.#query}&count=10`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const pages = (await res.json()) as PageTrafficSummary[];
+      if (request !== this.#topPagesRequest) return;
+      this._topPages = pages;
+      this._topPagesState = "loaded";
+    } catch (e) {
+      if (request !== this.#topPagesRequest) return;
+      this._topPagesError = e instanceof Error ? e.message : "Unknown error";
+      this._topPagesState = "error";
+    }
+  }
+
+  #renderLive() {
+    return html`
+      <div class="live ${this._liveLoading ? "is-loading" : ""}" aria-live="polite" aria-busy=${this._liveLoading}>
+        <span class="live-dot" aria-hidden="true"></span>
+        <div class="live-body">
+          ${this._liveError
+            ? html`<span class="error">Live count unavailable: ${this._liveError}</span>`
+            : html`<span class="value">${this._live ? this._live.visitors.toLocaleString() : "\u2013"}</span>`}
+          <span class="label">Visitors right now &middot; last ${this._live?.lastMinutes ?? 30} min</span>
+        </div>
+        <button @click=${this.#onRefreshLive} ?disabled=${this._liveLoading}>
+          ${this._liveLoading ? "Refreshing\u2026" : "Refresh"}
+        </button>
+      </div>
+    `;
+  }
+
+  #stats(s: SiteSummary): Stat[] {
+    const p = s.previous ?? undefined;
+    return [
+      { label: "Visits", value: s.visits, previous: p?.visits, kind: "count" },
+      { label: "Page views", value: s.pageViews, previous: p?.pageViews, kind: "count" },
+      { label: "Unique visitors", value: s.uniqueVisitors, previous: p?.uniqueVisitors, kind: "count", missing: NO_UNIQUE_VISITORS },
+      { label: "Bounce rate", value: s.bounceRate, previous: p?.bounceRate, kind: "rate" },
+      { label: "Avg. time on site", value: s.avgTimeOnSiteSeconds, previous: p?.avgTimeOnSiteSeconds, kind: "duration" },
+      { label: "Goals converted", value: s.goalsConverted, previous: p?.goalsConverted, kind: "count" },
+    ];
+  }
+
+  render() {
+    if (this._setupProblems.length) return html`<h1>Content Intelligence</h1>${renderNotConfigured(this._setupProblems)}`;
+    return html`
+      <h1>Content Intelligence</h1>
+      ${this.#renderSitePicker()}
+      ${this.#renderLive()}
+      ${renderPeriodPicker(this._period, this._range, (p) => this.#onPeriodChange(p), (r) => this.#onRangeChange(r))}
+      ${this._loadState === "loading"
+        ? html`<p class="muted">Loading analytics&hellip;</p>`
+        : this._loadState === "error"
+        ? html`<p class="error">Could not load analytics: ${this._errorMessage}</p>`
+        : html`
+            ${this._summary!.previous ? html`<p class="muted compare-note">${comparisonNote(this._period, this._range)}</p>` : ""}
+            ${renderStats(this.#stats(this._summary!))}
+          `}
+      <h2>Needs attention</h2>
+      ${this.#renderAttention()}
+      <h2>Visits over time</h2>
+      ${this._visitsState === "error"
+        ? html`<p class="error">Could not load visits over time: ${this._visitsError}</p>`
+        : this._visits === null
+        ? html`<p class="muted">Loading visits over time&hellip;</p>`
+        : html`<content-intelligence-visits-chart .series=${this._visits}
+            ?loading=${this._visitsState === "loading"}></content-intelligence-visits-chart>`}
+      <h2>Traffic sources</h2>
+      ${this._sourcesState === "error"
+        ? html`<p class="error">Could not load traffic sources: ${this._sourcesError}</p>`
+        : this._sources === null
+        ? html`<p class="muted">Loading traffic sources&hellip;</p>`
+        : html`<content-intelligence-sources .sources=${this._sources}
+            ?loading=${this._sourcesState === "loading"}></content-intelligence-sources>`}
+      <h2>Goals</h2>
+      ${this._goalsState === "error"
+        ? html`<p class="error">Could not load goals: ${this._goalsError}</p>`
+        : this._goals === null
+        ? html`<p class="muted">Loading goals&hellip;</p>`
+        : html`<content-intelligence-goals .goals=${this._goals} ?loading=${this._goalsState === "loading"}></content-intelligence-goals>`}
+      <h2>Events</h2>
+      ${this._eventsState === "error"
+        ? html`<p class="error">Could not load events: ${this._eventsError}</p>`
+        : this._events === null
+        ? html`<p class="muted">Loading events&hellip;</p>`
+        : html`<content-intelligence-events .events=${this._events} ?loading=${this._eventsState === "loading"}></content-intelligence-events>`}
+      <h2>Site search</h2>
+      ${this._searchState === "error"
+        ? html`<p class="error">Could not load site search: ${this._searchError}</p>`
+        : this._search === null
+        ? html`<p class="muted">Loading site search&hellip;</p>`
+        : html`<content-intelligence-site-search .search=${this._search} ?loading=${this._searchState === "loading"}></content-intelligence-site-search>`}
+      <h2>Devices and locations</h2>
+      ${this._audienceState === "error"
+        ? html`<p class="error">Could not load devices and locations: ${this._audienceError}</p>`
+        : this._audience === null
+        ? html`<p class="muted">Loading devices and locations&hellip;</p>`
+        : html`<content-intelligence-audience .audience=${this._audience} ?loading=${this._audienceState === "loading"}></content-intelligence-audience>`}
+      <h2>Top pages</h2>
+      ${this._topPagesState === "loading"
+        ? html`<p class="muted">Loading top pages&hellip;</p>`
+        : this._topPagesState === "error"
+        ? html`<p class="error">Could not load top pages: ${this._topPagesError}</p>`
+        : this._topPages.length === 0
+        ? html`<p class="muted">No page traffic for this period.</p>`
+        : html`
+            <table class="top-pages">
+              <thead>
+                <tr>
+                  <th>URL</th>
+                  <th class="numeric">Page views</th>
+                  <th class="numeric">Unique visitors</th>
+                  <th class="numeric">Bounce rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${this._topPages.map(
+                  (p) => html`
+                    <tr>
+                      <td>${p.url}</td>
+                      <td class="numeric">${p.pageViews.toLocaleString()}</td>
+                      <td class="numeric">${p.uniqueVisitors === null ? renderNotAvailable(NO_UNIQUE_VISITORS) : p.uniqueVisitors.toLocaleString()}</td>
+                      <td class="numeric">${p.bounceRate.toFixed(1)}%</td>
+                    </tr>
+                  `
+                )}
+              </tbody>
+            </table>
+          `}
+    `;
+  }
+}
+

@@ -1,0 +1,20 @@
+[
+    {
+        "label": "United States",
+        "nb_visits": 13693,
+        "code": "us",
+        "logo": "plugins/Morpheus/icons/dist/flags/us.png"
+    },
+    {
+        "label": "Germany",
+        "nb_visits": 7476,
+        "code": "de",
+        "logo": "plugins/Morpheus/icons/dist/flags/de.png"
+    },
+    {
+        "label": "Canada",
+        "nb_visits": 5827,
+        "code": "ca",
+        "logo": "plugins/Morpheus/icons/dist/flags/ca.png"
+    }
+]

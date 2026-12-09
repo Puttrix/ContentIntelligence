@@ -1,0 +1,72 @@
+[
+    {
+        "label": "Desktop",
+        "nb_visits": 42653,
+        "logo": "plugins/Morpheus/icons/dist/devices/desktop.png"
+    },
+    {
+        "label": "Smartphone",
+        "nb_visits": 14195,
+        "logo": "plugins/Morpheus/icons/dist/devices/smartphone.png"
+    },
+    {
+        "label": "Camera",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/camera.png"
+    },
+    {
+        "label": "Car browser",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/car_browser.png"
+    },
+    {
+        "label": "Console",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/console.png"
+    },
+    {
+        "label": "Feature phone",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/feature_phone.png"
+    },
+    {
+        "label": "Peripheral",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/peripheral.png"
+    },
+    {
+        "label": "Phablet",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/phablet.png"
+    },
+    {
+        "label": "Portable media player",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/portable_media_player.png"
+    },
+    {
+        "label": "Smart display",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/smart_display.png"
+    },
+    {
+        "label": "Smart speaker",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/smart_speaker.png"
+    },
+    {
+        "label": "Tablet",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/tablet.png"
+    },
+    {
+        "label": "Tv",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/tv.png"
+    },
+    {
+        "label": "Wearable",
+        "nb_visits": 0,
+        "logo": "plugins/Morpheus/icons/dist/devices/wearable.png"
+    }
+]

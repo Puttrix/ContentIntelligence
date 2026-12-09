@@ -1,0 +1,40 @@
+{
+  "name": "Content Intelligence",
+  "version": "0.1.0",
+  "extensions": [
+    {
+      "type": "dashboard",
+      "alias": "ContentIntelligence.Dashboard",
+      "name": "Content Intelligence Dashboard",
+      "js": "/App_Plugins/ContentIntelligence/dashboard.js",
+      "elementName": "content-intelligence-dashboard",
+      "weight": -10,
+      "meta": {
+        "label": "Content Intelligence",
+        "pathname": "content-intelligence",
+        "sections": [
+          "Umb.Section.Content"
+        ]
+      }
+    },
+    {
+      "type": "workspaceView",
+      "alias": "ContentIntelligence.WorkspaceView.Insights",
+      "name": "Content Intelligence Insights",
+      "js": "/App_Plugins/ContentIntelligence/dashboard.js",
+      "elementName": "content-intelligence-page-insights",
+      "weight": 50,
+      "meta": {
+        "label": "Insights",
+        "pathname": "insights",
+        "icon": "icon-chart-curve"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.WorkspaceAlias",
+          "match": "Umb.Workspace.Document"
+        }
+      ]
+    }
+  ]
+}

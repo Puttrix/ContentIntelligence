@@ -1,0 +1,44 @@
+[
+    {
+        "label": "FAQ Section",
+        "nb_visits": 843,
+        "nb_events": 843,
+        "nb_events_with_value": 0,
+        "sum_event_value": 0,
+        "min_event_value": null,
+        "max_event_value": null,
+        "sum_daily_nb_uniq_visitors": 843,
+        "nb_visits_percent_of_total": "4.6%",
+        "avg_event_value": 0,
+        "segment": "eventName==FAQ+Section",
+        "idsubdatatable": 1
+    },
+    {
+        "label": "Product Demo",
+        "nb_visits": 836,
+        "nb_events": 836,
+        "nb_events_with_value": 0,
+        "sum_event_value": 0,
+        "min_event_value": null,
+        "max_event_value": null,
+        "sum_daily_nb_uniq_visitors": 836,
+        "nb_visits_percent_of_total": "4.6%",
+        "avg_event_value": 0,
+        "segment": "eventName==Product+Demo",
+        "idsubdatatable": 3
+    },
+    {
+        "label": "Get Started",
+        "nb_visits": 834,
+        "nb_events": 834,
+        "nb_events_with_value": 0,
+        "sum_event_value": 0,
+        "min_event_value": null,
+        "max_event_value": null,
+        "sum_daily_nb_uniq_visitors": 834,
+        "nb_visits_percent_of_total": "4.6%",
+        "avg_event_value": 0,
+        "segment": "eventName==Get+Started",
+        "idsubdatatable": 11
+    }
+]

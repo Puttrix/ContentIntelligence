@@ -1,0 +1,4 @@
+{
+  "result": "error",
+  "message": "The method 'getAIAssistants' does not exist or is not available in the module '\\Piwik\\Plugins\\Referrers\\API'."
+}

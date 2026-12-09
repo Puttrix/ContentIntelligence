@@ -1,0 +1,25 @@
+@* Content Intelligence dashboard page (US-1104). CommonLayout renders the
+   CMS 13 platform navigation and wraps mainContent in <platform-navigation-wrapper>. *@
+@{
+    Layout = "/CmsUIViews/Views/Shared/CommonLayout.cshtml";
+}
+
+@section title
+{
+    <title>Content Intelligence</title>
+}
+
+@section header
+{
+    <script type="module" src="@Url.Content("~/_content/ContentIntelligence.Cms.Optimizely/content-intelligence/dashboard.js")"></script>
+    <style>
+        content-intelligence-dashboard {
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        }
+    </style>
+}
+
+@section mainContent
+{
+    <content-intelligence-dashboard api-base="@Url.Content("~/content-intelligence/api")"></content-intelligence-dashboard>
+}

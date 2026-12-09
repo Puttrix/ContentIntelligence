@@ -1,0 +1,32 @@
+[
+    {
+        "label": "data",
+        "nb_visits": 228,
+        "nb_hits": 228,
+        "sum_time_spent": 12184,
+        "exit_nb_visits": 93,
+        "nb_pages_per_search": 1,
+        "nb_visits_percent_of_total": "53%",
+        "nb_hits_percent_of_total": "53%",
+        "exit_nb_visits_percent_of_total": "55.7%",
+        "avg_time_on_page": 53,
+        "bounce_rate": "0%",
+        "exit_rate": "41%",
+        "segment": "siteSearchKeyword==data"
+    },
+    {
+        "label": "legal",
+        "nb_visits": 202,
+        "nb_hits": 202,
+        "sum_time_spent": 10452,
+        "exit_nb_visits": 74,
+        "nb_pages_per_search": 1,
+        "nb_visits_percent_of_total": "47%",
+        "nb_hits_percent_of_total": "47%",
+        "exit_nb_visits_percent_of_total": "44.3%",
+        "avg_time_on_page": 52,
+        "bounce_rate": "0%",
+        "exit_rate": "37%",
+        "segment": "siteSearchKeyword==legal"
+    }
+]

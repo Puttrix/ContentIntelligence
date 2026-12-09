@@ -1,0 +1,18 @@
+{
+  "name": "content-intelligence-matomo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Matomo provider for the Optimizely SaaS app (ADR-011): the Node counterpart of ContentIntelligence.Providers.Matomo.",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "tsc -p . && node --test \"dist/test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.0"
+  }
+}

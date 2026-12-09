@@ -1,0 +1,26 @@
+[
+  {
+    "label": "/company/careers/ - Others",
+    "nb_hits": 656,
+    "nb_visits": 600,
+    "segment": "pageUrl=^https%253A%252F%252Fexample.test%252Fcompany%252Fcareers"
+  },
+  {
+    "label": "/support/faq/faq-271",
+    "url": "https://example.test/support/faq/faq-271",
+    "nb_hits": 10,
+    "bounce_rate": "0%"
+  },
+  {
+    "label": "/blog/b",
+    "url": "https://example.test/blog/b",
+    "nb_hits": 9,
+    "bounce_rate": "0%"
+  },
+  {
+    "label": "/blog/c",
+    "url": "https://example.test/blog/c",
+    "nb_hits": 8,
+    "bounce_rate": "0%"
+  }
+]

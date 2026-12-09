@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Matomo responses shared with the Node provider's tests (US-1182, ADR-011). -->
+    <None Include="..\fixtures\matomo\**\*.json" LinkBase="fixtures\matomo" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ContentIntelligence.Core\ContentIntelligence.Core.csproj" />
+    <ProjectReference Include="..\..\src\ContentIntelligence.Providers.Matomo\ContentIntelligence.Providers.Matomo.csproj" />
+    <!-- Providers.Matomo references it with PrivateAssets="All" (flattened at pack time), so it doesn't flow here. -->
+    <ProjectReference Include="..\..\src\ContentIntelligence.Infrastructure\ContentIntelligence.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

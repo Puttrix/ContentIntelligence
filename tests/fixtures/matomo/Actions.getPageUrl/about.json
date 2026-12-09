@@ -1,0 +1,11 @@
+[
+  {
+    "label": "/about",
+    "url": "https://example.test/about",
+    "nb_hits": 120,
+    "nb_visits": 90,
+    "bounce_rate": "35%",
+    "avg_time_on_page": 64,
+    "exit_rate": "41.5%"
+  }
+]

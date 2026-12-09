@@ -1,0 +1,16 @@
+[
+  {
+    "label": "/home",
+    "url": "https://example.test/home",
+    "nb_hits": 300,
+    "nb_uniq_visitors": 150,
+    "bounce_rate": "25%"
+  },
+  {
+    "label": "/pricing",
+    "url": "https://example.test/pricing",
+    "nb_hits": 120,
+    "nb_uniq_visitors": 90,
+    "bounce_rate": "40%"
+  }
+]
