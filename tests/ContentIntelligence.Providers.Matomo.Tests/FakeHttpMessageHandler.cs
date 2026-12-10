@@ -2,7 +2,7 @@ namespace ContentIntelligence.Providers.Matomo.Tests;
 
 /// <summary>
 /// Records every request and answers from a queue of canned responses, so
-/// tests can simulate "fails twice, then succeeds" for the Polly retry path
+/// tests can simulate "fails twice, then succeeds" for the retry path
 /// without a real Matomo server. Set <see cref="Respond"/> instead to answer by request body,
 /// for code that sends several requests at once.
 /// </summary>

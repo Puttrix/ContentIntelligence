@@ -91,6 +91,43 @@ public class MatomoSetupTests
     }
 
     [Fact]
+    public void Empty_values_from_a_later_source_override_appsettings_and_are_reported_not_thrown()
+    {
+        // GitHub issue #4: Docker Compose's ${VAR:-} with VAR unset sets the variable to "",
+        // which overrides appsettings.json (the package readme warns about this).
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [$"{Section}:BaseUrl"] = "https://m.test", [$"{Section}:SiteId"] = "5", [$"{Section}:ApiToken"] = "t",
+            })
+            .AddInMemoryCollection(new Dictionary<string, string?> { [$"{Section}:BaseUrl"] = "", [$"{Section}:SiteId"] = "" })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddMatomoAnalyticsProvider(config);
+        using var provider = services.BuildServiceProvider();
+
+        var factory = provider.GetRequiredService<IAnalyticsProviderFactory>();
+
+        Assert.Equal([$"{Section}:BaseUrl is missing.", $"{Section}:SiteId is missing or not a positive number."], factory.SetupProblems);
+    }
+
+    [Fact]
+    public void A_site_id_that_is_not_a_number_is_reported_not_thrown()
+    {
+        var config = Config(($"{Section}:BaseUrl", "https://m.test"), ($"{Section}:ApiToken", "t"), ($"{Section}:SiteId", "abc"),
+            ($"{Section}:Sites:0:Key", "a"), ($"{Section}:Sites:0:SiteId", "1"),
+            ($"{Section}:Sites:1:Key", "b"), ($"{Section}:Sites:1:SiteId", "two"));
+        var services = new ServiceCollection();
+        services.AddMatomoAnalyticsProvider(config);
+        using var provider = services.BuildServiceProvider();
+
+        var factory = provider.GetRequiredService<IAnalyticsProviderFactory>();
+
+        // With Sites, the top-level SiteId only picks the default site, so only the site's is reported.
+        Assert.Equal([$"{Section}:Sites:1:SiteId is missing or not a positive number."], factory.SetupProblems);
+    }
+
+    [Fact]
     public void Registering_twice_binds_the_settings_once()
     {
         var config = Config(($"{Section}:BaseUrl", "https://m.test"), ($"{Section}:ApiToken", "t"), ($"{Section}:SiteId", "1"),
@@ -106,5 +143,56 @@ public class MatomoSetupTests
         Assert.Empty(factory.SetupProblems);
         Assert.Equal(["a", "b"], factory.Sites.Select(s => s.Key));
         Assert.Single(services, d => d.ServiceType == typeof(MatomoAnalyticsProviderFactory));
+    }
+
+    [Fact]
+    public void Without_a_configuration_argument_the_settings_come_from_the_hosts_configuration_in_di()
+    {
+        // US-1237: the Optimizely package registers from an initialization module, which has no IConfiguration.
+        var config = Config(($"{Section}:BaseUrl", "https://m.test"), ($"{Section}:ApiToken", "t"), ($"{Section}:SiteId", "1"),
+            ($"{Section}:Sites:0:Key", "a"), ($"{Section}:Sites:0:SiteId", "1"),
+            ($"{Section}:Sites:1:Key", "b"), ($"{Section}:Sites:1:SiteId", "2"),
+            ("ContentIntelligence:Cache:StaleFor", "02:00:00"));
+        var services = new ServiceCollection();
+        services.AddSingleton(config);
+
+        services.AddMatomoAnalyticsProvider();
+        using var provider = services.BuildServiceProvider();
+
+        var factory = provider.GetRequiredService<IAnalyticsProviderFactory>();
+        Assert.Empty(factory.SetupProblems);
+        Assert.Equal(["a", "b"], factory.Sites.Select(s => s.Key));
+        Assert.Equal(TimeSpan.FromHours(2),
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ContentIntelligence.Infrastructure.Caching.ProviderCacheOptions>>().Value.StaleFor);
+    }
+
+    [Fact]
+    public void Without_a_configuration_argument_the_old_section_still_works()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(Config(("Matomo:BaseUrl", "https://m.test"), ("Matomo:ApiToken", "t"), ("Matomo:SiteId", "3")));
+
+        services.AddMatomoAnalyticsProvider();
+        using var provider = services.BuildServiceProvider();
+
+        var factory = provider.GetRequiredService<IAnalyticsProviderFactory>();
+        Assert.Empty(factory.SetupProblems);
+        Assert.Equal("Matomo", provider.GetRequiredService<MatomoSettingsSource>().SectionName);
+    }
+
+    [Fact]
+    public void The_initialization_module_and_an_old_startup_call_register_once()
+    {
+        var config = Config(($"{Section}:BaseUrl", "https://m.test"), ($"{Section}:ApiToken", "t"), ($"{Section}:SiteId", "1"));
+        var services = new ServiceCollection();
+        services.AddSingleton(config);
+
+        services.AddMatomoAnalyticsProvider();
+        services.AddMatomoAnalyticsProvider(config);
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Single(services, d => d.ServiceType == typeof(MatomoAnalyticsProviderFactory));
+        Assert.Single(services, d => d.ServiceType == typeof(MatomoSettingsSource));
+        Assert.Empty(provider.GetRequiredService<IAnalyticsProviderFactory>().SetupProblems);
     }
 }

@@ -10,8 +10,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Http.Polly" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.0" />
+    <!-- US-1230: the startup check (hosted service) and the health check. Both are part of
+         ASP.NET Core, so Umbraco and Optimizely sites already have them. -->
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
     <!-- Infrastructure's own dependencies: its PrivateAssets reference above doesn't pass them
          on, so this package must declare them for the flattened Infrastructure.dll (US-672). -->
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.0" />
@@ -31,7 +35,6 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>ContentIntelligence.Providers.Matomo</PackageId>
-    <Version>0.1.0-local</Version>
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
   </PropertyGroup>
 

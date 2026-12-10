@@ -59,7 +59,7 @@ public class MatomoLiveIntegrationTests
             ApiToken = token,
         });
 
-        // Build the provider directly (no Polly) so a TLS failure surfaces
+        // Build the provider directly (no retry handler) so a TLS failure surfaces
         // immediately instead of after 3 exponential-backoff retries.
         using var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
         var provider = new MatomoAnalyticsProvider(httpClient, options, new MatomoSiteClock(TimeProvider.System), NullLogger<MatomoAnalyticsProvider>.Instance);

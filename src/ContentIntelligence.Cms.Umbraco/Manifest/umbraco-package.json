@@ -1,6 +1,5 @@
 {
   "name": "Content Intelligence",
-  "version": "0.1.0",
   "extensions": [
     {
       "type": "dashboard",

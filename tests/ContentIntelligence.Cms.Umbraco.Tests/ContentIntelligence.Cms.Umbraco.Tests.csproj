@@ -12,6 +12,10 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- Security floor (test project only): Umbraco brings Microsoft.Extensions.Identity.Core 10.0.12,
+         flagged by CVE-2026-136581 (GHSA-47j5-f64q-w7xc, published 2026-12-10, fixed in 10.0.16).
+         The package itself doesn't depend on it. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

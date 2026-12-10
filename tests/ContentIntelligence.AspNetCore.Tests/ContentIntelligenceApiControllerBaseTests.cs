@@ -328,21 +328,57 @@ public class ContentIntelligenceApiControllerBaseTests
         public IAnalyticsProvider For(AnalyticsSite site) => new NotConfiguredAnalyticsProvider(SetupProblems);
     }
 
-    [Fact]
-    public void GetSetup_says_configured_when_there_are_no_problems()
+    private sealed class FixedWarnings(params string[] warnings) : IAnalyticsSetupWarnings
     {
-        var result = new TestController(new FakeAnalyticsProvider(), sites: new FakeSites()).GetSetup();
+        public int Calls { get; private set; }
+        public Task<IReadOnlyList<string>> GetWarningsAsync(CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<string>>(warnings);
+        }
+    }
 
-        Assert.Equal("""{"configured":true,"problems":[]}""", Json(result));
+    private static TestController WithServices(TestController controller, IAnalyticsSetupWarnings? warnings)
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        if (warnings is not null)
+            Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, warnings);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+            {
+                RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services),
+            },
+        };
+        return controller;
     }
 
     [Fact]
-    public void GetSetup_lists_the_settings_to_fix_when_not_configured()
+    public async Task GetSetup_says_configured_when_there_are_no_problems()
+    {
+        var result = await WithServices(new TestController(new FakeAnalyticsProvider(), sites: new FakeSites()), null).GetSetup();
+
+        Assert.Equal("""{"configured":true,"problems":[],"warnings":[]}""", Json(result));
+    }
+
+    [Fact]
+    public async Task GetSetup_includes_setup_warnings_such_as_an_over_privileged_token()
+    {
+        var warnings = new FixedWarnings("The Matomo token for m.test has admin access to site 5.");
+        var result = await WithServices(new TestController(new FakeAnalyticsProvider(), sites: new FakeSites()), warnings).GetSetup();
+
+        Assert.Equal("""{"configured":true,"problems":[],"warnings":["The Matomo token for m.test has admin access to site 5."]}""", Json(result));
+    }
+
+    [Fact]
+    public async Task GetSetup_lists_the_settings_to_fix_when_not_configured_and_asks_for_no_warnings()
     {
         var sites = new UnconfiguredSites();
-        var result = new TestController(sites.For(sites.Sites[0]), sites: sites).GetSetup();
+        var warnings = new FixedWarnings("never shown");
+        var result = await WithServices(new TestController(sites.For(sites.Sites[0]), sites: sites), warnings).GetSetup();
 
-        Assert.Equal("""{"configured":false,"problems":["ContentIntelligence:Matomo:BaseUrl is missing."]}""", Json(result));
+        Assert.Equal("""{"configured":false,"problems":["ContentIntelligence:Matomo:BaseUrl is missing."],"warnings":[]}""", Json(result));
+        Assert.Equal(0, warnings.Calls);
     }
 
     [Fact]
@@ -813,11 +849,35 @@ public class ContentIntelligenceApiControllerBaseTests
     }
 
     [Fact]
-    public void Sites_lists_the_configured_sites_default_first()
+    public async Task Sites_lists_the_configured_sites_default_first()
     {
         Assert.Equal("""[{"key":"main","name":"Main site","isDefault":true},{"key":"shop","name":"Shop","isDefault":false}]""",
-            Json(new TestController(new FakeAnalyticsProvider(), sites: new FakeSites()).GetSites()));
-        Assert.Equal("[]", Json(new TestController(new FakeAnalyticsProvider()).GetSites()));
+            Json(await WithServices(new TestController(new FakeAnalyticsProvider(), sites: new FakeSites()), null).GetSites()));
+        Assert.Equal("[]", Json(await WithServices(new TestController(new FakeAnalyticsProvider()), null).GetSites()));
+    }
+
+    private sealed class FixedNames(Dictionary<string, string> names) : IAnalyticsSiteNames
+    {
+        public Task<IReadOnlyDictionary<string, string>> GetNamesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(names);
+    }
+
+    [Fact]
+    public async Task Sites_use_the_analytics_service_s_name_for_a_site_without_a_configured_name()
+    {
+        var controller = new TestController(new FakeAnalyticsProvider(), sites: new FakeSites());
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IAnalyticsSiteNames>(services, new FixedNames(new() { ["shop"] = "Webshop (Matomo)" }));
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+            {
+                RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services),
+            },
+        };
+
+        Assert.Equal("""[{"key":"main","name":"Main site","isDefault":true},{"key":"shop","name":"Webshop (Matomo)","isDefault":false}]""",
+            Json(await controller.GetSites()));
     }
 
     [Fact]

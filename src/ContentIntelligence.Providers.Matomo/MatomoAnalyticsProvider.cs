@@ -24,17 +24,58 @@ public sealed class MatomoAnalyticsProvider(
     {
         var path = ToPath(url);
         var (matomoPeriod, matomoDate) = await ResolvePeriodAsync(period, window);
-        var entry = await FindPageAsync(path, matomoPeriod, matomoDate);
-        if (entry is null)
+        var forms = await FindPageFormsAsync(path, matomoPeriod, matomoDate);
+        if (forms.Count == 0)
             return null;
 
+        // US-1233: every form of the page counted; rates weighted by visits, time on page by views.
+        var visits = forms.Sum(f => f.NbVisits);
+        var hits = forms.Sum(f => f.NbHits);
         return new PageAnalytics(
             Url: path,
-            PageViews: entry.NbHits,
-            Visits: entry.NbVisits,
-            BounceRate: ParsePercent(entry.BounceRate),
-            AvgTimeOnPageSeconds: entry.AvgTimeOnPage,
-            ExitRate: ParsePercent(entry.ExitRate));
+            PageViews: hits,
+            Visits: visits,
+            BounceRate: Weighted(forms.Select(f => (ParsePercent(f.BounceRate), f.NbVisits))),
+            AvgTimeOnPageSeconds: hits == 0 ? 0 : (int)Math.Round(forms.Sum(f => (double)f.AvgTimeOnPage * f.NbHits) / hits),
+            ExitRate: Weighted(forms.Select(f => (ParsePercent(f.ExitRate), f.NbVisits))));
+    }
+
+    /// <summary>The average of <paramref name="rates"/> weighted by <c>Weight</c>; a plain first value when all weights are 0.</summary>
+    private static double Weighted(IEnumerable<(double Rate, int Weight)> rates)
+    {
+        var list = rates.ToList();
+        var total = list.Sum(r => r.Weight);
+        return total == 0 ? list.FirstOrDefault().Rate : Math.Round(list.Sum(r => r.Rate * r.Weight) / total, 1);
+    }
+
+    /// <summary>
+    /// Every form of the page Matomo has data for (US-1233, GitHub issue #6), most viewed first, asked
+    /// in parallel. With <see cref="MatomoOptions.MergeUrlForms"/> off, only the first form found, as before.
+    /// </summary>
+    private async Task<IReadOnlyList<MatomoPageUrlEntry>> FindPageFormsAsync(string path, string matomoPeriod, string matomoDate)
+    {
+        if (!options.Value.MergeUrlForms)
+            return await FindPageAsync(path, matomoPeriod, matomoDate) is { } entry ? [entry] : [];
+        var found = await Task.WhenAll(PathCandidates(path).Select(c => FetchPageUrlAsync(c, matomoPeriod, matomoDate)));
+        // "/about/" and "/about/index" can find the same row; count it once.
+        return found.OfType<MatomoPageUrlEntry>().DistinctBy(e => e.Url).OrderByDescending(e => e.NbHits).ToList();
+    }
+
+    /// <summary>A Matomo segment matching any of the page's forms (a comma is "or" in Matomo segments).</summary>
+    private static string? SegmentFor(string dimension, IReadOnlyList<MatomoPageUrlEntry> forms) =>
+        forms.Count == 0 || forms.Any(f => f.Url is null)
+            ? null
+            : string.Join(",", forms.Select(f => dimension + "==" + Uri.EscapeDataString(f.Url!)));
+
+    /// <summary>
+    /// The key that makes URL forms of one page equal (US-1233): "/about", "/about/" and "/about/index"
+    /// all become "/about"; the root stays "/". Case and query string are left alone.
+    /// </summary>
+    internal static string UrlFormKey(string path)
+    {
+        var key = path.EndsWith("/index", StringComparison.Ordinal) ? path[..^"index".Length] : path;
+        key = key.TrimEnd('/');
+        return key.Length == 0 ? "/" : key;
     }
 
     /// <summary>The URL's path: absolute URLs lose scheme and host; query and fragment are dropped.</summary>
@@ -172,6 +213,28 @@ public sealed class MatomoAnalyticsProvider(
         var path = ToPath(url);
         var (from, to) = MatomoSiteClock.Days(period, await siteClock.TodayAsync(FetchSiteTimeZoneAsync));
 
+        if (options.Value.MergeUrlForms)
+        {
+            // US-1233: every form's daily figures added up ("/about/" and "/about/index" are the same
+            // Matomo row, so the "/index" form is left out when the plain slash form has data).
+            var all = await Task.WhenAll(PathCandidates(path).Select(c => FetchPageDailyAsync(c, from, to)));
+            var candidates = PathCandidates(path).ToList();
+            var withData = all.Select((s, i) => (Series: s, Path: candidates[i]))
+                .Where(x => x.Series.Points.Any(p => p.Visits > 0 || p.PageViews > 0))
+                .ToList();
+            var paths = withData.Select(x => x.Path).ToHashSet();
+            withData = withData.Where(x => !(x.Path.EndsWith("/index", StringComparison.Ordinal) && paths.Contains(x.Path[..^"index".Length]))).ToList();
+            if (withData.Count == 0)
+                return all[0];
+            return new VisitsOverTime(TimeInterval.Day, withData[0].Series.Points
+                .Select((point, i) => point with
+                {
+                    Visits = withData.Sum(x => x.Series.Points[i].Visits),
+                    PageViews = withData.Sum(x => x.Series.Points[i].PageViews),
+                })
+                .ToList());
+        }
+
         // As in GetPageAnalytics: try each path form until one has data.
         var series = await FetchPageDailyAsync(path, from, to);
         foreach (var candidate in PathCandidates(path).Skip(1))
@@ -221,12 +284,12 @@ public sealed class MatomoAnalyticsProvider(
         // The entryPageUrl segment compares whole tracked URLs, host included, while pages are
         // matched by path (ADR-009) - so look up the URL Matomo tracked for this path first.
         var (matomoPeriod, matomoDate) = ToMatomoPeriod(period);
-        var entry = await FindPageAsync(ToPath(url), matomoPeriod, matomoDate);
-        if (entry?.Url is null)
+        var segment = SegmentFor("entryPageUrl", await FindPageFormsAsync(ToPath(url), matomoPeriod, matomoDate));
+        if (segment is null)
             return TrafficSources.Empty;
 
         // Segment values are URL-encoded inside the segment definition (Matomo's segment syntax).
-        return await FetchTrafficSourcesAsync(period, "entryPageUrl==" + Uri.EscapeDataString(entry.Url), top);
+        return await FetchTrafficSourcesAsync(period, segment, top);
     }
 
     private async Task<TrafficSources> FetchTrafficSourcesAsync(ReportPeriod period, string? segment, int top)
@@ -382,7 +445,8 @@ public sealed class MatomoAnalyticsProvider(
                 ["filter_pattern"] = ".",
                 ["filter_sort_column"] = "nb_hits",
                 ["filter_sort_order"] = "desc",
-                ["filter_limit"] = count.ToString(),
+                // Merging URL forms (US-1233) turns several rows into one, so ask for more.
+                ["filter_limit"] = (options.Value.MergeUrlForms ? count * 3 + 10 : count).ToString(CultureInfo.InvariantCulture),
                 ["format"] = "JSON",
                 ["token_auth"] = matomoOptions.ApiToken,
             }),
@@ -409,16 +473,37 @@ public sealed class MatomoAnalyticsProvider(
 
         var entries = document.RootElement.Deserialize<List<MatomoPageUrlEntry>>() ?? [];
 
-        return entries
-            .Where(IsPage)
+        var pages = entries.Where(IsPage).ToList();
+        if (!options.Value.MergeUrlForms)
+            return pages.Take(count).Select(e => new PageTrafficSummary(e.Url!, e.NbHits, e.NbUniqVisitors, ParsePercent(e.BounceRate))).ToList();
+
+        // US-1233: forms of one page on one host ("/about", "/about/", "/about/index") are one row,
+        // shown with the most viewed form's URL. Unique visitors are added up, so a visitor who
+        // saw two forms counts twice; Matomo can't say how many saw both.
+        return pages
+            .GroupBy(e => UrlFormGroup(e.Url!))
+            .Select(g =>
+            {
+                var forms = g.OrderByDescending(e => e.NbHits).ToList();
+                return new PageTrafficSummary(
+                    Url: forms[0].Url!,
+                    PageViews: forms.Sum(e => e.NbHits),
+                    UniqueVisitors: forms.All(e => e.NbUniqVisitors is not null) ? forms.Sum(e => e.NbUniqVisitors!.Value) : null,
+                    BounceRate: forms.Count == 1 ? ParsePercent(forms[0].BounceRate) : Weighted(forms.Select(e => (ParsePercent(e.BounceRate), e.NbVisits))));
+            })
+            .OrderByDescending(p => p.PageViews)
             .Take(count)
-            .Select(e => new PageTrafficSummary(
-                Url: e.Url!,
-                PageViews: e.NbHits,
-                UniqueVisitors: e.NbUniqVisitors,
-                BounceRate: ParsePercent(e.BounceRate)))
             .ToList();
     }
+
+    /// <summary>
+    /// Host, <see cref="UrlFormKey"/> and query: forms of one page on one host share it. A query string
+    /// (e.g. "?pk_medium=email") keeps a row apart, as the Insights tab's lookup by path doesn't count it.
+    /// </summary>
+    internal static string UrlFormGroup(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var absolute)
+            ? absolute.Host.ToLowerInvariant() + UrlFormKey(absolute.AbsolutePath) + absolute.Query
+            : url;
 
     /// <summary>
     /// Without a <paramref name="count"/>, every page Matomo reports: its archives keep a few hundred
@@ -437,11 +522,11 @@ public sealed class MatomoAnalyticsProvider(
             ["filter_pattern"] = ".",
             ["filter_sort_column"] = "nb_visits",
             ["filter_sort_order"] = "desc",
-            ["filter_limit"] = count?.ToString(CultureInfo.InvariantCulture) ?? "-1",
+            ["filter_limit"] = count is { } n ? (options.Value.MergeUrlForms ? n * 3 + 10 : n).ToString(CultureInfo.InvariantCulture) : "-1",
         });
 
         // One row per path: the same page tracked on another host (e.g. a staging domain) counts once, first wins.
-        return report.RootElement.EnumerateArray()
+        var pages = report.RootElement.EnumerateArray()
             .Where(row => row.TryGetProperty("url", out var url) && url.ValueKind == JsonValueKind.String)
             .Select(row => new PageAnalytics(
                 Url: ToPath(row.GetProperty("url").GetString()!),
@@ -450,7 +535,30 @@ public sealed class MatomoAnalyticsProvider(
                 BounceRate: ParsePercent(row.TryGetProperty("bounce_rate", out var bounce) ? bounce.GetString() : null),
                 AvgTimeOnPageSeconds: ReadInt(row, "avg_time_on_page"),
                 ExitRate: ParsePercent(row.TryGetProperty("exit_rate", out var exit) ? exit.GetString() : null)))
-            .DistinctBy(page => page.Url)
+            .DistinctBy(page => page.Url);
+        if (!options.Value.MergeUrlForms)
+            return pages.Take(count ?? int.MaxValue).ToList();
+
+        // US-1233: forms of one page ("/about", "/about/", "/about/index") are one page, under the
+        // most visited form's path; views and visits added up, rates weighted by visits.
+        return pages
+            .GroupBy(page => UrlFormKey(page.Url))
+            .Select(g =>
+            {
+                var forms = g.OrderByDescending(p => p.Visits).ToList();
+                if (forms.Count == 1)
+                    return forms[0];
+                var hits = forms.Sum(p => p.PageViews);
+                return forms[0] with
+                {
+                    PageViews = hits,
+                    Visits = forms.Sum(p => p.Visits),
+                    BounceRate = Weighted(forms.Select(p => (p.BounceRate, p.Visits))),
+                    AvgTimeOnPageSeconds = hits == 0 ? 0 : (int)Math.Round(forms.Sum(p => (double)p.AvgTimeOnPageSeconds * p.PageViews) / hits),
+                    ExitRate = Weighted(forms.Select(p => (p.ExitRate, p.Visits))),
+                };
+            })
+            .OrderByDescending(p => p.Visits)
             .Take(count ?? int.MaxValue)
             .ToList();
     }
@@ -462,13 +570,13 @@ public sealed class MatomoAnalyticsProvider(
     {
         // As for traffic sources: the pageUrl segment compares whole tracked URLs, so find the one Matomo tracked.
         var resolved = await ResolvePeriodAsync(period, window);
-        var entry = await FindPageAsync(ToPath(url), resolved.Period, resolved.Date);
-        if (entry?.Url is null)
+        var segment = SegmentFor("pageUrl", await FindPageFormsAsync(ToPath(url), resolved.Period, resolved.Date));
+        if (segment is null)
         {
             var (_, configured) = await FetchGoalDefinitionsAsync();
             return GoalsReport.None with { GoalsConfigured = configured };
         }
-        return await FetchGoalsAsync(resolved, "pageUrl==" + Uri.EscapeDataString(entry.Url));
+        return await FetchGoalsAsync(resolved, segment);
     }
 
     /// <summary>
@@ -542,10 +650,10 @@ public sealed class MatomoAnalyticsProvider(
         // does, so use the URL Matomo tracked for the page. Unlike pageUrl it doesn't count the
         // events a visit sent from its other pages.
         var resolved = await ResolvePeriodAsync(period, window);
-        var entry = await FindPageAsync(ToPath(url), resolved.Period, resolved.Date);
-        if (entry?.Url is null)
+        var segment = SegmentFor("eventUrl", await FindPageFormsAsync(ToPath(url), resolved.Period, resolved.Date));
+        if (segment is null)
             return EventsReport.None;
-        return await FetchEventsAsync(resolved, "eventUrl==" + Uri.EscapeDataString(entry.Url), top);
+        return await FetchEventsAsync(resolved, segment, top);
     }
 
     /// <summary>
@@ -600,10 +708,10 @@ public sealed class MatomoAnalyticsProvider(
     {
         // As for goals: the visits that viewed the page, by the pageUrl segment on the URL Matomo tracked.
         var resolved = await ResolvePeriodAsync(period, PeriodWindow.Current);
-        var entry = await FindPageAsync(ToPath(url), resolved.Period, resolved.Date);
-        return entry?.Url is null
+        var segment = SegmentFor("pageUrl", await FindPageFormsAsync(ToPath(url), resolved.Period, resolved.Date));
+        return segment is null
             ? AudienceReport.None
-            : await FetchAudienceAsync(resolved, "pageUrl==" + Uri.EscapeDataString(entry.Url), top);
+            : await FetchAudienceAsync(resolved, segment, top);
     }
 
     /// <summary>
@@ -666,9 +774,10 @@ public sealed class MatomoAnalyticsProvider(
 
     public async Task<PageFlow?> GetPageFlow(string url, ReportPeriod period, int top = 5)
     {
-        // Transitions needs the exact URL Matomo tracked ("/about" and "/about/" differ).
+        // Transitions needs the exact URL Matomo tracked ("/about" and "/about/" differ), and takes one
+        // URL only: with several forms of the page (US-1233), the most viewed one.
         var (matomoPeriod, matomoDate) = await ResolvePeriodAsync(period, PeriodWindow.Current);
-        var entry = await FindPageAsync(ToPath(url), matomoPeriod, matomoDate);
+        var entry = (await FindPageFormsAsync(ToPath(url), matomoPeriod, matomoDate)).FirstOrDefault();
         if (entry?.Url is null)
             return null;
 

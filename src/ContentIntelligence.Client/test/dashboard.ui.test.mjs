@@ -43,7 +43,8 @@ await build({
 });
 writeFileSync(join(vendor, "element-api.js"), `
 const contexts = () => ({
-  UmbAuthContext: { getLatestToken: async () => "[redacted]" },
+  // Umbraco 17/18: token() gives the cookie-auth placeholder; Umbraco 19 (window.__umb19): undefined.
+  UmbAuthContext: { getOpenApiConfiguration: () => ({ credentials: "include", token: async () => (window.__umb19 ? undefined : "[redacted]") }) },
   UmbDocumentWorkspaceContext: window.__ci && { unique: window.__ci.unique },
   UmbPropertyDatasetContext: window.__ci && { getVariantId: () => ({ culture: window.__ci.culture ?? null }) },
   UmbActionEventContext: window.__ci && (window.__ci.events = new EventTarget()),
@@ -348,6 +349,18 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
       [`${base}/setup`]: expected,
     });
   });
+
+  if (bundle === "umbraco") {
+    await check("umbraco: on Umbraco 19 (no token) sends no Authorization header, only the cookie", async (page) => {
+      const auth = {};
+      await page.addInitScript(() => { window.__umb19 = true; });
+      await mockApi(page, base, { auth });
+      await page.goto(`${origin}/${bundle}.html`);
+      await page.locator("content-intelligence-dashboard table.top-pages tbody tr").first().waitFor();
+      assert.ok(Object.keys(auth).length > 0, "no API calls seen");
+      assert.deepEqual([...new Set(Object.values(auth))], [null]);
+    });
+  }
 
   await check(`${bundle}: period picker refetches the period endpoints but not /live`, async (page) => {
     const calls = await mockApi(page, base);
@@ -1358,6 +1371,25 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.locator("content-intelligence-dashboard .stats .stat").first().waitFor();
     await until(page, () => asked);
     assert.equal(await page.locator("content-intelligence-dashboard .not-configured").count(), 0);
+  });
+
+  await check(`${bundle}: a setup warning shows above a working dashboard, and none without warnings (US-1231)`, async (page) => {
+    await mockApi(page, base);
+    const warning = "The Matomo token for matomo.example.test has admin access to site 5, so it can change Matomo settings. A token from a user with view access is enough.";
+    await page.route(`**${base}/setup`, (route) => route.fulfill({ json: { configured: true, problems: [], warnings: [warning] } }));
+    await page.goto(`${origin}/${bundle}.html`);
+
+    const notice = page.locator("content-intelligence-dashboard .setup-warning");
+    await notice.waitFor();
+    assert.equal(await notice.locator("p").first().textContent(), warning);
+    await page.locator("content-intelligence-dashboard .stats .stat").first().waitFor();
+    assert.equal(await page.locator("content-intelligence-dashboard .not-configured").count(), 0);
+
+    await page.unroute(`**${base}/setup`);
+    await page.route(`**${base}/setup`, (route) => route.fulfill({ json: { configured: true, problems: [], warnings: [] } }));
+    await page.reload();
+    await page.locator("content-intelligence-dashboard .stats .stat").first().waitFor();
+    assert.equal(await page.locator("content-intelligence-dashboard .setup-warning").count(), 0);
   });
 
   await check(`${bundle} panel: not configured shows the setup message (US-1222)`, async (page) => {

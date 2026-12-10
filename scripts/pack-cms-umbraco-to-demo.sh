@@ -25,7 +25,7 @@ for project in ContentIntelligence.Cms.Umbraco; do
   docker run --rm \
     -v "$REPO_ROOT":/src -v "$DEMO_DIR/local-packages":/out -v ci-nuget:/root/.nuget/packages \
     -w /src "$SDK_IMAGE" \
-    dotnet pack "src/$project/$project.csproj" -c Release -o /out
+    dotnet pack "src/$project/$project.csproj" -c Release -o /out -p:Version=0.1.0-local
 done
 
 cd "$DEMO_DIR"

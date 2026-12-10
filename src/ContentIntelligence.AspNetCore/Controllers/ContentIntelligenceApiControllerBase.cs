@@ -640,11 +640,21 @@ public abstract class ContentIntelligenceApiControllerBase(
     /// (setting keys only, never values). Makes no call to the analytics service, so the dashboard
     /// can ask first and show one "not configured" message instead of an error in every section.
     /// </summary>
+    /// <remarks>
+    /// <c>warnings</c> (US-1231): setup that works but is unwise, such as a Matomo token that can change
+    /// settings. Asked of Matomo once per app start (normally already at startup), then remembered.
+    /// </remarks>
     [HttpGet("setup")]
-    public IActionResult GetSetup()
+    public async Task<IActionResult> GetSetup(CancellationToken cancellationToken = default)
     {
         var problems = sites?.SetupProblems ?? (analyticsProvider as NotConfiguredAnalyticsProvider)?.Problems ?? [];
-        return Ok(new { configured = problems.Count == 0, problems });
+        IReadOnlyList<string> warnings = [];
+        if (problems.Count == 0 && HttpContext?.RequestServices.GetService(typeof(IAnalyticsSetupWarnings)) is IAnalyticsSetupWarnings setupWarnings)
+        {
+            try { warnings = await setupWarnings.GetWarningsAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(15), cancellationToken); }
+            catch (TimeoutException) { }
+        }
+        return Ok(new { configured = problems.Count == 0, problems, warnings });
     }
 
     /// <summary>
@@ -657,10 +667,24 @@ public abstract class ContentIntelligenceApiControllerBase(
 
     /// <summary>The configured sites for the dashboard's site selector (ADR-012, US-1212), the default first.</summary>
     [HttpGet("sites")]
-    public IActionResult GetSites()
+    public async Task<IActionResult> GetSites(CancellationToken cancellationToken = default)
     {
         var all = sites?.Sites ?? [];
-        return Ok(all.Select((s, i) => new { key = s.Key, name = s.Name, isDefault = i == 0 }));
+        var names = await SiteNamesAsync(cancellationToken);
+        return Ok(all.Select((s, i) => new { key = s.Key, name = names.GetValueOrDefault(s.Key, s.Name), isDefault = i == 0 }));
+    }
+
+    /// <summary>
+    /// Names from the analytics service for sites without a configured name (US-1232); empty when
+    /// there is no such service or it doesn't answer within 15 s (the site's own name is used then).
+    /// </summary>
+    protected async Task<IReadOnlyDictionary<string, string>> SiteNamesAsync(CancellationToken cancellationToken)
+    {
+        if ((sites?.SetupProblems.Count ?? 0) > 0
+            || HttpContext?.RequestServices.GetService(typeof(IAnalyticsSiteNames)) is not IAnalyticsSiteNames siteNames)
+            return new Dictionary<string, string>();
+        try { return await siteNames.GetNamesAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(15), cancellationToken); }
+        catch (TimeoutException) { return new Dictionary<string, string>(); }
     }
 
     /// <summary>The provider for <paramref name="site"/>, or the default site's without one; 400 for an unknown key.</summary>

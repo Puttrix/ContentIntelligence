@@ -27,6 +27,14 @@ public sealed class MatomoOptions
     /// <see cref="SiteId"/> is the default, otherwise the first.
     /// </summary>
     public List<MatomoSiteOptions> Sites { get; set; } = [];
+
+    /// <summary>
+    /// GitHub issue #6 (US-1233): Matomo records whatever URL form was requested, so "/about",
+    /// "/about/" and "/about/index" can be separate rows for one page. When true (the default) they
+    /// count as one page: one row in Top pages and "needs attention", and summed in the Insights tab.
+    /// False shows Matomo's rows as they are.
+    /// </summary>
+    public bool MergeUrlForms { get; set; } = true;
 }
 
 /// <summary>One site in <see cref="MatomoOptions.Sites"/>.</summary>

@@ -19,6 +19,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 ENV_FILE="$(cd "$(dirname "${1:?usage: $0 env-file [umbraco-version]}")" && pwd)/$(basename "$1")"
 UMBRACO_VERSION="${2:-17.8.0}"
+# Umbraco 19 runs on .NET 11; 17 and 18 on .NET 10.
+case "${UMBRACO_VERSION%%.*}" in
+  17|18) DOTNET_VERSION=10.0 ;;
+  19) DOTNET_VERSION=11.0 ;;
+  *) echo "ERROR: no .NET version known for Umbraco $UMBRACO_VERSION" >&2; exit 1 ;;
+esac
+# A distinct version, so the test proves the package version reaches the backoffice (GitHub issue #1).
+PACKAGE_VERSION="0.0.1-installtest.$(date +%s)"
+export PACKAGE_VERSION
 IMAGE="ci-install-test:$UMBRACO_VERSION"
 NETWORK="ci-install-test"
 SITE="ci-install-test-site"
@@ -27,6 +36,8 @@ cleanup() {
   local rc=$?
   docker rm -f "$SITE" >/dev/null 2>&1 || true
   docker network rm "$NETWORK" >/dev/null 2>&1 || true
+  # The site image is about 5 GB and rebuilt on every run; keeping it fills Docker's disk.
+  docker rmi "$IMAGE" >/dev/null 2>&1 || true
   rm -rf "$WORK"
   exit $rc
 }
@@ -47,10 +58,10 @@ cp "$SCRIPT_DIR/install-test-umbraco/Dockerfile" "$WORK/"
 cp -R "$SCRIPT_DIR/listing-screenshots/site-extra" "$WORK/site-extra"
 docker run --rm -v "$REPO_ROOT":/src -v "$WORK/pkgs":/out -v ci-nuget:/root/.nuget/packages -w /src \
   mcr.microsoft.com/dotnet/sdk:10.0 \
-  dotnet pack src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj -c Release -o /out --nologo -v q
+  dotnet pack src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj -c Release -o /out --nologo -v q -p:Version="$PACKAGE_VERSION"
 
 echo "== build an empty Umbraco $UMBRACO_VERSION site with the package"
-docker build -q --build-arg UMBRACO_VERSION="$UMBRACO_VERSION" -t "$IMAGE" "$WORK" >/dev/null
+docker build -q --build-arg DOTNET_VERSION="$DOTNET_VERSION" --build-arg UMBRACO_VERSION="$UMBRACO_VERSION" --build-arg PACKAGE_VERSION="$PACKAGE_VERSION" -t "$IMAGE" "$WORK" >/dev/null
 docker network create "$NETWORK" >/dev/null
 
 check() { # $1 = unconfigured|configured
@@ -58,7 +69,7 @@ check() { # $1 = unconfigured|configured
     docker run --rm --network "$NETWORK" curlimages/curl:8.11.1 -kfs -o /dev/null "https://$SITE:8090/umbraco" && break
     sleep 2
   done
-  docker run --rm --ipc=host --network "$NETWORK" -e TARGET="$SITE:8090" -e EXPECT="$1" \
+  docker run --rm --ipc=host --network "$NETWORK" -e TARGET="$SITE:8090" -e EXPECT="$1" -e PACKAGE_VERSION -e EXPECT_TOKEN_WARNING \
     -e MATOMO_URL -e MATOMO_SITE_ID -e MATOMO_TOKEN \
     ${SCREENSHOT_DIR:+-e SCREENSHOT=/shots/install-$1.png -v "$SCREENSHOT_DIR":/shots} \
     -v "$SCRIPT_DIR/install-test-umbraco/check.mjs":/check/check.mjs:ro \
@@ -69,6 +80,12 @@ check() { # $1 = unconfigured|configured
 echo "== without Matomo settings"
 docker run -d --name "$SITE" --network "$NETWORK" "$IMAGE" >/dev/null
 check unconfigured
+site_log() { # $1 = text the site's log must contain (US-1230's startup check)
+  docker logs "$SITE" 2>&1 | grep -F "$1" | head -1 | grep -q . \
+    && echo "ok   - the site's log says: $(docker logs "$SITE" 2>&1 | grep -F "$1" | head -1 | sed 's/.*Content Intelligence/Content Intelligence/' | cut -c1-120)" \
+    || { echo "ERROR: the site's log has no line with: $1" >&2; exit 1; }
+}
+site_log "Content Intelligence: Matomo is not configured"
 docker rm -f "$SITE" >/dev/null
 
 echo "== with the three settings"
@@ -78,4 +95,24 @@ docker run -d --name "$SITE" --network "$NETWORK" \
   -e ContentIntelligence__Matomo__ApiToken="$MATOMO_TOKEN" \
   "$IMAGE" >/dev/null
 check configured
+site_log "Content Intelligence: Matomo OK, site $MATOMO_SITE_ID"
+if docker logs "$SITE" 2>&1 | grep -q "Content Intelligence: The Matomo token"; then
+  echo "ERROR: the site warned about a view-only token" >&2; exit 1
+fi
+
+# US-1231: optional MATOMO_ADMIN_TOKEN in the env file, a token with admin or write access, to see the warning.
+MATOMO_ADMIN_TOKEN="$(setting MATOMO_ADMIN_TOKEN 2>/dev/null || true)"
+if [[ -n "$MATOMO_ADMIN_TOKEN" ]]; then
+  echo "== with a token that can do more than view"
+  docker rm -f "$SITE" >/dev/null
+  docker run -d --name "$SITE" --network "$NETWORK" \
+    -e ContentIntelligence__Matomo__BaseUrl="$MATOMO_URL" \
+    -e ContentIntelligence__Matomo__SiteId="$MATOMO_SITE_ID" \
+    -e ContentIntelligence__Matomo__ApiToken="$MATOMO_ADMIN_TOKEN" \
+    "$IMAGE" >/dev/null
+  EXPECT_TOKEN_WARNING=1 check configured
+  site_log "Content Intelligence: The Matomo token for"
+else
+  echo "(no MATOMO_ADMIN_TOKEN in the env file: the warning for a token with more than view access is not checked)"
+fi
 echo "install test passed (Umbraco $UMBRACO_VERSION)"

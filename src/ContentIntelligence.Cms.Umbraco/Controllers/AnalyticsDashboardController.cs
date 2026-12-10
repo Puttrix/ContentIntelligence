@@ -33,9 +33,10 @@ public sealed class AnalyticsDashboardController(
     /// it, else the default site. The Insights panel passes the key on as <c>site</c>.
     /// </summary>
     [HttpGet("document-site")]
-    public IActionResult GetDocumentSite([FromQuery] Guid key)
+    public async Task<IActionResult> GetDocumentSite([FromQuery] Guid key, CancellationToken cancellationToken = default)
     {
         var site = documentSites.SiteFor(key);
-        return Ok(new { site = site.Key, name = site.Name });
+        var names = await SiteNamesAsync(cancellationToken);
+        return Ok(new { site = site.Key, name = names.GetValueOrDefault(site.Key, site.Name) });
     }
 }

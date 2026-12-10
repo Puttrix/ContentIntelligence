@@ -1,4 +1,6 @@
-# Publishes ContentIntelligence.Umbraco to nuget.org when a version tag (v0.1.0, ...) is pushed.
+# Publishes ContentIntelligence.Umbraco and ContentIntelligence.Optimizely to nuget.org when a version
+# tag (v0.3.0, ...) is pushed, and creates a GitHub Release from the version's CHANGELOG.md section
+# (ADR-016). The tag must equal <Version> in Directory.Build.props.
 # Uses nuget.org trusted publishing: no stored API key. The nuget.org trusted publishing policy must
 # name this repository and this workflow file (release.yml); the NUGET_USER secret holds the nuget.org
 # profile name (not the email address).
@@ -15,30 +17,29 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # the GitHub Release
       id-token: write # GitHub OIDC token, exchanged for a short-lived nuget.org API key
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-      - name: Version from the tag
+      - name: Version, tag and release notes
         id: version
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Not a version tag: $GITHUB_REF_NAME" >&2; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(scripts/release-check.sh "$GITHUB_REF_NAME" release-notes.md)" >> "$GITHUB_OUTPUT"
       - name: .NET tests
         run: dotnet test ContentIntelligence.slnx -c Release
-      - name: Pack
-        run: >
-          dotnet pack src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj
-          -c Release -o artifacts
-          -p:Version=${{ steps.version.outputs.version }}
-          -p:ContinuousIntegrationBuild=true
+      - name: Pack both packages
+        run: |
+          for project in ContentIntelligence.Cms.Umbraco ContentIntelligence.Cms.Optimizely; do
+            dotnet pack "src/$project/$project.csproj" -c Release -o artifacts -p:ContinuousIntegrationBuild=true
+          done
+          packages=(artifacts/*."${{ steps.version.outputs.version }}".nupkg)
+          printf '%s\n' "${packages[@]}"
+          [[ ${#packages[@]} -eq 2 && -f "${packages[0]}" ]]
       - uses: actions/upload-artifact@v7
         with:
-          name: package
+          name: packages
           path: artifacts/*.nupkg
       - name: NuGet login (OIDC to a temporary API key)
         uses: NuGet/login@v1
@@ -47,3 +48,9 @@ jobs:
           user: ${{ secrets.NUGET_USER }}
       - name: Push to nuget.org
         run: dotnet nuget push "artifacts/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --verify-tag
+          --title "Content Intelligence ${{ steps.version.outputs.version }}" --notes-file release-notes.md

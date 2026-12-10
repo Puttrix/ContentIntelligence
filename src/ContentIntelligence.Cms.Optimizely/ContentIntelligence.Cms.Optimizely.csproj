@@ -6,10 +6,19 @@
     <ProjectReference Include="..\ContentIntelligence.Core\ContentIntelligence.Core.csproj" PrivateAssets="All" />
     <ProjectReference Include="..\ContentIntelligence.Application\ContentIntelligence.Application.csproj" PrivateAssets="All" />
     <ProjectReference Include="..\ContentIntelligence.AspNetCore\ContentIntelligence.AspNetCore.csproj" PrivateAssets="All" />
+    <!-- Matomo is bundled, not a separate package (ADR-010, ADR-016, US-1237): a site installs only
+         this package, and its initialization module registers everything. Infrastructure (response
+         caching) is referenced directly: Providers.Matomo references it privately. -->
+    <ProjectReference Include="..\ContentIntelligence.Providers.Matomo\ContentIntelligence.Providers.Matomo.csproj" PrivateAssets="All" />
+    <ProjectReference Include="..\ContentIntelligence.Infrastructure\ContentIntelligence.Infrastructure.csproj" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ContentIntelligence.Cms.Optimizely.Tests" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,8 +29,16 @@
          dependency closure has known high-severity advisories (SixLabors.ImageSharp
          3.1.12, System.Security.Cryptography.Pkcs/Xml 10.0.x; NU1903). Hosts on 13.0-13.4
          must upgrade - EPiServer packages pin each other exactly, so mixing fails (NU1107). -->
-    <PackageReference Include="EPiServer.CMS.UI.Core" Version="13.5.0" />
+    <PackageReference Include="EPiServer.CMS.UI.Core" Version="[13.5.0, 14.0.0)" />
+    <!-- Security floor: EPiServer 13.5 pulls in Microsoft.Bcl.Cryptography 10.0.2, which has a
+         high-severity advisory (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, published 2026-12-10; fixed
+         in 10.0.16). Referencing the fixed version lifts it for this build and for every site that
+         installs the package. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
+
+  <!-- The bundled Matomo provider's own dependency, Microsoft.Extensions.Http.Resilience, comes with
+       EPiServer.CMS.UI.Core 13.5 (>= 10.5.0), so this package doesn't declare it. -->
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -31,17 +48,28 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- Local test package (US-1105) - not published anywhere. Installed into
-         a local OptimizelyDemo site via scripts/pack-cms-optimizely-to-demo.sh.
-         The dashboard bundle (wwwroot/content-intelligence) ships as static web
-         assets under /_content/ContentIntelligence.Cms.Optimizely/. -->
+    <!-- The installable Optimizely package (ADR-010, ADR-016, US-1237). Shared metadata (authors,
+         license, URLs, version) is in Directory.Build.props. -->
     <IsPackable>true</IsPackable>
-    <PackageId>ContentIntelligence.Cms.Optimizely</PackageId>
-    <Version>0.1.0-local</Version>
-    <!-- Core/Domain/Application/AspNetCore aren't published as separate packages yet,
-         so their DLLs are flattened into this package instead of becoming NuGet dependencies. -->
+    <PackageId>ContentIntelligence.Optimizely</PackageId>
+    <Title>Content Intelligence for Optimizely CMS</Title>
+    <Description>Matomo analytics inside Optimizely CMS 13: a site dashboard and an Insights gadget for the page being edited, with views, visitors, traffic sources, goals, events, site search, page flow, devices and pages that need attention. Aggregated data only; the Matomo token stays on the server.</Description>
+    <PackageTags>optimizely;episerver;optimizely-cms;matomo;analytics;content;dashboard</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The dashboard bundle (wwwroot/content-intelligence) is served from here; the views use it. -->
+    <StaticWebAssetBasePath>_content/ContentIntelligence.Optimizely</StaticWebAssetBasePath>
+    <!-- Core/Domain/Application/AspNetCore/Infrastructure/Providers.Matomo aren't published as
+         separate packages (ADR-010), so their DLLs are flattened into this package instead of
+         becoming NuGet dependencies. -->
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyProjectReferencesToPackage</TargetsForTfmSpecificBuildOutput>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\package\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\docs\package\optimizely\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
   <Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
     <ItemGroup>

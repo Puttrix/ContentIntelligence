@@ -18,6 +18,7 @@ import {
   NO_UNIQUE_VISITORS,
   renderNotAvailable,
   renderNotConfigured,
+  renderSetupWarnings,
 } from "./shared.js";
 import type { VisitsOverTime } from "./visits-chart.js";
 import type { TrafficSources } from "./sources.js";
@@ -633,6 +634,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     if (this._setupProblems.length) return html`<h1>Content Intelligence</h1>${renderNotConfigured(this._setupProblems)}`;
     return html`
       <h1>Content Intelligence</h1>
+      ${renderSetupWarnings(this._setupWarnings)}
       ${this.#renderSitePicker()}
       ${this.#renderLive()}
       ${renderPeriodPicker(this._period, this._range, (p) => this.#onPeriodChange(p), (r) => this.#onRangeChange(r))}

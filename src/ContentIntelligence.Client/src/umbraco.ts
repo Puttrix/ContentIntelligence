@@ -20,10 +20,12 @@ const API_BASE = "/umbraco/api/content-intelligence";
 type ApiElementConstructor = new (...args: any[]) => ContentIntelligenceApiElement;
 
 /**
- * The API requires the BackOfficeAccess policy (US-1114). Umbraco 17 keeps the
- * real access token in an httpOnly cookie: getLatestToken() returns a placeholder
- * (refreshing the session first if it expired) and the server swaps in the
- * cookie's token, so both the header and the cookie must be sent.
+ * The API requires the BackOfficeAccess policy (US-1114). The backoffice keeps the
+ * access token in an httpOnly cookie, so the cookie is always sent. Umbraco 17 and 18
+ * also expect an Authorization header with a placeholder token (the server swaps in the
+ * cookie's token); Umbraco 19 removed getLatestToken() and its token() resolves to
+ * undefined, so no header is sent there (US-1228). getOpenApiConfiguration() exists on
+ * all three, so one code path covers them.
  */
 function UmbracoApi<T extends ApiElementConstructor>(Base: T) {
   class UmbracoApiElement extends UmbElementMixin(Base) {
@@ -35,7 +37,8 @@ function UmbracoApi<T extends ApiElementConstructor>(Base: T) {
     }
 
     protected override async requestInit(): Promise<RequestInit> {
-      const token = await (await this.#auth)?.getLatestToken();
+      const config = (await this.#auth)?.getOpenApiConfiguration();
+      const token = await config?.token();
       return { credentials: "include", headers: token ? { Authorization: `Bearer ${token}` } : {} };
     }
   }
@@ -44,7 +47,7 @@ function UmbracoApi<T extends ApiElementConstructor>(Base: T) {
 
 /**
  * Umbraco backoffice dashboard (US-668/670). Registered as a dashboard in
- * Cms.Umbraco's umbraco-package.json; routes match the Umbraco adapter's
+ * Cms.Umbraco's Manifest/umbraco-package.json; routes match the Umbraco adapter's
  * AnalyticsDashboardController.
  */
 export class UmbracoContentIntelligenceDashboardElement extends UmbracoApi(ContentIntelligenceDashboardElement) {}

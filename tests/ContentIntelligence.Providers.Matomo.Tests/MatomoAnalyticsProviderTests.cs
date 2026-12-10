@@ -18,6 +18,9 @@ public class MatomoAnalyticsProviderTests
                 ["Matomo:BaseUrl"] = "https://matomo.example.test",
                 ["Matomo:SiteId"] = "1",
                 ["Matomo:ApiToken"] = "test-token",
+                // These tests queue responses in request order, so they use the one-form-at-a-time
+                // lookup; merging URL forms (US-1233, the default) is tested in MatomoUrlFormTests.
+                ["Matomo:MergeUrlForms"] = "false",
             })
             .Build();
 
@@ -121,7 +124,7 @@ public class MatomoAnalyticsProviderTests
         Assert.Equal(120, (await corporate.GetPageAnalytics("/about", AnalyticsPeriod.Last7Days))!.PageViews);
         Assert.Equal(5, (await shop.GetPageAnalytics("/about", AnalyticsPeriod.Last7Days))!.PageViews);
         Assert.Equal(120, (await corporate.GetPageAnalytics("/about", AnalyticsPeriod.Last7Days))!.PageViews); // cached, still its own
-        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal(6, handler.Requests.Count); // two lookups, each asking for the page's three URL forms (US-1233)
     }
 
     [Fact]
@@ -417,7 +420,32 @@ public class MatomoAnalyticsProviderTests
     }
 
     [Fact]
-    public async Task GetPageAnalytics_retries_transient_failures_via_Polly_then_succeeds()
+    public async Task Client_errors_are_not_retried()
+    {
+        var handler = new FakeHttpMessageHandler(new HttpResponseMessage(HttpStatusCode.Forbidden));
+        var provider = BuildServices(handler).GetRequiredService<IAnalyticsProvider>();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => provider.GetSiteSummary(AnalyticsPeriod.Today));
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Gives_up_after_three_retries()
+    {
+        var handler = new FakeHttpMessageHandler(
+            new HttpResponseMessage(HttpStatusCode.BadGateway),
+            new HttpResponseMessage(HttpStatusCode.BadGateway),
+            new HttpResponseMessage(HttpStatusCode.BadGateway),
+            new HttpResponseMessage(HttpStatusCode.BadGateway),
+            JsonResponse(HttpStatusCode.OK, PageRow));
+        var provider = BuildServices(handler).GetRequiredService<IAnalyticsProvider>();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => provider.GetSiteSummary(AnalyticsPeriod.Today));
+        Assert.Equal(4, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetPageAnalytics_retries_transient_failures_then_succeeds()
     {
         var handler = new FakeHttpMessageHandler(
             new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),

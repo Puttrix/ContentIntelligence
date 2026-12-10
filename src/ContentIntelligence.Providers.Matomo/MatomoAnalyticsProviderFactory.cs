@@ -18,6 +18,7 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
     public const string HttpClientName = "ContentIntelligence.Matomo";
 
     private readonly IReadOnlyDictionary<string, MatomoOptions> _connections;
+    private readonly IReadOnlySet<string> _namedInSettings = new HashSet<string>();
     private readonly ConcurrentDictionary<string, MatomoSiteClock> _clocks = new();
     private readonly IHttpClientFactory _httpClients;
     private readonly ProviderResponseCache _cache;
@@ -41,6 +42,7 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
             var (sites, connections) = Resolve(options.Value);
             Sites = sites;
             _connections = connections;
+            _namedInSettings = NamedInSettings(options.Value);
         }
         else
         {
@@ -48,7 +50,7 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
             // so the backoffice still starts and the dashboard can say what to set.
             Sites = [new AnalyticsSite("default", "Default")];
             _connections = new Dictionary<string, MatomoOptions>();
-            logger.LogWarning("Content Intelligence: Matomo is not configured. {Problems}", string.Join(" ", SetupProblems));
+            logger.LogInformation("Content Intelligence: Matomo is not configured. {Problems}", string.Join(" ", SetupProblems));
         }
         if (source.SectionName == MatomoOptions.LegacySectionName)
             logger.LogWarning(
@@ -65,6 +67,20 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
         SetupProblems.Count > 0
             ? new NotConfiguredAnalyticsProvider(SetupProblems)
             : new CachingAnalyticsProvider(CreateUncached(site), _cache, _cacheOptions, keyPrefix: $"site:{site.Key}:");
+
+    /// <summary>Whether the site's name comes from the settings (US-1232: otherwise Matomo's name is used).</summary>
+    internal bool HasConfiguredName(string siteKey) => _namedInSettings.Contains(siteKey);
+
+    private static HashSet<string> NamedInSettings(MatomoOptions options) => options.Sites
+        .Where(s => !string.IsNullOrWhiteSpace(s.Name))
+        .Select(s => string.IsNullOrWhiteSpace(s.Key) ? s.SiteId.ToString(System.Globalization.CultureInfo.InvariantCulture) : s.Key!)
+        .ToHashSet();
+
+    /// <summary>The Matomo URL, token and site ID of a configured site (US-1230's connection check).</summary>
+    internal MatomoOptions Connection(string siteKey) =>
+        _connections.TryGetValue(siteKey, out var connection)
+            ? connection
+            : throw new ArgumentException($"Unknown analytics site \"{siteKey}\".", nameof(siteKey));
 
     /// <summary>The site's provider without the cache (for tests).</summary>
     internal MatomoAnalyticsProvider CreateUncached(AnalyticsSite site)
@@ -99,6 +115,7 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
                     BaseUrl = string.IsNullOrWhiteSpace(s.BaseUrl) ? options.BaseUrl : s.BaseUrl,
                     ApiToken = string.IsNullOrWhiteSpace(s.ApiToken) ? options.ApiToken : s.ApiToken,
                     SiteId = s.SiteId,
+                    MergeUrlForms = options.MergeUrlForms,
                 });
         }).ToList();
 

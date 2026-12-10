@@ -21,9 +21,11 @@ Periods: today, yesterday, the last 7 or 30 days, this month, or a custom range.
 
 ## Requirements
 
-- Umbraco 17 (17.8 or later) or Umbraco 18 (18.3 or later recommended: 18.0–18.2 pull in packages with known security advisories)
+- Umbraco 17 (17.8 or later), Umbraco 18 (18.3 or later recommended: 18.0–18.2 pull in packages with known security advisories) or Umbraco 19
 - A Matomo instance, self-hosted or Matomo Cloud (AI assistants need Matomo 5.5 or later)
 - A Matomo API token with view access to the site
+
+**Umbraco versions:** each release supports the Umbraco versions listed above, which it has been tested on. Newer Umbraco majors are added once tested; until then the package's version range excludes them, so a site can't install an untested combination.
 
 ## Install
 
@@ -32,6 +34,18 @@ dotnet add package ContentIntelligence.Umbraco
 ```
 
 No code is needed: the package registers the dashboard, the Insights tab, its API and the Matomo connection itself.
+
+**Central package management** (`Directory.Packages.props` with `ManagePackageVersionsCentrally`): `dotnet add package` puts the version in `Directory.Packages.props` and a reference without a version in the project. By hand, that is:
+
+```xml
+<!-- Directory.Packages.props -->
+<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.3.0" />
+
+<!-- the Umbraco site's .csproj -->
+<PackageReference Include="ContentIntelligence.Umbraco" />
+```
+
+**Upgrades:** while the package is at 0.x, a minor version can change settings or behaviour. A plain version, as above, stays on that version until you change it, so upgrade on purpose and read the release notes on GitHub first.
 
 ## Configure
 
@@ -53,9 +67,41 @@ Add three settings and restart the site:
 - **SiteId:** the site's ID in Matomo (Administration → Websites → Manage).
 - **ApiToken:** a Matomo API token; see below.
 
-Keep the token out of `appsettings.json`: use an environment variable (`ContentIntelligence__Matomo__ApiToken`) or a secret store.
+Keep the token out of `appsettings.json`: use an environment variable or a secret store. The environment variable names are:
+
+| Setting | Environment variable |
+|---|---|
+| BaseUrl | `ContentIntelligence__Matomo__BaseUrl` |
+| SiteId | `ContentIntelligence__Matomo__SiteId` |
+| ApiToken | `ContentIntelligence__Matomo__ApiToken` |
+
+**Docker Compose:** pass the token from the host's environment or an `.env` file, and keep the other two settings in `appsettings.json`:
+
+```yaml
+services:
+  umbraco:
+    environment:
+      - ContentIntelligence__Matomo__ApiToken=${MATOMO_API_TOKEN}
+```
+
+Don't add `BaseUrl` or `SiteId` as `${VAR:-}` "just in case": when the variable isn't set, the site gets an empty value, which overrides `appsettings.json` and leaves Matomo not configured.
+
+**A name for the site:** without a `Name` in the settings, the site is named after its Matomo site. To set your own, or to add more sites (each with its own Matomo site or instance), list them under `ContentIntelligence:Matomo:Sites`, each with a `SiteId` and an optional `Name`; see the documentation on GitHub.
+
+**One row per page:** Matomo counts `/about`, `/about/` and `/about/index` as separate pages. The package adds them together: Top pages shows one row with their summed figures, and a page's Insights tab counts all its forms. Rows can therefore differ from Matomo's own Pages report, while the totals stay the same. Query strings (`/about?campaign=x`) and different hosts stay separate rows. Page flow uses the most viewed form. To see Matomo's rows unchanged, set `ContentIntelligence:Matomo:MergeUrlForms` to `false`.
 
 Until the settings are complete, the dashboard says "Matomo is not configured" and names the missing settings. Umbraco itself starts as usual.
+
+### Check the connection
+
+At startup the package asks Matomo for each configured site, in the background, and logs the result:
+
+```
+Content Intelligence: Matomo OK, site 5 "Corporate site" (5).
+Content Intelligence: Matomo site 5 (5) can't be read. Matomo said: Unable to authenticate with the provided token. It is either invalid or expired.
+```
+
+It also registers an ASP.NET Core health check named `content-intelligence-matomo`: Healthy when every site can be read, Degraded when Matomo is not configured, Unhealthy with the reason when a site can't be read. The result is kept for a minute. To expose it, map a health endpoint in `Program.cs`, for example `app.MapHealthChecks("/health");`.
 
 ### The Matomo token
 
@@ -63,7 +109,7 @@ Use a token that can only read:
 1. In Matomo, create a user for Umbraco and give it **view** access to the site (Administration → System → Users).
 2. Log in to Matomo as that user and create a token (Administration → Personal → Security → Auth tokens). Matomo can restrict a token to secure requests only; the package works with that, because it always sends the token in the request body.
 
-A token from a user with more access also works, but gives the site more rights in Matomo than it needs.
+A token from a user with more access also works, but gives the site more rights in Matomo than it needs. If the token can change Matomo (admin or write access, or a super user), the dashboard shows a notice and the log has a warning, once per start.
 
 ## Privacy
 

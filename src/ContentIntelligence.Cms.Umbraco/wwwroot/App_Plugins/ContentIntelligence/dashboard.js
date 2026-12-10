@@ -50,15 +50,15 @@ function ce(r, a, t, e) {
   const i = yt(/* @__PURE__ */ new Date()), l = r === "Custom" ? Qt(a, i) : "", h = us(r);
   return s`
     <div class="toolbar">
-      <select aria-label="Period" .value=${r} @change=${(u) => t(u.target.value)}>
-        ${ls.map((u) => s`<option value=${u.value} ?selected=${u.value === r}>${u.label}</option>`)}
+      <select aria-label="Period" .value=${r} @change=${(c) => t(c.target.value)}>
+        ${ls.map((c) => s`<option value=${c.value} ?selected=${c.value === r}>${c.label}</option>`)}
       </select>
       ${r === "Custom" ? s`<span class="range">
             <input type="date" aria-label="From" class="range-from" .value=${a.from} max=${i}
-              @change=${(u) => e({ ...a, from: u.target.value })} />
+              @change=${(c) => e({ ...a, from: c.target.value })} />
             <span aria-hidden="true">–</span>
             <input type="date" aria-label="To" class="range-to" .value=${a.to} max=${i}
-              @change=${(u) => e({ ...a, to: u.target.value })} />
+              @change=${(c) => e({ ...a, to: c.target.value })} />
           </span>` : ""}
       ${l ? s`<span class="error range-error" role="alert">${l}</span>` : h ? s`<span class="muted period-note">${h}</span>` : ""}
     </div>
@@ -111,9 +111,9 @@ function E(r) {
     return s`<span class="trend flat" title=${i}>\u2013</span>`;
   const l = e === "rate" ? a - t : (a - t) / t * 100, h = Math.abs(l) < 10 ? Math.round(Math.abs(l) * 10) / 10 : Math.round(Math.abs(l));
   if (h === 0) return s`<span class="trend flat" title=${i}>\u00b10${e === "rate" ? " pp" : "%"}</span>`;
-  const u = l > 0, v = e === "rate" || r.lowerIsBetter ? !u : u, y = `${h}${e === "rate" ? " pp" : "%"}`;
+  const c = l > 0, v = e === "rate" || r.lowerIsBetter ? !c : c, y = `${h}${e === "rate" ? " pp" : "%"}`;
   return s`<span class="trend ${v ? "good" : "bad"}" title=${i}
-    aria-label="${u ? "up" : "down"} ${y}">${u ? "▲" : "▼"} ${y}</span>`;
+    aria-label="${c ? "up" : "down"} ${y}">${c ? "▲" : "▼"} ${y}</span>`;
 }
 function ge(r) {
   return s`
@@ -134,12 +134,12 @@ function hs(r) {
   const a = Math.floor(r / 60), t = r % 60;
   return a > 0 ? `${a}m ${t}s` : `${t}s`;
 }
-var M;
+var P;
 const Zt = class Zt extends U {
   constructor() {
     super();
-    g(this, M, /* @__PURE__ */ new Map());
-    this.apiBase = "", this._setupProblems = [];
+    g(this, P, /* @__PURE__ */ new Map());
+    this.apiBase = "", this._setupProblems = [], this._setupWarnings = [];
   }
   /**
    * Asks the API whether analytics is set up (US-1222). Runs alongside the data requests, which
@@ -152,7 +152,7 @@ const Zt = class Zt extends U {
       const e = await this.apiGet("/setup");
       if (!e.ok) return;
       const i = await e.json();
-      this._setupProblems = i.configured ? [] : (t = i.problems) != null && t.length ? i.problems : ["Unknown setup problem."];
+      this._setupProblems = i.configured ? [] : (t = i.problems) != null && t.length ? i.problems : ["Unknown setup problem."], this._setupWarnings = i.configured ? i.warnings ?? [] : [];
     } catch {
     }
   }
@@ -176,19 +176,20 @@ const Zt = class Zt extends U {
    */
   apiGetLatest(t, e, i = {}) {
     var h;
-    (h = o(this, M).get(t)) == null || h.abort();
+    (h = o(this, P).get(t)) == null || h.abort();
     const l = new AbortController();
-    return o(this, M).set(t, l), this.apiGet(e, { ...i, signal: l.signal });
+    return o(this, P).set(t, l), this.apiGet(e, { ...i, signal: l.signal });
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    for (const t of o(this, M).values()) t.abort();
-    o(this, M).clear();
+    for (const t of o(this, P).values()) t.abort();
+    o(this, P).clear();
   }
 };
-M = new WeakMap(), Zt.properties = {
+P = new WeakMap(), Zt.properties = {
   apiBase: { type: String, attribute: "api-base" },
-  _setupProblems: { state: !0 }
+  _setupProblems: { state: !0 },
+  _setupWarnings: { state: !0 }
 };
 let J = Zt;
 function fe(r) {
@@ -208,6 +209,14 @@ function fe(r) {
 }</pre>
     </section>
   `;
+}
+function ds(r) {
+  return r.length ? s`
+    <section class="setup-warning" role="status">
+      ${r.map((a) => s`<p>${a}</p>`)}
+      <p class="muted">A developer can create a token for a Matomo user with view access and replace it in the site's settings.</p>
+    </section>
+  ` : "";
 }
 const me = b`
   :host {
@@ -342,6 +351,16 @@ const me = b`
     max-width: 720px;
   }
 
+  .setup-warning {
+    background: var(--uui-color-surface, #fff);
+    border: 1px solid var(--uui-color-warning, #f0ac00);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 4px 16px;
+    margin: 0 0 16px;
+    max-width: 720px;
+  }
+
   .not-configured h2 {
     margin-top: 0;
   }
@@ -353,14 +372,14 @@ const me = b`
     font-size: 0.85rem;
     overflow-x: auto;
   }
-`, ds = {
+`, ps = {
   healthy: { icon: "✓", label: "Healthy" },
   watch: { icon: "●", label: "Watch" },
   needsAttention: { icon: "!", label: "Needs attention" },
   notEnoughData: { icon: "–", label: "Not enough data" }
 };
 function ve(r) {
-  const { icon: a, label: t } = ds[r];
+  const { icon: a, label: t } = ps[r];
   return s`<span class="status-badge ${r}" data-level=${r}><span class="status-icon" aria-hidden="true">${a}</span>${t}</span>`;
 }
 const $e = b`
@@ -415,11 +434,11 @@ const $e = b`
     margin: 2px 0;
   }
 `;
-var c, be, _e, xe, ye, we, ke, Se, x, lt, G, Tt, Ee, j, Ut, H, Rt, F, Pt, I, Mt, W, qt, Y, zt, K, Nt, q, ct, X, Ct, Le, Te;
+var u, be, _e, xe, ye, we, ke, Se, x, lt, G, Tt, Ee, j, Ut, H, Rt, F, Mt, I, Pt, W, qt, Y, zt, K, Nt, q, ct, X, Ct, Le, Te;
 const dt = class dt extends J {
   constructor() {
     super();
-    g(this, c);
+    g(this, u);
     g(this, G, 0);
     /** Guards against a slow response for an earlier period overwriting a newer one. */
     g(this, j, 0);
@@ -434,20 +453,21 @@ const dt = class dt extends J {
     this._loadState = "loading", this._summary = null, this._errorMessage = "", this._period = ue, this._range = ne(), this._sites = [], this._site = "", this._topPagesState = "loading", this._topPages = [], this._topPagesError = "", this._live = null, this._visitsState = "loading", this._visits = null, this._visitsError = "", this._sourcesState = "loading", this._sources = null, this._goalsState = "loading", this._goals = null, this._goalsError = "", this._eventsState = "loading", this._events = null, this._eventsError = "", this._searchState = "loading", this._search = null, this._searchError = "", this._audienceState = "loading", this._audience = null, this._audienceError = "", this._sourcesError = "", this._liveLoading = !0, this._liveError = "", this._attentionState = "loading", this._attention = null, this._attentionError = "";
   }
   connectedCallback() {
-    super.connectedCallback(), this.checkSetup(), n(this, c, ct).call(this), n(this, c, Nt).call(this), n(this, c, Ct).call(this), n(this, c, Ut).call(this), n(this, c, Rt).call(this), n(this, c, Pt).call(this), n(this, c, Mt).call(this), n(this, c, qt).call(this), n(this, c, zt).call(this), n(this, c, Tt).call(this), n(this, c, be).call(this);
+    super.connectedCallback(), this.checkSetup(), n(this, u, ct).call(this), n(this, u, Nt).call(this), n(this, u, Ct).call(this), n(this, u, Ut).call(this), n(this, u, Rt).call(this), n(this, u, Mt).call(this), n(this, u, Pt).call(this), n(this, u, qt).call(this), n(this, u, zt).call(this), n(this, u, Tt).call(this), n(this, u, be).call(this);
   }
   render() {
     return this._setupProblems.length ? s`<h1>Content Intelligence</h1>${fe(this._setupProblems)}` : s`
       <h1>Content Intelligence</h1>
-      ${n(this, c, ye).call(this)}
-      ${n(this, c, Le).call(this)}
-      ${ce(this._period, this._range, (t) => n(this, c, ke).call(this, t), (t) => n(this, c, Se).call(this, t))}
+      ${ds(this._setupWarnings)}
+      ${n(this, u, ye).call(this)}
+      ${n(this, u, Le).call(this)}
+      ${ce(this._period, this._range, (t) => n(this, u, ke).call(this, t), (t) => n(this, u, Se).call(this, t))}
       ${this._loadState === "loading" ? s`<p class="muted">Loading analytics&hellip;</p>` : this._loadState === "error" ? s`<p class="error">Could not load analytics: ${this._errorMessage}</p>` : s`
             ${this._summary.previous ? s`<p class="muted compare-note">${he(this._period, this._range)}</p>` : ""}
-            ${ge(n(this, c, Te).call(this, this._summary))}
+            ${ge(n(this, u, Te).call(this, this._summary))}
           `}
       <h2>Needs attention</h2>
-      ${n(this, c, Ee).call(this)}
+      ${n(this, u, Ee).call(this)}
       <h2>Visits over time</h2>
       ${this._visitsState === "error" ? s`<p class="error">Could not load visits over time: ${this._visitsError}</p>` : this._visits === null ? s`<p class="muted">Loading visits over time&hellip;</p>` : s`<content-intelligence-visits-chart .series=${this._visits}
             ?loading=${this._visitsState === "loading"}></content-intelligence-visits-chart>`}
@@ -490,40 +510,40 @@ const dt = class dt extends J {
     `;
   }
 };
-c = new WeakSet(), be = async function() {
+u = new WeakSet(), be = async function() {
   try {
     const t = await this.apiGet("/sites");
     t.ok && (this._sites = await t.json());
   } catch {
   }
 }, _e = function(t) {
-  this._site = t.target.value, n(this, c, ct).call(this), n(this, c, lt).call(this);
+  this._site = t.target.value, n(this, u, ct).call(this), n(this, u, lt).call(this);
 }, xe = function() {
   return this._site ? `&site=${encodeURIComponent(this._site)}` : "";
 }, ye = function() {
   return this._sites.length < 2 ? "" : s`
       <div class="toolbar">
-        <select aria-label="Site" class="site-select" .value=${this._site} @change=${n(this, c, _e)}>
+        <select aria-label="Site" class="site-select" .value=${this._site} @change=${n(this, u, _e)}>
           ${this._sites.map((t) => s`<option value=${t.isDefault ? "" : t.key} ?selected=${(t.isDefault ? "" : t.key) === this._site}>${t.name}</option>`)}
         </select>
       </div>
     `;
 }, we = function() {
-  n(this, c, ct).call(this);
+  n(this, u, ct).call(this);
 }, ke = function(t) {
-  this._period = t, n(this, c, lt).call(this);
+  this._period = t, n(this, u, lt).call(this);
 }, Se = function(t) {
-  this._range = t, n(this, c, lt).call(this);
+  this._range = t, n(this, u, lt).call(this);
 }, x = function() {
-  return le(this._period, this._range) + o(this, c, xe);
+  return le(this._period, this._range) + o(this, u, xe);
 }, /** Refetches everything that depends on the period; nothing while a custom range is invalid (the picker says why). */
 lt = function() {
-  this._period === "Custom" && Qt(this._range) || (this._loadState = "loading", this._topPagesState = "loading", n(this, c, Nt).call(this), n(this, c, Ct).call(this), n(this, c, Ut).call(this), n(this, c, Rt).call(this), n(this, c, Pt).call(this), n(this, c, Mt).call(this), n(this, c, qt).call(this), n(this, c, zt).call(this), n(this, c, Tt).call(this));
+  this._period === "Custom" && Qt(this._range) || (this._loadState = "loading", this._topPagesState = "loading", n(this, u, Nt).call(this), n(this, u, Ct).call(this), n(this, u, Ut).call(this), n(this, u, Rt).call(this), n(this, u, Mt).call(this), n(this, u, Pt).call(this), n(this, u, qt).call(this), n(this, u, zt).call(this), n(this, u, Tt).call(this));
 }, G = new WeakMap(), Tt = async function() {
   const t = ++f(this, G)._;
   this._attentionState = "loading";
   try {
-    const e = await this.apiGetLatest("attention", `/attention?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("attention", `/attention?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, G)) return;
@@ -559,7 +579,7 @@ lt = function() {
   const t = ++f(this, j)._;
   this._visitsState = "loading";
   try {
-    const e = await this.apiGetLatest("visits-over-time", `/visits-over-time?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("visits-over-time", `/visits-over-time?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, j)) return;
@@ -572,7 +592,7 @@ lt = function() {
   const t = ++f(this, H)._;
   this._sourcesState = "loading";
   try {
-    const e = await this.apiGetLatest("sources", `/sources?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("sources", `/sources?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, H)) return;
@@ -581,11 +601,11 @@ lt = function() {
     if (t !== o(this, H)) return;
     this._sourcesError = e instanceof Error ? e.message : "Unknown error", this._sourcesState = "error";
   }
-}, F = new WeakMap(), Pt = async function() {
+}, F = new WeakMap(), Mt = async function() {
   const t = ++f(this, F)._;
   this._goalsState = "loading";
   try {
-    const e = await this.apiGetLatest("goals", `/goals?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("goals", `/goals?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, F)) return;
@@ -594,11 +614,11 @@ lt = function() {
     if (t !== o(this, F)) return;
     this._goalsError = e instanceof Error ? e.message : "Unknown error", this._goalsState = "error";
   }
-}, I = new WeakMap(), Mt = async function() {
+}, I = new WeakMap(), Pt = async function() {
   const t = ++f(this, I)._;
   this._eventsState = "loading";
   try {
-    const e = await this.apiGetLatest("events", `/events?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("events", `/events?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, I)) return;
@@ -611,7 +631,7 @@ lt = function() {
   const t = ++f(this, W)._;
   this._searchState = "loading";
   try {
-    const e = await this.apiGetLatest("site-search", `/site-search?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("site-search", `/site-search?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, W)) return;
@@ -624,7 +644,7 @@ lt = function() {
   const t = ++f(this, Y)._;
   this._audienceState = "loading";
   try {
-    const e = await this.apiGetLatest("audience", `/audience?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("audience", `/audience?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, Y)) return;
@@ -636,7 +656,7 @@ lt = function() {
 }, K = new WeakMap(), Nt = async function() {
   const t = ++f(this, K)._;
   try {
-    const e = await this.apiGetLatest("analytics", `/analytics?${o(this, c, x)}`);
+    const e = await this.apiGetLatest("analytics", `/analytics?${o(this, u, x)}`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, K)) return;
@@ -663,7 +683,7 @@ lt = function() {
 }, X = new WeakMap(), Ct = async function() {
   const t = ++f(this, X)._;
   try {
-    const e = await this.apiGetLatest("top-pages", `/top-pages?${o(this, c, x)}&count=10`);
+    const e = await this.apiGetLatest("top-pages", `/top-pages?${o(this, u, x)}&count=10`);
     if (!e.ok) throw new Error(`HTTP ${e.status}`);
     const i = await e.json();
     if (t !== o(this, X)) return;
@@ -681,7 +701,7 @@ lt = function() {
           ${this._liveError ? s`<span class="error">Live count unavailable: ${this._liveError}</span>` : s`<span class="value">${this._live ? this._live.visitors.toLocaleString() : "–"}</span>`}
           <span class="label">Visitors right now &middot; last ${((t = this._live) == null ? void 0 : t.lastMinutes) ?? 30} min</span>
         </div>
-        <button @click=${n(this, c, we)} ?disabled=${this._liveLoading}>
+        <button @click=${n(this, u, we)} ?disabled=${this._liveLoading}>
           ${this._liveLoading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
@@ -857,8 +877,8 @@ lt = function() {
   `
 ];
 let Lt = dt;
-const ps = ["Last7Days", "Last30Days", "ThisMonth"];
-var Q, z, N, p, w, Dt, Ue, Re, Pe, C, Me, qe, A, ze, Ne, D, Ce, Ae, k, Bt, De, Be, Oe, Ot, Ve, Ge;
+const gs = ["Last7Days", "Last30Days", "ThisMonth"];
+var Q, z, N, p, w, Dt, Ue, Re, Me, C, Pe, qe, A, ze, Ne, D, Ce, Ae, k, Bt, De, Be, Oe, Ot, Ve, Ge;
 const pt = class pt extends J {
   constructor() {
     super();
@@ -876,7 +896,7 @@ const pt = class pt extends J {
   updated(t) {
     if (t.has("apiBase") && this.checkSetup(), t.has("pageUrl") || t.has("site") || t.has("_period") || t.has("_range") || t.has("apiBase")) {
       if (this._period === "Custom" && Qt(this._range)) return;
-      n(this, p, Ue).call(this), n(this, p, Re).call(this), n(this, p, Pe).call(this), n(this, p, Me).call(this), n(this, p, ze).call(this), n(this, p, Ce).call(this), t.has("pageUrl") ? (f(this, k)._++, this._flowRequested = !1, this._flow = null, this._flowError = "", this._flowLoading = !1) : this._flowRequested && n(this, p, Bt).call(this);
+      n(this, p, Ue).call(this), n(this, p, Re).call(this), n(this, p, Me).call(this), n(this, p, Pe).call(this), n(this, p, ze).call(this), n(this, p, Ce).call(this), t.has("pageUrl") ? (f(this, k)._++, this._flowRequested = !1, this._flow = null, this._flowError = "", this._flowLoading = !1) : this._flowRequested && n(this, p, Bt).call(this);
     }
   }
   /** Performance only: the SEO, Accessibility and AI tabs return if and when those features are built (US-1177). */
@@ -887,7 +907,7 @@ const pt = class pt extends J {
 Q = new WeakMap(), z = new WeakMap(), N = new WeakMap(), p = new WeakSet(), w = function() {
   return le(this._period, this._range) + (this.site ? `&site=${encodeURIComponent(this.site)}` : "");
 }, Dt = function() {
-  return this._period === "Custom" ? Xt(this._range) > 1 : ps.includes(this._period);
+  return this._period === "Custom" ? Xt(this._range) > 1 : gs.includes(this._period);
 }, Ue = async function() {
   const t = ++f(this, Q)._;
   if (this.pageUrl) {
@@ -922,7 +942,7 @@ Q = new WeakMap(), z = new WeakMap(), N = new WeakMap(), p = new WeakSet(), w = 
   } finally {
     t === o(this, z) && (this._visitsLoading = !1);
   }
-}, Pe = async function() {
+}, Me = async function() {
   const t = ++f(this, N)._;
   if (this._sourcesError = "", !this.pageUrl) {
     this._sources = null;
@@ -941,7 +961,7 @@ Q = new WeakMap(), z = new WeakMap(), N = new WeakMap(), p = new WeakSet(), w = 
   } finally {
     t === o(this, N) && (this._sourcesLoading = !1);
   }
-}, C = new WeakMap(), Me = async function() {
+}, C = new WeakMap(), Pe = async function() {
   const t = ++f(this, C)._;
   if (this._goalsError = "", !this.pageUrl) {
     this._goals = null;
@@ -1129,24 +1149,24 @@ Ot = function(t) {
     `
 ];
 let At = pt;
-const P = [
+const M = [
   { key: "visits", label: "Visits", color: "var(--ci-series-1, #2a78d6)" },
   { key: "pageViews", label: "Page views", color: "var(--ci-series-2, #eb6834)" }
-], nt = 220, m = { top: 12, right: 56, bottom: 28, left: 48 }, gs = 14;
-function fs(r) {
+], nt = 220, m = { top: 12, right: 56, bottom: 28, left: 48 }, fs = 14;
+function ms(r) {
   const [a, t, e, i, l] = r.split(/[-T:]/).map(Number);
   return new Date(a, t - 1, e, i, l);
 }
 function et(r, a) {
-  const t = fs(r);
+  const t = ms(r);
   return a === "hour" ? `${String(t.getHours()).padStart(2, "0")}:00` : t.toLocaleDateString(void 0, { day: "numeric", month: "short" });
 }
-function ms(r) {
+function vs(r) {
   if (r <= 0) return { top: 4, step: 1 };
   const a = r / 4, t = 10 ** Math.floor(Math.log10(a)), e = [1, 2, 5, 10].map((i) => i * t).find((i) => i >= a);
   return { top: Math.ceil(r / e) * e, step: e };
 }
-function vs(r, a) {
+function $s(r, a) {
   return a >= 1e4 && r > 0 ? `${Math.round(r / 1e3)}K` : r.toLocaleString();
 }
 var st, T, je, He, Fe;
@@ -1172,11 +1192,11 @@ const gt = class gt extends U {
     const e = t.points;
     if (e.every((d) => d.visits === 0 && d.pageViews === 0))
       return s`<p class="muted no-visits">No visits in this period.</p>`;
-    const i = Math.max(this._width, 280), l = i - m.left - m.right, h = nt - m.top - m.bottom, { top: u, step: v } = ms(Math.max(...e.map((d) => Math.max(d.visits, d.pageViews)))), y = (d) => m.top + h - d / u * h, R = (d) => n(this, T, je).call(this, d, e.length, l), Ke = Array.from({ length: Math.round(u / v) + 1 }, (d, $) => $ * v), Xe = Math.max(1, Math.ceil(e.length / Math.max(2, Math.floor(l / 64)))), Qe = e.map((d, $) => ({ i: $, text: et(d.start, t.interval) })).filter(({ i: d }) => d % Xe === 0), wt = e[e.length - 1], kt = P.map((d) => ({ ...d, value: wt[d.key], y: y(wt[d.key]) })), Ze = Math.abs(kt[0].y - kt[1].y) >= gs, _ = this._active, Jt = t.interval === "hour" ? "hour" : "day", te = (d) => e.reduce(($, St) => $ + St[d], 0).toLocaleString(), Je = `Visits and page views per ${Jt}, ${et(e[0].start, t.interval)} to ${et(wt.start, t.interval)}: ${te("visits")} visits and ${te("pageViews")} page views in total. Use the arrow keys to read each ${Jt}.`, ts = _ === null ? 0 : Math.min(Math.max(R(_) + 12, 0), i - 150);
+    const i = Math.max(this._width, 280), l = i - m.left - m.right, h = nt - m.top - m.bottom, { top: c, step: v } = vs(Math.max(...e.map((d) => Math.max(d.visits, d.pageViews)))), y = (d) => m.top + h - d / c * h, R = (d) => n(this, T, je).call(this, d, e.length, l), Ke = Array.from({ length: Math.round(c / v) + 1 }, (d, $) => $ * v), Xe = Math.max(1, Math.ceil(e.length / Math.max(2, Math.floor(l / 64)))), Qe = e.map((d, $) => ({ i: $, text: et(d.start, t.interval) })).filter(({ i: d }) => d % Xe === 0), wt = e[e.length - 1], kt = M.map((d) => ({ ...d, value: wt[d.key], y: y(wt[d.key]) })), Ze = Math.abs(kt[0].y - kt[1].y) >= fs, _ = this._active, Jt = t.interval === "hour" ? "hour" : "day", te = (d) => e.reduce(($, St) => $ + St[d], 0).toLocaleString(), Je = `Visits and page views per ${Jt}, ${et(e[0].start, t.interval)} to ${et(wt.start, t.interval)}: ${te("visits")} visits and ${te("pageViews")} page views in total. Use the arrow keys to read each ${Jt}.`, ts = _ === null ? 0 : Math.min(Math.max(R(_) + 12, 0), i - 150);
     return s`
       <div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>
         <div class="legend">
-          ${P.map((d) => s`<span><span class="key" style="background:${d.color}"></span>${d.label}</span>`)}
+          ${M.map((d) => s`<span><span class="key" style="background:${d.color}"></span>${d.label}</span>`)}
         </div>
         <svg width=${i} height=${nt} role="img" tabindex="0" aria-label=${Je}
           @pointermove=${(d) => n(this, T, He).call(this, d, e.length, l)}
@@ -1185,12 +1205,12 @@ const gt = class gt extends U {
           @blur=${() => this._active = null}>
           ${Ke.map((d) => O`
             <line class="grid" x1=${m.left} x2=${m.left + l} y1=${y(d)} y2=${y(d)}></line>
-            <text class="axis-text" x=${m.left - 8} y=${y(d)} text-anchor="end" dominant-baseline="middle">${vs(d, u)}</text>
+            <text class="axis-text" x=${m.left - 8} y=${y(d)} text-anchor="end" dominant-baseline="middle">${$s(d, c)}</text>
           `)}
           ${Qe.map(({ i: d, text: $ }) => O`
             <text class="axis-text x-label" x=${R(d)} y=${nt - 8} text-anchor="middle">${$}</text>
           `)}
-          ${[...P].reverse().map((d) => O`
+          ${[...M].reverse().map((d) => O`
             <polyline class="line line-${d.key}" fill="none" stroke=${d.color} stroke-width="2"
               stroke-linejoin="round" stroke-linecap="round"
               points=${e.map(($, St) => `${R(St)},${y($[d.key])}`).join(" ")}></polyline>
@@ -1200,14 +1220,14 @@ const gt = class gt extends U {
           `) : ""}
           ${_ === null ? "" : O`
             <line class="crosshair" x1=${R(_)} x2=${R(_)} y1=${m.top} y2=${m.top + h}></line>
-            ${P.map((d) => O`<circle class="dot" cx=${R(_)} cy=${y(e[_][d.key])} r="4" fill=${d.color}></circle>`)}
+            ${M.map((d) => O`<circle class="dot" cx=${R(_)} cy=${y(e[_][d.key])} r="4" fill=${d.color}></circle>`)}
           `}
           <rect x=${m.left - 8} y="0" width=${l + 16} height=${nt} fill="transparent"></rect>
         </svg>
         ${_ === null ? "" : s`
           <div class="tooltip" style="left:${ts}px; top:${m.top + 24}px" role="status">
             <div>${et(e[_].start, t.interval)}</div>
-            ${P.map((d) => s`
+            ${M.map((d) => s`
               <div><span class="key" style="background:${d.color}"></span><strong>${e[_][d.key].toLocaleString()}</strong> ${d.label}</div>
             `)}
           </div>
@@ -1216,9 +1236,9 @@ const gt = class gt extends U {
       <details>
         <summary>Show figures</summary>
         <table>
-          <thead><tr><th>${t.interval === "hour" ? "Hour" : "Day"}</th>${P.map((d) => s`<th>${d.label}</th>`)}</tr></thead>
+          <thead><tr><th>${t.interval === "hour" ? "Hour" : "Day"}</th>${M.map((d) => s`<th>${d.label}</th>`)}</tr></thead>
           <tbody>
-            ${e.map((d) => s`<tr><td>${et(d.start, t.interval)}</td>${P.map(($) => s`<td>${d[$.key].toLocaleString()}</td>`)}</tr>`)}
+            ${e.map((d) => s`<tr><td>${et(d.start, t.interval)}</td>${M.map(($) => s`<td>${d[$.key].toLocaleString()}</td>`)}</tr>`)}
           </tbody>
         </table>
       </details>
@@ -1393,7 +1413,7 @@ const ft = class ft extends U {
     if (!t) return s``;
     if (t.totalVisits === 0)
       return s`<p class="muted no-sources">${this.entryPage ? "No visits started on this page in this period." : "No visits in this period."}</p>`;
-    const e = [...t.channels].sort((h, u) => u.visits - h.visits), i = Math.max(...e.map((h) => h.visits)), l = (h) => `${h.toLocaleString()} ${h === 1 ? "visit" : "visits"}`;
+    const e = [...t.channels].sort((h, c) => c.visits - h.visits), i = Math.max(...e.map((h) => h.visits)), l = (h) => `${h.toLocaleString()} ${h === 1 ? "visit" : "visits"}`;
     return s`
       <div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>
         <p class="muted total">${this.entryPage ? `${l(t.totalVisits)} started on this page.` : `${l(t.totalVisits)} in total.`}</p>
@@ -1675,7 +1695,7 @@ mt.properties = {
     }
   `;
 let jt = mt;
-const $s = "Events come from Matomo event tracking, for example a form's submit sent as category Form, action Submit.", vt = class vt extends U {
+const bs = "Events come from Matomo event tracking, for example a form's submit sent as category Form, action Submit.", vt = class vt extends U {
   constructor() {
     super(), this.events = null, this.loading = !1, this.page = !1;
   }
@@ -1683,12 +1703,12 @@ const $s = "Events come from Matomo event tracking, for example a form's submit 
     var l, h;
     const a = this.events;
     if (!a) return s``;
-    const t = (u) => s`<div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>${u}</div>`;
+    const t = (c) => s`<div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>${c}</div>`;
     if (a.total === 0)
       return t(
-        this.page ? s`<p class="muted no-events">No events were sent from this page in this period.</p>` : s`<p class="muted no-events">No events were recorded in this period. ${$s}</p>`
+        this.page ? s`<p class="muted no-events">No events were sent from this page in this period.</p>` : s`<p class="muted no-events">No events were recorded in this period. ${bs}</p>`
       );
-    const e = a.events.some((u) => u.value > 0), i = a.highlightCategories;
+    const e = a.events.some((c) => c.value > 0), i = a.highlightCategories;
     return t(s`
       ${this.page ? s`<p class="muted attribution">Events sent from this page.</p>` : ""}
       <p class="summary">
@@ -1713,13 +1733,13 @@ const $s = "Events come from Matomo event tracking, for example a form's submit 
         </thead>
         <tbody>
           ${a.events.map(
-      (u) => s`
-              <tr class=${u.highlighted ? "highlighted" : ""} data-event=${`${u.category}/${u.action}`}>
-                <td class="category">${u.category}${u.highlighted ? s`<span class="tag">conversion-like</span>` : ""}</td>
-                <td class="action">${u.action}</td>
-                <td class="numeric">${u.events.toLocaleString()}${E({ value: u.events, previous: u.previousEvents, kind: "count" })}</td>
-                <td class="numeric">${u.visits.toLocaleString()}</td>
-                ${e ? s`<td class="numeric">${u.value.toLocaleString()}</td>` : ""}
+      (c) => s`
+              <tr class=${c.highlighted ? "highlighted" : ""} data-event=${`${c.category}/${c.action}`}>
+                <td class="category">${c.category}${c.highlighted ? s`<span class="tag">conversion-like</span>` : ""}</td>
+                <td class="action">${c.action}</td>
+                <td class="numeric">${c.events.toLocaleString()}${E({ value: c.events, previous: c.previousEvents, kind: "count" })}</td>
+                <td class="numeric">${c.visits.toLocaleString()}</td>
+                ${e ? s`<td class="numeric">${c.value.toLocaleString()}</td>` : ""}
               </tr>
             `
     )}
@@ -1735,7 +1755,7 @@ const $s = "Events come from Matomo event tracking, for example a form's submit 
                 </tr>
               </thead>
               <tbody>
-                ${a.names.map((u) => s`<tr><td>${u.name}</td><td class="numeric">${u.events.toLocaleString()}</td></tr>`)}
+                ${a.names.map((c) => s`<tr><td>${c.name}</td><td class="numeric">${c.events.toLocaleString()}</td></tr>`)}
               </tbody>
             </table>
           ` : ""}
@@ -1840,7 +1860,7 @@ vt.properties = {
     }
   `;
 let Ht = vt;
-const bs = "Turn it on in Matomo under Administration → Websites → Manage: edit the site and enable Site search, with the query parameter your search page uses (for example q).";
+const _s = "Turn it on in Matomo under Administration → Websites → Manage: edit the site and enable Site search, with the query parameter your search page uses (for example q).";
 var it, It;
 const $t = class $t extends U {
   constructor() {
@@ -1896,7 +1916,7 @@ const $t = class $t extends U {
               `}
         </section>
       </div>
-    `) : e(s`<p class="muted search-off">Site search tracking is off in Matomo for this site. ${bs}</p>`);
+    `) : e(s`<p class="muted search-off">Site search tracking is off in Matomo for this site. ${_s}</p>`);
   }
 };
 it = new WeakSet(), It = function(t, e) {
@@ -2028,17 +2048,17 @@ const bt = class bt extends U {
     const t = this.flow;
     if (!t) return s``;
     if (!t.hasData) return s`<p class="muted no-flow">No views of this page in this period, so there is no flow to show.</p>`;
-    const e = (u) => ({ kind: "Page", label: u.label === "Others" ? "Other pages" : u.label, count: u.count }), i = (u) => ({ kind: "Site search", label: u.label === "Others" ? "Other searches" : u.label, count: u.count }), l = [
+    const e = (c) => ({ kind: "Page", label: c.label === "Others" ? "Other pages" : c.label, count: c.count }), i = (c) => ({ kind: "Site search", label: c.label === "Others" ? "Other searches" : c.label, count: c.count }), l = [
       ...t.previousPages.map(e),
-      ...t.entrySources.map((u) => ({ kind: "From outside", label: Ie[u.channel] ?? u.channel, count: u.visits })),
+      ...t.entrySources.map((c) => ({ kind: "From outside", label: Ie[c.channel] ?? c.channel, count: c.visits })),
       ...t.previousSiteSearches.map(i)
-    ].sort((u, v) => v.count - u.count), h = [
+    ].sort((c, v) => v.count - c.count), h = [
       ...t.followingPages.map(e),
       ...t.followingSiteSearches.map(i),
-      ...t.outlinks.map((u) => ({ kind: "Link", label: u.label === "Others" ? "Other links" : u.label, count: u.count })),
-      ...t.downloads.map((u) => ({ kind: "Download", label: u.label === "Others" ? "Other downloads" : u.label, count: u.count })),
+      ...t.outlinks.map((c) => ({ kind: "Link", label: c.label === "Others" ? "Other links" : c.label, count: c.count })),
+      ...t.downloads.map((c) => ({ kind: "Download", label: c.label === "Others" ? "Other downloads" : c.label, count: c.count })),
       ...t.exits > 0 ? [{ kind: "Left", label: "Left the site", count: t.exits }] : []
-    ].sort((u, v) => v.count - u.count);
+    ].sort((c, v) => v.count - c.count);
     return s`
       <div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>
         <p class="summary">
@@ -2269,27 +2289,27 @@ S = new WeakSet(), V = function(t, e, i) {
     }
   `;
 let Kt = _t;
-const _s = "/umbraco/api/content-intelligence";
+const xs = "/umbraco/api/content-intelligence";
 function We(r) {
   var t;
   class a extends rs(r) {
     constructor(...l) {
       super(...l);
       g(this, t, this.getContext(ss));
-      this.apiBase = _s;
+      this.apiBase = xs;
     }
     async requestInit() {
-      var h;
-      const l = await ((h = await o(this, t)) == null ? void 0 : h.getLatestToken());
-      return { credentials: "include", headers: l ? { Authorization: `Bearer ${l}` } : {} };
+      var c;
+      const l = (c = await o(this, t)) == null ? void 0 : c.getOpenApiConfiguration(), h = await (l == null ? void 0 : l.token());
+      return { credentials: "include", headers: h ? { Authorization: `Bearer ${h}` } : {} };
     }
   }
   return t = new WeakMap(), a;
 }
-class xs extends We(Lt) {
+class ys extends We(Lt) {
 }
 var xt, B, rt, L, ht, ot, Ye;
-class ys extends We(At) {
+class ws extends We(At) {
   constructor() {
     super();
     g(this, L);
@@ -2311,13 +2331,13 @@ class ys extends We(At) {
   }
 }
 xt = new WeakMap(), B = new WeakMap(), rt = new WeakMap(), L = new WeakSet(), ht = async function() {
-  var h, u;
+  var h, c;
   const t = o(this, B);
   if (!t) return;
   const [{ data: e }, i] = await Promise.all([o(this, xt).requestItems([t]), n(this, L, Ye).call(this, t)]);
   if (t !== o(this, B)) return;
   const l = (((h = e == null ? void 0 : e[0]) == null ? void 0 : h.urls) ?? []).filter((v) => v.url);
-  this.site = i == null ? void 0 : i.site, this.siteName = i == null ? void 0 : i.name, this.pageUrl = ((u = l.find((v) => v.culture === o(this, rt)) ?? l[0]) == null ? void 0 : u.url) ?? "";
+  this.site = i == null ? void 0 : i.site, this.siteName = i == null ? void 0 : i.name, this.pageUrl = ((c = l.find((v) => v.culture === o(this, rt)) ?? l[0]) == null ? void 0 : c.url) ?? "";
 }, ot = new WeakMap(), Ye = async function(t) {
   if (o(this, ot) ?? tt(this, ot, this.apiGet("/sites").then((i) => i.ok ? i.json() : [], () => [])), (await o(this, ot)).length < 2) return;
   const e = await this.apiGet(`/document-site?key=${encodeURIComponent(t)}`).catch(() => {
@@ -2331,9 +2351,9 @@ customElements.define("content-intelligence-events", Ht);
 customElements.define("content-intelligence-site-search", Ft);
 customElements.define("content-intelligence-page-flow", Wt);
 customElements.define("content-intelligence-audience", Kt);
-customElements.define("content-intelligence-dashboard", xs);
-customElements.define("content-intelligence-page-insights", ys);
+customElements.define("content-intelligence-dashboard", ys);
+customElements.define("content-intelligence-page-insights", ws);
 export {
-  xs as UmbracoContentIntelligenceDashboardElement,
-  ys as UmbracoContentIntelligencePageInsightsElement
+  ys as UmbracoContentIntelligenceDashboardElement,
+  ws as UmbracoContentIntelligencePageInsightsElement
 };

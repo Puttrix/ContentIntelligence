@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Packs ContentIntelligence.Cms.Optimizely and ContentIntelligence.Providers.Matomo
-# (0.1.0-local) into the OptimizelyDemo repo's local-packages/ folder and restarts
+# Packs the Optimizely package, ContentIntelligence.Optimizely (0.1.0-local, Matomo
+# bundled; US-1237), into the OptimizelyDemo repo's local-packages/ folder and restarts
 # the demo site so it restores the fresh packages. Runs entirely in Docker.
 #
 #   scripts/pack-cms-optimizely-to-demo.sh [path/to/OptimizelyDemo]
@@ -20,11 +20,11 @@ if [[ ! -f "$DEMO_DIR/docker-compose.yml" || ! -d "$DEMO_DIR/local-packages" ]];
   exit 1
 fi
 
-for project in ContentIntelligence.Cms.Optimizely ContentIntelligence.Providers.Matomo; do
+for project in ContentIntelligence.Cms.Optimizely; do
   docker run --rm \
     -v "$REPO_ROOT":/src -v "$DEMO_DIR/local-packages":/out -v ci-nuget:/root/.nuget/packages \
     -w /src "$SDK_IMAGE" \
-    dotnet pack "src/$project/$project.csproj" -c Release -o /out
+    dotnet pack "src/$project/$project.csproj" -c Release -o /out -p:Version=0.1.0-local
 done
 
 cd "$DEMO_DIR"

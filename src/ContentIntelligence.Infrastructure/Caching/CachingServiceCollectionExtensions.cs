@@ -47,6 +47,21 @@ public static class CachingServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>
+    /// <see cref="AddProviderResponseCache(IServiceCollection, IConfiguration)"/>, reading the options
+    /// from the host's <see cref="IConfiguration"/> in DI, for hosts that register services without
+    /// access to the configuration (an Optimizely initialization module, US-1237).
+    /// </summary>
+    public static IServiceCollection AddProviderResponseCache(this IServiceCollection services)
+    {
+        services.AddLogging();
+        services.AddMemoryCache();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<ProviderCacheOptions>().BindConfiguration(ProviderCacheOptions.SectionName);
+        services.TryAddSingleton<ProviderResponseCache>();
+        return services;
+    }
+
     private static object CreateInner(IServiceProvider sp, ServiceDescriptor d) =>
         d.ImplementationInstance
         ?? d.ImplementationFactory?.Invoke(sp)

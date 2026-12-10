@@ -217,6 +217,7 @@ export class ContentIntelligenceApiElement extends LitElement {
   static properties = {
     apiBase: { type: String, attribute: "api-base" },
     _setupProblems: { state: true },
+    _setupWarnings: { state: true },
   };
 
   /** Route prefix of the CMS adapter's API, e.g. "/umbraco/api/content-intelligence". */
@@ -225,10 +226,14 @@ export class ContentIntelligenceApiElement extends LitElement {
   /** The settings to fix when analytics is not configured (US-1222); empty when configured or unknown. */
   declare _setupProblems: string[];
 
+  /** Setup that works but is unwise (US-1231), such as a Matomo token that can change settings. */
+  declare _setupWarnings: string[];
+
   constructor() {
     super();
     this.apiBase = "";
     this._setupProblems = [];
+    this._setupWarnings = [];
   }
 
   /**
@@ -240,8 +245,9 @@ export class ContentIntelligenceApiElement extends LitElement {
     try {
       const res = await this.apiGet("/setup");
       if (!res.ok) return;
-      const setup = (await res.json()) as { configured: boolean; problems?: string[] };
+      const setup = (await res.json()) as { configured: boolean; problems?: string[]; warnings?: string[] };
       this._setupProblems = setup.configured ? [] : setup.problems?.length ? setup.problems : ["Unknown setup problem."];
+      this._setupWarnings = setup.configured ? setup.warnings ?? [] : [];
     } catch {
       // Unknown: the sections show their own errors as before.
     }
@@ -302,6 +308,20 @@ export function renderNotConfigured(problems: string[]): TemplateResult {
     "ApiToken": "a-read-only-api-token"
   }
 }</pre>
+    </section>
+  `;
+}
+
+/**
+ * A notice about setup that works but is unwise (US-1231), e.g. a Matomo token with admin access.
+ * Doesn't block anything; the text comes from the server and never contains the token.
+ */
+export function renderSetupWarnings(warnings: string[]): TemplateResult | string {
+  if (!warnings.length) return "";
+  return html`
+    <section class="setup-warning" role="status">
+      ${warnings.map((w) => html`<p>${w}</p>`)}
+      <p class="muted">A developer can create a token for a Matomo user with view access and replace it in the site's settings.</p>
     </section>
   `;
 }
@@ -437,6 +457,16 @@ export const baseStyles = css`
     border-left-width: 4px;
     border-radius: 6px;
     padding: 16px 20px;
+    max-width: 720px;
+  }
+
+  .setup-warning {
+    background: var(--uui-color-surface, #fff);
+    border: 1px solid var(--uui-color-warning, #f0ac00);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 4px 16px;
+    margin: 0 0 16px;
     max-width: 720px;
   }
 

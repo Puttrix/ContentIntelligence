@@ -26,3 +26,14 @@ jobs:
         run: npm ci && npm run typecheck && npm run build
       - name: Committed client bundles match the source
         run: git diff --exit-code -- src/ContentIntelligence.Cms.Umbraco/wwwroot src/ContentIntelligence.Cms.Optimizely/wwwroot
+      - name: Version and CHANGELOG.md section
+        run: scripts/release-check.sh
+      - name: Pack both packages
+        run: |
+          for project in ContentIntelligence.Cms.Umbraco ContentIntelligence.Cms.Optimizely; do
+            dotnet pack "src/$project/$project.csproj" -c Release -o artifacts -p:ContinuousIntegrationBuild=true
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/*.nupkg

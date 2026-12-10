@@ -1,10 +1,12 @@
 using System.Reflection;
 using ContentIntelligence.AspNetCore;
 using ContentIntelligence.Cms.Umbraco.Content;
+using ContentIntelligence.Cms.Umbraco.Manifest;
 using ContentIntelligence.Providers.Matomo;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Infrastructure.Manifest;
 
 namespace ContentIntelligence.Cms.Umbraco;
 
@@ -14,6 +16,7 @@ namespace ContentIntelligence.Cms.Umbraco;
 /// the page status thresholds (US-1214), the links from pages to the editor (US-1215), and the
 /// Matomo provider with its response cache (US-1222), so a site needs no code in <c>Program.cs</c>:
 /// installing the package and adding the <c>ContentIntelligence:Matomo</c> settings is enough.
+/// The backoffice extensions are registered from an embedded manifest that carries the package version.
 /// A host that still calls <c>AddMatomoAnalyticsProvider</c> itself is fine; the second call does nothing.
 /// </summary>
 public sealed class ContentIntelligenceComposer : IComposer
@@ -28,5 +31,7 @@ public sealed class ContentIntelligenceComposer : IComposer
         builder.Services.AddSingleton<IContentEditLinks, UmbracoContentEditLinks>();
         builder.Services.AddSingleton<UmbracoDocumentSites>();
         builder.Services.AddMatomoAnalyticsProvider(builder.Config);
+        // The backoffice extensions, with the package version (GitHub issue #1).
+        builder.Services.AddSingleton<IPackageManifestReader, ContentIntelligencePackageManifestReader>();
     }
 }
