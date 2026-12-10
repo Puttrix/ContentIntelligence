@@ -2,6 +2,11 @@
 
 Both packages, `ContentIntelligence.Umbraco` and `ContentIntelligence.Optimizely`, share one version number.
 
+## 0.3.1
+
+- **Optimizely:** the package readme on nuget.org shows screenshots taken in Optimizely CMS (the dashboard, the Insights gadget in the edit view, and a close-up of the gadget) instead of the Umbraco dashboard.
+- No code changes in either package.
+
 ## 0.3.0
 
 **New: `ContentIntelligence.Optimizely`**, the same dashboard and page insights for Optimizely CMS 13.5 or later, published on nuget.org.

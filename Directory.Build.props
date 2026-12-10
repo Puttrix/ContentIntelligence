@@ -10,7 +10,7 @@
        Bump it in the release PR to main; CHANGELOG.md needs a section for it. Local and test packs
        override it (-p:Version=...). -->
   <PropertyGroup>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
   </PropertyGroup>
 
   <!-- Package metadata shared by every published package (ADR-015, US-1202). A change of

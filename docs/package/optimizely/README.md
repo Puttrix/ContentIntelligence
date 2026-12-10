@@ -2,9 +2,7 @@
 
 Matomo analytics inside Optimizely CMS, so editors can see whether a page is working without leaving the CMS.
 
-![The Content Intelligence dashboard](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/dashboard.png)
-
-*The screenshot shows the Umbraco version; the Optimizely dashboard has the same content.*
+![The Content Intelligence dashboard in Optimizely CMS](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/optimizely/screenshots/dashboard.png)
 
 ## What you see
 
@@ -18,6 +16,12 @@ Matomo analytics inside Optimizely CMS, so editors can see whether a page is wor
 - Its figures and trend, and a status (Healthy, Watch, Needs attention) with the reasons.
 - Where its visitors came from, its goals and events, and its devices and locations.
 - Its page flow: the pages visitors came from and went to next, shown when the editor asks for it.
+
+![The Content Intelligence Insights gadget in the edit view](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/optimizely/screenshots/insights-gadget.png)
+
+![The gadget's status, figures, visits per day and traffic sources for one page](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/optimizely/screenshots/insights-panel.png)
+
+*The screenshots use a sample site with made-up figures.*
 
 Periods: today, yesterday, the last 7 or 30 days, this month, or a custom range. Several sites can each have their own Matomo site or Matomo instance.
 
