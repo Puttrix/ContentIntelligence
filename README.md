@@ -1,14 +1,79 @@
 # Content Intelligence
 
-A CMS-native editorial intelligence platform: embeds analytics, SEO, accessibility, performance, and AI-generated recommendations directly into a CMS's editing experience, so editors can judge whether a page is actually working without leaving the CMS.
+**Is this page working? Your editors can see the answer without leaving the CMS.**
 
-This repo is the **Core platform + provider implementations + CMS adapters**. It is CMS-agnostic by design — see [Architecture](#architecture) below.
+Content Intelligence brings your Matomo analytics into the CMS editors already work in, **Umbraco** and **Optimizely CMS**. Editors see how the site and each page are doing, and which pages need attention and why, right next to the content they edit.
 
-## Status
+![The Content Intelligence dashboard in Umbraco](docs/package/screenshots/dashboard.png)
 
-Early release. The Umbraco package, [`ContentIntelligence.Umbraco`](https://www.nuget.org/packages/ContentIntelligence.Umbraco), brings Matomo analytics into the Umbraco 17, 18 and 19 backoffice: install, add three settings, done. See [its readme](docs/package/README.md). The Optimizely adapter is experimental and not published.
+## Why Content Intelligence
+
+- **Built for editors, not analysts.** One dashboard for the site and an Insights view on every page. No reports to build, no second login, no switching to Matomo.
+- **Answers in plain language.** Each page gets a status (Healthy, Watch or Needs attention) with the reason spelled out, such as "Visits down 42% vs the previous 30 days".
+- **Your data stays yours.** It reads from your own Matomo, self-hosted or Matomo Cloud. Only totals reach the browser, never individual visitors, and the Matomo token stays on the server.
+- **Installs in minutes.** One NuGet package and three settings. No code changes.
+- **Free and open source,** under the MIT license.
+
+## What editors see
+
+**A site dashboard:** visits, page views, unique visitors, bounce rate, time on site and goal conversions, each compared with the previous period. Also visitors right now, and the pages that need attention.
+
+**Insights on every page:** the page's figures and trend, its status with the reasons, where its visitors came from, its goals and events, and the pages visitors came from and went to next.
+
+![The Insights tab on a page in Umbraco: the page needs attention, with the reasons](docs/package/screenshots/insights.png)
+
+*The Insights tab on a product page: visits are down 42% and the bounce rate is above the site's, so it needs attention.*
+
+| Where visitors come from | Goals and events |
+|---|---|
+| ![Traffic sources, including AI assistants such as ChatGPT](docs/package/screenshots/traffic-sources.png) | ![Goal conversions and events](docs/package/screenshots/goals-and-events.png) |
+| Search engines, direct, websites, social networks, campaigns, and AI assistants such as ChatGPT. | Which goals visitors complete, and events such as video plays, downloads and form submissions. |
+
+| Page flow | In Optimizely CMS |
+|---|---|
+| ![The pages visitors came from and went to next](docs/package/screenshots/insights-page-flow.png) | ![The Insights gadget in Optimizely's edit view](docs/package/optimizely/screenshots/insights-gadget.png) |
+| Where a page's visitors came from and went next, including site searches and downloads. | The same insights as a gadget beside the page being edited. |
+
+Also: site search (including searches that found nothing), devices and locations, and periods from today to a custom range. Several sites can each use their own Matomo site or Matomo instance.
+
+*The screenshots use a sample site with made-up figures.*
+
+## Get started
+
+| CMS | Package | Supported versions |
+|---|---|---|
+| Umbraco | [`ContentIntelligence.Umbraco`](https://www.nuget.org/packages/ContentIntelligence.Umbraco) | Umbraco 17.8+, 18 and 19 |
+| Optimizely CMS | [`ContentIntelligence.Optimizely`](https://www.nuget.org/packages/ContentIntelligence.Optimizely) | CMS 13.5+ |
+
+```bash
+dotnet add package ContentIntelligence.Umbraco      # or ContentIntelligence.Optimizely
+```
+
+Then add your Matomo address, site ID and a view-only API token to `appsettings.json` (or environment variables), and restart the site:
+
+```json
+{
+  "ContentIntelligence": {
+    "Matomo": {
+      "BaseUrl": "https://your-matomo-instance",
+      "SiteId": 1,
+      "ApiToken": "a-view-only-api-token"
+    }
+  }
+}
+```
+
+The full guides cover requirements, settings and troubleshooting: [Umbraco](docs/package/README.md) · [Optimizely CMS](docs/package/optimizely/README.md). The package is also listed on the [Umbraco Marketplace](https://marketplace.umbraco.com/package/contentintelligence.umbraco).
 
 Questions and bugs: [GitHub issues](https://github.com/Puttrix/ContentIntelligence/issues).
+
+---
+
+# For developers
+
+The rest of this page is about the code: how it's built, tested, packaged and released.
+
+This repo is the **Core platform + provider implementations + CMS adapters**. It is CMS-agnostic by design: see [Architecture](#architecture) below. The project is in early release (0.x).
 
 ## Architecture
 
