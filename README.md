@@ -83,11 +83,19 @@ ContentIntelligence.Core            – provider contracts + models. MUST NOT re
 ContentIntelligence.Application     – application services, wiring Core to Providers
 ContentIntelligence.Infrastructure  – cross-cutting infrastructure (caching, etc.)
 
-ContentIntelligence.Providers.Matomo  – IAnalyticsProvider via the Matomo Reporting API
-ContentIntelligence.Cms.Umbraco       – Umbraco backoffice adapter (Dashboard, Lit/TS frontend); NuGet package ContentIntelligence.Umbraco
+ContentIntelligence.AspNetCore      – the HTTP API both CMS adapters serve (controllers, setup check)
+ContentIntelligence.Client          – the CMS-neutral dashboard and Insights UI (Lit/TypeScript), built into each adapter
+
+ContentIntelligence.Providers.Matomo       – IAnalyticsProvider via the Matomo Reporting API
+ContentIntelligence.Providers.Matomo.Node  – Node/TypeScript counterpart for an Optimizely SaaS app (ADR-011); experimental, not published
+
+ContentIntelligence.Cms.Umbraco     – Umbraco backoffice adapter: dashboard and Insights tab; NuGet package ContentIntelligence.Umbraco
+ContentIntelligence.Cms.Optimizely  – Optimizely CMS 13 adapter: dashboard and Insights gadget; NuGet package ContentIntelligence.Optimizely
 ```
 
-**Hard rule (ADR-001):** `Core`/`Domain`/`Application`/`Infrastructure` never reference a CMS package (Umbraco, Optimizely, ...). CMS integrations are adapters that depend on Core, never the reverse; external systems (Matomo, OpenAI, axe-core, Lighthouse, ...) are accessed only through provider interfaces defined in Core:
+Each NuGet package is self-contained: it includes Core, Application, AspNetCore, Infrastructure, Providers.Matomo and the built Client.
+
+**Hard rule (ADR-001):** `Core`/`Domain`/`Application`/`Infrastructure`/`AspNetCore` never reference a CMS package (Umbraco, Optimizely, ...). CMS integrations are adapters that depend on Core, never the reverse; external systems (Matomo, OpenAI, axe-core, Lighthouse, ...) are accessed only through provider interfaces defined in Core:
 
 - `IAnalyticsProvider` — implemented today by `Providers.Matomo`
 - `ISeoProvider`, `IAccessibilityProvider`, `IAiProvider` — contracts defined, implementations planned (Phase 2)
