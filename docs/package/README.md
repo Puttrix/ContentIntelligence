@@ -2,11 +2,11 @@
 
 Matomo analytics inside the Umbraco backoffice, so editors can see whether a page is working without leaving Umbraco.
 
-![The Content Intelligence dashboard in Umbraco's Content section](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/dashboard.png)
+![The Content Intelligence dashboard in its own section of the Umbraco backoffice](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/dashboard.png)
 
 ## What you see
 
-**A dashboard in the Content section**, for the whole site:
+**A Content Intelligence section in the top menu**, with a dashboard for the whole site:
 - Visits, page views, unique visitors, bounce rate, time on site and goal conversions, each compared with the previous period.
 - Visitors right now, and visits over time.
 - The pages that need attention, with the reasons in plain language, such as "Visits down 42% vs the previous 30 days."
@@ -35,11 +35,13 @@ dotnet add package ContentIntelligence.Umbraco
 
 No code is needed: the package registers the dashboard, the Insights tab, its API and the Matomo connection itself.
 
+**Who sees the section:** Umbraco shows a section only to the user groups that have access to it. On its first start with the package, the site gives the Administrators group access to the Content Intelligence section. To give it to editors or other groups, open **Users > User groups**, choose the group, add **Content Intelligence** under **Sections** and save; the users may need to reload the backoffice. The Insights tab on documents needs no extra access.
+
 **Central package management** (`Directory.Packages.props` with `ManagePackageVersionsCentrally`): `dotnet add package` puts the version in `Directory.Packages.props` and a reference without a version in the project. By hand, that is:
 
 ```xml
 <!-- Directory.Packages.props -->
-<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.3.0" />
+<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.3.2" />
 
 <!-- the Umbraco site's .csproj -->
 <PackageReference Include="ContentIntelligence.Umbraco" />

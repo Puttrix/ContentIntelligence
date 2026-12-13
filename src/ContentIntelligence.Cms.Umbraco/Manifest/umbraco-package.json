@@ -2,6 +2,16 @@
   "name": "Content Intelligence",
   "extensions": [
     {
+      "type": "section",
+      "alias": "ContentIntelligence.Section",
+      "name": "Content Intelligence Section",
+      "weight": 150,
+      "meta": {
+        "label": "Content Intelligence",
+        "pathname": "content-intelligence"
+      }
+    },
+    {
       "type": "dashboard",
       "alias": "ContentIntelligence.Dashboard",
       "name": "Content Intelligence Dashboard",
@@ -9,12 +19,15 @@
       "elementName": "content-intelligence-dashboard",
       "weight": -10,
       "meta": {
-        "label": "Content Intelligence",
-        "pathname": "content-intelligence",
-        "sections": [
-          "Umb.Section.Content"
-        ]
-      }
+        "label": "Overview",
+        "pathname": "overview"
+      },
+      "conditions": [
+        {
+          "alias": "Umb.Condition.SectionAlias",
+          "match": "ContentIntelligence.Section"
+        }
+      ]
     },
     {
       "type": "workspaceView",

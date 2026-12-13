@@ -2,6 +2,12 @@
 
 Both packages, `ContentIntelligence.Umbraco` and `ContentIntelligence.Optimizely`, share one version number.
 
+## 0.3.2
+
+- **Umbraco:** Content Intelligence now has its own section in the backoffice top menu. Before, the dashboard appeared as a tab in every section (Content, Media, Settings, Translation and others), because Umbraco 14 and later ignored the setting that limited it to Content.
+- **Umbraco:** Umbraco shows a section only to user groups with access to it. On the first start with this version, the site gives the Administrators group access to the Content Intelligence section. To give it to editors or other groups, add it under Users > User groups > Sections; the package readme explains how. The Insights tab on documents is unchanged.
+- **Optimizely:** no changes.
+
 ## 0.3.1
 
 - **Optimizely:** the package readme on nuget.org shows screenshots taken in Optimizely CMS (the dashboard, the Insights gadget in the edit view, and a close-up of the gadget) instead of the Umbraco dashboard.

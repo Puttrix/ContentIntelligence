@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using ContentIntelligence.Cms.Umbraco.Manifest;
+using ContentIntelligence.Cms.Umbraco.Migrations;
 using global::Umbraco.Cms.Infrastructure.Serialization;
 
 namespace ContentIntelligence.Cms.Umbraco.Tests;
@@ -37,8 +38,31 @@ public class PackageManifestReaderTests
         var aliases = manifest.Extensions
             .Select(e => JsonSerializer.SerializeToElement(e).GetProperty("alias").GetString())
             .ToArray();
+        Assert.Contains("ContentIntelligence.Section", aliases);
         Assert.Contains("ContentIntelligence.Dashboard", aliases);
-        Assert.Equal(2, aliases.Length);
+        Assert.Equal(3, aliases.Length);
+    }
+
+    /// <summary>
+    /// US-1308: the dashboard shows only in its own section. Without a section condition the
+    /// backoffice shows a dashboard in every section; the old <c>meta.sections</c> is ignored.
+    /// </summary>
+    [Fact]
+    public void Dashboard_is_limited_to_the_content_intelligence_section()
+    {
+        using var stream = Adapter.GetManifestResourceStream(ContentIntelligencePackageManifestReader.ResourceName)!;
+        using var doc = JsonDocument.Parse(stream);
+        var extensions = doc.RootElement.GetProperty("extensions").EnumerateArray().ToArray();
+
+        var section = Assert.Single(extensions, e => e.GetProperty("type").GetString() == "section");
+        Assert.Equal(GrantSectionToAdministrators.SectionAlias, section.GetProperty("alias").GetString());
+        Assert.Equal("Content Intelligence", section.GetProperty("meta").GetProperty("label").GetString());
+
+        var dashboard = Assert.Single(extensions, e => e.GetProperty("type").GetString() == "dashboard");
+        Assert.False(dashboard.GetProperty("meta").TryGetProperty("sections", out _));
+        var condition = Assert.Single(dashboard.GetProperty("conditions").EnumerateArray());
+        Assert.Equal("Umb.Condition.SectionAlias", condition.GetProperty("alias").GetString());
+        Assert.Equal(GrantSectionToAdministrators.SectionAlias, condition.GetProperty("match").GetString());
     }
 
     [Fact]

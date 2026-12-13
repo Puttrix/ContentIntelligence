@@ -17,7 +17,8 @@ proxy.unref();
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, ignoreHTTPSErrors: true });
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
+const errorDetails = [];
+page.on("pageerror", (e) => { errors.push(e.message); errorDetails.push(`${e.message} at ${page.url()}\n${(e.stack ?? "").split("\n").slice(1, 4).join("\n")}`); });
 // Failed calls to the package's API and console errors, printed if a check fails.
 const failedCalls = [], consoleErrors = [];
 page.on("response", (r) => { if (/content-intelligence/.test(r.url()) && r.status() >= 400) failedCalls.push(`${r.status()} ${r.url()}`); });
@@ -55,9 +56,31 @@ try {
   assert.ok(ours.every((m) => m.version === PACKAGE_VERSION), `manifest version: ${ours.map((m) => m.version)}`);
   console.log(`ok   - the Packages section lists Content Intelligence ${PACKAGE_VERSION}`);
 
-  await page.goto(`${base}/umbraco/section/content/dashboard/content-intelligence`);
+  // Let a section finish loading before leaving it: Umbraco 19's backoffice throws "Tree context is
+  // not set" and similar errors when a section is left mid-load, between any two sections.
+  const settle = async () => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(1000); };
+  // US-1308: the dashboard has its own section in the top menu, which an administrator sees right
+  // after install (the package's migration grants it), and appears in no other section.
+  await page.goto(`${base}/umbraco/section/content`);
+  const header = page.locator("umb-backoffice-header-sections");
+  await header.getByText("Content Intelligence", { exact: true }).waitFor({ timeout: 60000 });
+  const sections = await header.locator("[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  const others = [...new Set(sections.filter((h) => h && !h.includes("content-intelligence")))];
+  assert.ok(others.length >= 3, `sections in the top menu: ${sections.join(", ")}`);
+  for (const href of others) {
+    await page.goto(new URL(href, `${base}/umbraco/`).href);
+    await page.locator("umb-backoffice-header").waitFor({ timeout: 60000 });
+    await settle();
+    assert.equal(await page.locator("content-intelligence-dashboard").count(), 0, `dashboard shown in ${href}`);
+    assert.equal(await page.getByRole("tab", { name: "Overview", exact: true }).count(), 0, `Overview tab in ${href}`);
+  }
+  console.log(`ok   - the dashboard is in no other section (${others.length} checked)`);
+  await page.goto(`${base}/umbraco/section/content`);
+  await settle();
+  await header.getByText("Content Intelligence", { exact: true }).click();
   const dashboard = page.locator("content-intelligence-dashboard");
   await dashboard.waitFor({ timeout: 60000 });
+  console.log("ok   - an administrator sees the Content Intelligence section in the top menu, and it opens the dashboard");
 
   if (EXPECT === "unconfigured") {
     const message = dashboard.locator(".not-configured");
@@ -155,6 +178,7 @@ try {
   assert.deepEqual(errors, [], "no uncaught browser errors");
 } catch (e) {
   console.error("failed calls to the package API:", failedCalls);
+  console.error("browser errors:", errorDetails);
   console.error("browser console errors:", consoleErrors.slice(0, 15));
   throw e;
 } finally {

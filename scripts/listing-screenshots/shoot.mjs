@@ -69,7 +69,7 @@ async function shot(file, locator) {
   console.log(`saved ${file}`);
 }
 
-await page.goto(`${base}/umbraco/section/content/dashboard/content-intelligence`);
+await page.goto(`${base}/umbraco/section/content-intelligence/dashboard/overview`);
 const dashboard = page.locator("content-intelligence-dashboard");
 await dashboard.locator(".stat .value").first().waitFor({ timeout: 60000 });
 await dashboard.locator("content-intelligence-visits-chart svg").first().waitFor();

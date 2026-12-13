@@ -22,10 +22,15 @@ cleanup() {
   local rc=$?
   docker rm -f "$SITE" >/dev/null 2>&1 || true
   docker network rm "$NETWORK" >/dev/null 2>&1 || true
+  docker rmi "$IMAGE" >/dev/null 2>&1 || true
   rm -rf "$WORK"
   exit $rc
 }
 trap cleanup EXIT
+
+# A version of its own, so the site installs the package packed here: with the Dockerfile's default
+# (0.1.0-local) NuGet would pick the nearest published version from nuget.org instead.
+PACKAGE_VERSION="0.0.1-screenshots.$(date +%s)"
 
 echo "== pack"
 mkdir -p "$WORK/pkgs"
@@ -33,10 +38,10 @@ cp "$SCRIPT_DIR/install-test-umbraco/Dockerfile" "$WORK/"
 cp -R "$SCRIPT_DIR/listing-screenshots/site-extra" "$WORK/site-extra"
 docker run --rm -v "$REPO_ROOT":/src -v "$WORK/pkgs":/out -v ci-nuget:/root/.nuget/packages -w /src \
   mcr.microsoft.com/dotnet/sdk:10.0 \
-  dotnet pack src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj -c Release -o /out --nologo -v q
+  dotnet pack src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj -c Release -o /out --nologo -v q -p:Version="$PACKAGE_VERSION"
 
 echo "== build a clean Umbraco site with the package and sample pages"
-docker build -q -t "$IMAGE" "$WORK" >/dev/null
+docker build -q --build-arg PACKAGE_VERSION="$PACKAGE_VERSION" -t "$IMAGE" "$WORK" >/dev/null
 docker network create "$NETWORK" >/dev/null
 # Placeholder settings so the package counts as configured; the browser never reaches a Matomo.
 docker run -d --name "$SITE" --network "$NETWORK" \
