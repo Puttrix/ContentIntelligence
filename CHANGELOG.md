@@ -2,6 +2,23 @@
 
 Both packages, `ContentIntelligence.Umbraco` and `ContentIntelligence.Optimizely`, share one version number.
 
+## 0.4.5
+
+Fixes from a code review of the whole repository. No new features, and no settings need changing.
+
+- **Umbraco Marketplace:** the listing shows the current screenshots. It had kept its first copies of four of them, from before Content Intelligence had its own section.
+- **Both:** a dashboard or Insights panel that the CMS moves while it's loading now loads again, instead of showing "Could not load" errors.
+- **Both:** the visits chart counts in whole numbers, so a quiet page's axis no longer shows 0.5 visits.
+- **Both:** page figures and Top pages no longer fail when Matomo sends a page's counters as strings ("12" instead of 12).
+- **Optimizely:** the Insights gadget only shows a page's analytics to users who may read the page; for other content it answers 403.
+- **Both:** when Matomo can't be reached, the dashboard and Insights tab show a generic message instead of the raw error, which could name the internal Matomo address. The details go to the site's log. Matomo's own error messages, such as an invalid token, are still shown.
+- **Both:** a plain `http://` Matomo address on another machine now gives a setup warning on the dashboard and in the log, as the API token would cross the network unencrypted. `localhost` and other loopback addresses give none.
+- **Both:** the `top-pages` API's `count` is clamped to 1–100 (`-1` used to ask Matomo for every row). Saving report settings with ids that differ only in case keeps the last one, and too many settings answer 400 with a message instead of 503 "Analytics unavailable".
+- **Both:** the response cache keeps a page's figures per path, so the same page with a different query string (`?x=1`, `?x=2`) or host no longer adds cache entries and calls to Matomo. The cache now has its own memory, capped at 20,000 responses (setting `ContentIntelligence:Cache:MaxEntries`), instead of the site's shared memory cache without a limit.
+- **Both:** page status no longer flags popular pages "Visits down" every morning when the period is Today. Today has no visits comparison until the day is over, and a longer period that includes today (This month, or a custom range ending today) is compared with the matching part of the earlier period. With `MinVisits` set to 0, a page whose earlier period had no visits says "No comparison" instead of "up ∞%" or "NaN%".
+- **Both:** a link to a dashboard tab that the user or site doesn't have (for example `?ci-tab=ecommerce` on a site without ecommerce, or the Settings tab for an editor) opens Overview as before, but changing the period then left Overview on "Loading analytics…". Overview now reloads for the new period, and the period picker shows.
+- **Both:** if the first request after startup reached Matomo while it answered with an error (for example during maintenance), the site's time zone was taken as UTC until the site restarted, which shifted comparison dates around midnight. The time zone is now looked up again on the next request.
+
 ## 0.4.0
 
 - **Both:** the dashboard has a tab per Matomo section: an Overview (key figures, visitors right now, visits over time and the pages that need attention), then Visitors, Behaviour, Acquisition and Goals, and Ecommerce, Funnels, Forms, Media and AI Assistants when the site's Matomo has them. The tabs and their reports come from the reports Matomo lists for the site.

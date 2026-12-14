@@ -66,7 +66,7 @@ Add three settings and restart the site:
 }
 ```
 
-- **BaseUrl:** the address of your Matomo, for example `https://example.matomo.cloud`.
+- **BaseUrl:** the address of your Matomo, for example `https://example.matomo.cloud`. Use `https://`: the token is sent with every request, and the dashboard shows a warning for a plain `http://` address on another machine.
 - **SiteId:** the site's ID in Matomo (Administration → Websites → Manage).
 - **ApiToken:** a Matomo API token; see below.
 
@@ -110,6 +110,8 @@ Use a token that can only read: create a Matomo user with **view** access to the
 - The only thing the package stores is which reports are shown on each site, in Optimizely's Dynamic Data Store.
 - The CMS talks only to your own Matomo. No other service is called.
 - The Matomo token stays on the server and never reaches the browser. The package's API requires a CMS editor.
+- The Insights gadget shows a page's analytics only to users who may read that page.
+- Every CMS editor who can open the dashboard sees every configured site's figures. To keep a site's analytics apart, give it its own Matomo site and token in a separate install.
 
 ## Known Matomo limits
 

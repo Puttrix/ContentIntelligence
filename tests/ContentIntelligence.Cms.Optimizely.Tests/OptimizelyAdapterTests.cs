@@ -96,9 +96,11 @@ public class OptimizelyAdapterTests
         Assert.Equal(CmsPolicyNames.CmsEdit, item.AuthorizationPolicy);
     }
 
-    private sealed class FakeContentUrlProvider(string? url) : IContentUrlProvider
+    private sealed class FakeContentUrlProvider(string? url, bool canRead = true) : IContentUrlProvider
     {
         public string? LastId { get; private set; }
+
+        public bool CanRead(string? contentId) => canRead;
 
         public string? GetPublicPageUrl(string? contentId)
         {
@@ -156,6 +158,25 @@ public class OptimizelyAdapterTests
         Assert.Equal(new InsightsPageModel(url), result.Model);
     }
 
+    [Fact]
+    public void Insights_page_is_403_for_content_the_user_may_not_read()
+    {
+        var provider = new FakeContentUrlProvider("/secret/", canRead: false);
+
+        var result = Assert.IsType<StatusCodeResult>(new InsightsPageController(provider).Index("7"));
+
+        Assert.Equal(403, result.StatusCode);
+        Assert.Null(provider.LastId); // the URL is never looked up
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-content-id")]
+    [InlineData("0")]
+    public void Ids_that_are_not_content_hide_nothing(string? id) =>
+        Assert.True(new OptimizelyContentUrlProvider(null!, null!, null!, null!).CanRead(id));
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -164,7 +185,7 @@ public class OptimizelyAdapterTests
     public void Content_url_provider_returns_null_for_ids_that_are_not_content(string? id)
     {
         // Rejected before the CMS is asked, so no content loader or URL resolver is needed.
-        Assert.Null(new OptimizelyContentUrlProvider(null!, null!).GetPublicPageUrl(id));
+        Assert.Null(new OptimizelyContentUrlProvider(null!, null!, null!, null!).GetPublicPageUrl(id));
     }
 
     [Fact]

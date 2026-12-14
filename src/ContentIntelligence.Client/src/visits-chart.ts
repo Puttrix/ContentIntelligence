@@ -32,12 +32,15 @@ function pointLabel(start: string, interval: VisitsOverTime["interval"]): string
     : date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-/** Clean axis maximum and step: 1, 2 or 5 x 10^n, about four steps. */
+/**
+ * Clean axis maximum and step: 1, 2 or 5 x 10^n, about four steps. Counts are whole numbers, so
+ * the step is at least 1 (US-1357): a quiet page with 1 visit gets 0 and 1, not 0.5.
+ */
 function niceScale(max: number): { top: number; step: number } {
   if (max <= 0) return { top: 4, step: 1 };
   const rough = max / 4;
   const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].map((f) => f * magnitude).find((s) => s >= rough)!;
+  const step = Math.max(1, [1, 2, 5, 10].map((f) => f * magnitude).find((s) => s >= rough)!);
   return { top: Math.ceil(max / step) * step, step };
 }
 

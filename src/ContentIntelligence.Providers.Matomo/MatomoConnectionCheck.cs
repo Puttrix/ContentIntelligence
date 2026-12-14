@@ -69,23 +69,33 @@ public sealed class MatomoConnectionCheck : IAnalyticsSetupWarnings, IAnalyticsS
     {
         if (factory.SetupProblems.Count > 0)
             return [];
+        var connections = factory.Sites.Select(s => factory.Connection(s.Key)).ToList();
+        // US-1348 (review S3): needs no call to Matomo, so it's shown even when Matomo can't be asked.
+        var warnings = connections.Select(c => c.BaseUrl.TrimEnd('/')).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(PlainHttpWarning).OfType<string>().ToList();
         try
         {
             // One check per Matomo instance and token, however many sites share them.
-            var connections = factory.Sites.Select(s => factory.Connection(s.Key))
-                .GroupBy(c => (c.BaseUrl.TrimEnd('/'), c.ApiToken))
-                .Select(g => g.First());
-            var warnings = (await Task.WhenAll(connections.Select(TokenWarningAsync))).OfType<string>().ToList();
-            foreach (var warning in warnings)
-                logger.LogWarning("Content Intelligence: {Warning}", warning);
-            return warnings;
+            var distinct = connections.GroupBy(c => (c.BaseUrl.TrimEnd('/'), c.ApiToken)).Select(g => g.First());
+            warnings.AddRange((await Task.WhenAll(distinct.Select(TokenWarningAsync))).OfType<string>());
         }
         catch (Exception ex)
         {
             logger.LogDebug(ex, "Content Intelligence: could not ask Matomo what the token may do.");
-            return [];
         }
+        foreach (var warning in warnings)
+            logger.LogWarning("Content Intelligence: {Warning}", warning);
+        return warnings;
     }
+
+    /// <summary>
+    /// A warning when Matomo is reached over plain http on another machine (US-1348, review S3): the token
+    /// is in every request's body, so it would cross the network unencrypted. Loopback addresses are fine.
+    /// </summary>
+    internal static string? PlainHttpWarning(string baseUrl) =>
+        Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttp && !uri.IsLoopback
+            ? $"Matomo at {uri.Host} is reached over http://, so the API token is sent unencrypted with every request. Use an https:// address."
+            : null;
 
     /// <summary>A warning when the token can do more than view; null when it can only view or Matomo can't tell.</summary>
     private async Task<string?> TokenWarningAsync(MatomoOptions connection)

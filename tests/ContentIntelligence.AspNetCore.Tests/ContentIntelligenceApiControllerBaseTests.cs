@@ -44,8 +44,11 @@ public class ContentIntelligenceApiControllerBaseTests
 
     /// <param name="fail">Every call throws.</param>
     /// <param name="failPrevious">Only the comparison window (US-1145) throws.</param>
-    private sealed class FakeAnalyticsProvider(bool fail = false, bool failPrevious = false) : IAnalyticsProvider
+    /// <param name="error">What is thrown; a network error naming the Matomo host when null.</param>
+    private sealed class FakeAnalyticsProvider(bool fail = false, bool failPrevious = false, Exception? error = null) : IAnalyticsProvider
     {
+        private Exception Failure() => error ?? new HttpRequestException("Connection refused (matomo.internal:8080)");
+
         public ReportPeriod? LastPeriod { get; private set; }
         public int? LastCount { get; private set; }
         public string? LastUrl { get; private set; }
@@ -54,13 +57,13 @@ public class ContentIntelligenceApiControllerBaseTests
         {
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(url == "/no-data/"
                     ? null
                     : new PageAnalytics("/about/", PageViews: 100, Visits: 80, BounceRate: 40, AvgTimeOnPageSeconds: 50, ExitRate: 45));
             }
             (LastUrl, LastPeriod) = (url, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(url is "/no-data/" or "/folded/" // "/folded/": no range row now, but rows before
                 ? null
                 : new PageAnalytics("/about/", PageViews: 120, Visits: 90, BounceRate: 35, AvgTimeOnPageSeconds: 64, ExitRate: 41.5));
@@ -70,13 +73,13 @@ public class ContentIntelligenceApiControllerBaseTests
         {
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(new SiteSummary(
                     Visits: 8, PageViews: 24, UniqueVisitors: 7,
                     BounceRate: 30, AvgTimeOnSiteSeconds: 100, GoalsConverted: 1));
             }
             LastPeriod = period;
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(new SiteSummary(
                 Visits: 10, PageViews: 30, UniqueVisitors: 8,
                 BounceRate: 25.5, AvgTimeOnSiteSeconds: 120, GoalsConverted: 2));
@@ -85,16 +88,21 @@ public class ContentIntelligenceApiControllerBaseTests
         public Task<IReadOnlyList<PageTrafficSummary>> GetTopPages(ReportPeriod period, int count)
         {
             (LastPeriod, LastCount) = (period, count);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult<IReadOnlyList<PageTrafficSummary>>(
                 [new PageTrafficSummary("/home", PageViews: 300, UniqueVisitors: 150, BounceRate: 25.0)]);
         }
 
         public Task<int> GetLiveVisitorCount()
         {
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(36);
         }
+
+        /// <summary>The site's clock (US-1353); UTC now unless a test sets it.</summary>
+        public DateTime SiteNow { get; init; } = DateTime.UtcNow;
+
+        public Task<DateTime> GetSiteNow() => Task.FromResult(SiteNow);
 
         public IReadOnlyList<PageAnalytics> CurrentPages { get; init; } = [];
         public IReadOnlyList<PageAnalytics> PreviousPages { get; init; } = [];
@@ -106,11 +114,11 @@ public class ContentIntelligenceApiControllerBaseTests
         {
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(PreviousGoals);
             }
             (LastUrl, LastPeriod) = (null, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(Goals);
         }
 
@@ -118,11 +126,11 @@ public class ContentIntelligenceApiControllerBaseTests
         {
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(GoalsReport.None);
             }
             (LastUrl, LastPeriod) = (url, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(Goals with { Conversions = 2, Goals = [new GoalConversions("1", "Contact form", 2, 20, 0)] });
         }
 
@@ -140,11 +148,11 @@ public class ContentIntelligenceApiControllerBaseTests
         {
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(PreviousEvents);
             }
             (LastUrl, LastPeriod, LastEventTop) = (null, period, top);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(Events);
         }
 
@@ -164,21 +172,21 @@ public class ContentIntelligenceApiControllerBaseTests
         public Task<AudienceReport> GetSiteAudience(ReportPeriod period, int top = 5)
         {
             (LastUrl, LastPeriod) = (null, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(Audience);
         }
 
         public Task<AudienceReport> GetPageAudience(string url, ReportPeriod period, int top = 5)
         {
             (LastUrl, LastPeriod) = (url, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(new AudienceReport(4, [new DimensionVisits("Desktop", 3), new DimensionVisits("Smartphone", 1)], [], [], [], []));
         }
 
         public Task<PageFlow?> GetPageFlow(string url, ReportPeriod period, int top = 5)
         {
             (LastUrl, LastPeriod) = (url, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(Flow);
         }
 
@@ -189,11 +197,11 @@ public class ContentIntelligenceApiControllerBaseTests
             if (window == PeriodWindow.Previous)
             {
                 LastPreviousSearchTop = top;
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(PreviousSearch);
             }
             (LastUrl, LastPeriod) = (null, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(Search);
         }
 
@@ -201,11 +209,11 @@ public class ContentIntelligenceApiControllerBaseTests
         {
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(EventsReport.None);
             }
             (LastUrl, LastPeriod, LastEventTop) = (url, period, top);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(new EventsReport(3, [new EventCount("Form", "Submit", 3, 3, 0)], [new EventNameCount("Contact", 3)]));
         }
 
@@ -217,18 +225,18 @@ public class ContentIntelligenceApiControllerBaseTests
             lock (PagesCounts) PagesCounts[window] = count;
             if (window == PeriodWindow.Previous)
             {
-                if (fail || failPrevious) throw new HttpRequestException("Matomo down");
+                if (fail || failPrevious) throw Failure();
                 return Task.FromResult(PreviousPages);
             }
             LastPeriod = period;
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(CurrentPages);
         }
 
         public Task<VisitsOverTime> GetSiteVisitsOverTime(ReportPeriod period)
         {
             (LastUrl, LastPeriod) = (null, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(new VisitsOverTime(TimeInterval.Hour,
             [
                 new VisitsPoint(new DateTime(2026, 11, 5, 0, 0, 0), Visits: 82, PageViews: 350),
@@ -242,7 +250,7 @@ public class ContentIntelligenceApiControllerBaseTests
         public Task<VisitsOverTime> GetPageVisitsOverTime(string url, ReportPeriod period)
         {
             (LastUrl, LastPeriod) = (url, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(new VisitsOverTime(TimeInterval.Day,
                 [new VisitsPoint(new DateTime(2026, 11, 3), Visits: DailyVisits.GetValueOrDefault(url, 4), PageViews: 5)]));
         }
@@ -253,7 +261,7 @@ public class ContentIntelligenceApiControllerBaseTests
         public Task<TrafficSources> GetSiteTrafficSources(ReportPeriod period, int top = 5)
         {
             (LastUrl, LastPeriod) = (null, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             if (SiteSources is not null) return Task.FromResult(SiteSources);
             return Task.FromResult(new TrafficSources(
                 [new ChannelVisits(TrafficChannel.Search, 60), new ChannelVisits(TrafficChannel.Direct, 30), new ChannelVisits(TrafficChannel.Campaigns, 0), new ChannelVisits(TrafficChannel.Other, 10)],
@@ -265,7 +273,7 @@ public class ContentIntelligenceApiControllerBaseTests
         public Task<TrafficSources> GetPageTrafficSources(string url, ReportPeriod period, int top = 5)
         {
             (LastUrl, LastPeriod) = (url, period);
-            if (fail) throw new HttpRequestException("Matomo down");
+            if (fail) throw Failure();
             return Task.FromResult(TrafficSources.Empty);
         }
     }
@@ -296,6 +304,21 @@ public class ContentIntelligenceApiControllerBaseTests
         Assert.EndsWith(""","goalsConverted":2,"previous":null}""", Json(result));
     }
 
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(0, 1)]
+    [InlineData(100, 100)]
+    [InlineData(int.MaxValue, 100)]
+    public async Task GetTopPages_clamps_count_to_1_to_100(int count, int asked)
+    {
+        // US-1347 (review S2): -1 meant every row in Matomo, and a huge count overflowed count * 3 + 10.
+        var provider = new FakeAnalyticsProvider();
+
+        await new TestController(provider).GetTopPages(AnalyticsPeriod.Last30Days, count);
+
+        Assert.Equal(asked, provider.LastCount);
+    }
+
     [Fact]
     public async Task GetTopPages_returns_page_list_json_for_requested_period_and_count()
     {
@@ -317,7 +340,7 @@ public class ContentIntelligenceApiControllerBaseTests
         var result = await new TestController(new FakeAnalyticsProvider(fail: true)).GetAnalytics();
 
         Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
-        Assert.Equal("""{"error":"Analytics unavailable","detail":"Matomo down"}""", Json(result));
+        Assert.Equal("""{"error":"Analytics unavailable","detail":"The analytics service could not be reached or gave an unexpected answer. The site log has the details."}""", Json(result));
     }
 
     /// <summary>A factory whose settings are missing (US-1222).</summary>
@@ -336,6 +359,71 @@ public class ContentIntelligenceApiControllerBaseTests
             Calls++;
             return Task.FromResult<IReadOnlyList<string>>(warnings);
         }
+    }
+
+    /// <summary>Keeps every log entry (US-1349).</summary>
+    private sealed class CapturingLoggerFactory : Microsoft.Extensions.Logging.ILoggerFactory, Microsoft.Extensions.Logging.ILogger
+    {
+        public List<(Microsoft.Extensions.Logging.LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
+        public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => this;
+        public void AddProvider(Microsoft.Extensions.Logging.ILoggerProvider provider) { }
+        public void Dispose() { }
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state,
+            Exception? exception, Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, formatter(state, exception), exception));
+    }
+
+    private static TestController WithLogging(TestController controller, CapturingLoggerFactory logs)
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(services, logs);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+            {
+                RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services),
+            },
+        };
+        return controller;
+    }
+
+    [Fact]
+    public async Task A_network_error_is_logged_but_the_browser_gets_a_generic_text()
+    {
+        var logs = new CapturingLoggerFactory();
+
+        var result = await WithLogging(new TestController(new FakeAnalyticsProvider(fail: true)), logs).GetAnalytics();
+
+        Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.DoesNotContain("matomo.internal", Json(result));
+        Assert.Contains("The site log has the details.", Json(result));
+        var entry = Assert.Single(logs.Entries);
+        Assert.Equal(Microsoft.Extensions.Logging.LogLevel.Warning, entry.Level);
+        Assert.Contains("matomo.internal:8080", Assert.IsType<HttpRequestException>(entry.Exception).Message);
+    }
+
+    [Fact]
+    public async Task The_analytics_service_s_own_error_message_reaches_the_browser()
+    {
+        var logs = new CapturingLoggerFactory();
+        var provider = new FakeAnalyticsProvider(fail: true, error: new AnalyticsProviderException("Matomo API error: token_auth is invalid."));
+
+        var result = await WithLogging(new TestController(provider), logs).GetAnalytics();
+
+        Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal("""{"error":"Analytics unavailable","detail":"Matomo API error: token_auth is invalid."}""", Json(result));
+        Assert.Single(logs.Entries);
+    }
+
+    [Fact]
+    public async Task Settings_that_are_not_configured_still_list_their_problems()
+    {
+        var provider = new FakeAnalyticsProvider(fail: true, error: new AnalyticsNotConfiguredException(["ContentIntelligence:Matomo:BaseUrl is missing."]));
+
+        var result = await new TestController(provider).GetAnalytics();
+
+        Assert.Equal("""{"error":"Analytics is not configured","notConfigured":true,"problems":["ContentIntelligence:Matomo:BaseUrl is missing."]}""", Json(result));
     }
 
     private static TestController WithServices(TestController controller, IAnalyticsSetupWarnings? warnings)
@@ -402,7 +490,7 @@ public class ContentIntelligenceApiControllerBaseTests
         var result = await new TestController(new FakeAnalyticsProvider(fail: true)).GetTopPages();
 
         Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
-        Assert.Equal("""{"error":"Analytics unavailable","detail":"Matomo down"}""", Json(result));
+        Assert.Equal("""{"error":"Analytics unavailable","detail":"The analytics service could not be reached or gave an unexpected answer. The site log has the details."}""", Json(result));
     }
 
     [Theory]
@@ -454,14 +542,44 @@ public class ContentIntelligenceApiControllerBaseTests
     [Fact]
     public async Task GetPage_still_returns_the_page_when_the_comparison_fails()
     {
-        var result = await new TestController(new FakeAnalyticsProvider(failPrevious: true)).GetPage("/about/");
+        var result = await new TestController(new FakeAnalyticsProvider(failPrevious: true)).GetPage("/about/", AnalyticsPeriod.Yesterday);
 
         Assert.IsType<OkObjectResult>(result);
         Assert.Contains(""","exitRate":41.5,"previous":null,""", Json(result));
         // Without the earlier window there is no trend to judge, and the status says so.
         Assert.EndsWith(""""
-            "status":{"level":"healthy","reasons":[{"code":"no-comparison","level":"healthy","text":"No comparison: no figures for the same weekday last week."}]}}
+            "status":{"level":"healthy","reasons":[{"code":"no-comparison","level":"healthy","text":"No comparison: no figures for the day before."}]}}
             """", Json(result));
+    }
+
+    // US-1353 (review C2): 09:36 on Dec 14 in the site's own time zone.
+    private static readonly DateTime SiteMorning = new(2026, 12, 14, 9, 36, 0);
+
+    [Fact]
+    public async Task GetPage_today_has_no_visits_comparison_until_the_day_is_over()
+    {
+        var result = await new TestController(new FakeAnalyticsProvider { SiteNow = SiteMorning }).GetPage("/about/", AnalyticsPeriod.Today);
+
+        Assert.Contains("""{"code":"no-comparison","level":"healthy","text":"No comparison yet: today isn\u0027t over."}""", Json(result));
+    }
+
+    [Fact]
+    public async Task GetPage_a_range_ending_today_compares_with_the_part_of_the_earlier_window_it_has_had()
+    {
+        // 9 full days and 0.4 of today, out of 10: the earlier 80 visits count as 75.2, so 90 is up 20%.
+        var result = await new TestController(new FakeAnalyticsProvider { SiteNow = SiteMorning })
+            .GetPage("/about/", AnalyticsPeriod.Today, new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 14));
+
+        Assert.Contains("""{"code":"visits-up","level":"healthy","text":"Visits up 20% vs the previous 10 days, allowing for today not being over."}""", Json(result));
+    }
+
+    [Fact]
+    public async Task GetPage_a_range_that_ended_before_today_compares_with_the_whole_earlier_window()
+    {
+        var result = await new TestController(new FakeAnalyticsProvider { SiteNow = SiteMorning })
+            .GetPage("/about/", AnalyticsPeriod.Today, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 10));
+
+        Assert.Contains("""{"code":"visits-steady","level":"healthy","text":"Visits steady vs the previous 10 days (\u002B13%)."}""", Json(result));
     }
 
     [Fact]
@@ -497,7 +615,7 @@ public class ContentIntelligenceApiControllerBaseTests
         var result = await new TestController(new FakeAnalyticsProvider(fail: true)).GetPage("/about/");
 
         Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
-        Assert.Equal("""{"error":"Analytics unavailable","detail":"Matomo down"}""", Json(result));
+        Assert.Equal("""{"error":"Analytics unavailable","detail":"The analytics service could not be reached or gave an unexpected answer. The site log has the details."}""", Json(result));
     }
 
     [Fact]
@@ -515,7 +633,7 @@ public class ContentIntelligenceApiControllerBaseTests
         var result = await new TestController(new FakeAnalyticsProvider(fail: true)).GetLive();
 
         Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
-        Assert.Equal("""{"error":"Analytics unavailable","detail":"Matomo down"}""", Json(result));
+        Assert.Equal("""{"error":"Analytics unavailable","detail":"The analytics service could not be reached or gave an unexpected answer. The site log has the details."}""", Json(result));
     }
 
     [Fact]
@@ -618,7 +736,7 @@ public class ContentIntelligenceApiControllerBaseTests
         var result = await new TestController(new FakeAnalyticsProvider(fail: true)).GetSources(url: null);
 
         Assert.Equal(503, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
-        Assert.Equal("""{"error":"Analytics unavailable","detail":"Matomo down"}""", Json(result));
+        Assert.Equal("""{"error":"Analytics unavailable","detail":"The analytics service could not be reached or gave an unexpected answer. The site log has the details."}""", Json(result));
     }
 
     private static PageAnalytics Page(string path, int visits, double bounce = 30) =>
@@ -655,8 +773,8 @@ public class ContentIntelligenceApiControllerBaseTests
     {
         var provider = new FakeAnalyticsProvider { CurrentPages = [Page("/no-link", 10)], PreviousPages = [Page("/no-link", 100)] };
 
-        Assert.Contains("\"editUrl\":null", Json(await new TestController(provider, new FakeEditLinks()).GetAttention()));
-        Assert.Contains("\"editUrl\":null", Json(await new TestController(provider).GetAttention()));
+        Assert.Contains("\"editUrl\":null", Json(await new TestController(provider, new FakeEditLinks()).GetAttention(AnalyticsPeriod.Last30Days)));
+        Assert.Contains("\"editUrl\":null", Json(await new TestController(provider).GetAttention(AnalyticsPeriod.Last30Days)));
     }
 
     [Theory]

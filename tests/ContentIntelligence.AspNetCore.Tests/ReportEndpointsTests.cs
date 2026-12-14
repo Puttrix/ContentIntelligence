@@ -227,6 +227,37 @@ public class ReportEndpointsTests
     }
 
     [Fact]
+    public async Task Ids_that_differ_only_in_case_are_one_setting_the_last_wins()
+    {
+        // US-1347 (review C6): this threw ("same key has already been added") and answered 503.
+        var store = new InMemoryReportSettingsStore();
+        var body = new ContentIntelligenceApiControllerBase.ReportSettingsRequest(new()
+        {
+            ["Resolution.getResolution"] = false,
+            ["resolution.GETRESOLUTION"] = true,
+        });
+
+        var result = await Controller(new TwoSites(), admin: true, store: store).PutReportSettings(body);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.True(Assert.Single(await store.GetAsync("main")).Value);
+    }
+
+    [Fact]
+    public async Task Too_many_settings_are_a_bad_request_not_unavailable()
+    {
+        var store = new InMemoryReportSettingsStore();
+        var overrides = Enumerable.Range(0, CachedReportSettingsStore.MaxOverrides + 1).ToDictionary(i => $"Report{i}.get", _ => true);
+
+        var result = await Controller(new TwoSites(), admin: true, store: store)
+            .PutReportSettings(new ContentIntelligenceApiControllerBase.ReportSettingsRequest(overrides));
+
+        var bad = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains("At most 500", JsonSerializer.Serialize(bad.Value));
+        Assert.Empty(await store.GetAsync("main"));
+    }
+
+    [Fact]
     public async Task Without_report_sections_the_catalogue_is_empty()
     {
         var json = Json(await Controller(new NoReports()).GetReportCatalog());

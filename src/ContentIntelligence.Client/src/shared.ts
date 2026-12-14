@@ -267,23 +267,55 @@ export class ContentIntelligenceApiElement extends LitElement {
     return fetch(`${this.apiBase}${path}`, { ...extra, ...init, headers: { ...extra.headers, ...init.headers } });
   }
 
+  /** Requests still under way, by key; a settled request is removed. */
   #inFlight = new Map<string, AbortController>();
+  /** A disconnect cut requests off, so they are fetched again on reconnect (US-1357). */
+  #interrupted = false;
 
   /**
    * {@link apiGet}, cancelling the previous request with the same `key` (one per section). Over
    * HTTP/1.1 a browser opens only a few connections per host, so requests for a period the editor has
    * already left (slow the first time in Matomo) would otherwise make the new period's requests queue.
-   * A cancelled request rejects; the sections' request counters already ignore stale answers.
+   * A cancelled request never settles (US-1357): it was replaced, or the element was removed, so
+   * its AbortError must not reach a section as "Could not load".
    */
-  protected apiGetLatest(key: string, path: string, init: RequestInit = {}) {
+  protected async apiGetLatest(key: string, path: string, init: RequestInit = {}): Promise<Response> {
     this.#inFlight.get(key)?.abort();
     const controller = new AbortController();
     this.#inFlight.set(key, controller);
-    return this.apiGet(path, { ...init, signal: controller.signal });
+    const never = () => new Promise<never>(() => {});
+    let res: Response;
+    try {
+      res = await this.apiGet(path, { ...init, signal: controller.signal });
+    } catch (e) {
+      if (controller.signal.aborted) return never();
+      throw e;
+    } finally {
+      if (this.#inFlight.get(key) === controller) this.#inFlight.delete(key);
+    }
+    // The body can still be cut off while it's read.
+    const json = res.json.bind(res);
+    res.json = () => json().catch((e: unknown) => (controller.signal.aborted ? never() : Promise.reject(e)));
+    return res;
+  }
+
+  /**
+   * Called on reconnect when the last disconnect cancelled requests (US-1357): their sections are
+   * still waiting, so fetch them again. Nothing by default.
+   */
+  protected refetchAfterReconnect(): void {}
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.#interrupted) {
+      this.#interrupted = false;
+      this.refetchAfterReconnect();
+    }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.#interrupted = this.#inFlight.size > 0;
     for (const controller of this.#inFlight.values()) controller.abort();
     this.#inFlight.clear();
   }

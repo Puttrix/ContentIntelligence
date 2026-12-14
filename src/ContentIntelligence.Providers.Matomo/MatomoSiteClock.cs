@@ -6,7 +6,8 @@ namespace ContentIntelligence.Providers.Matomo;
 /// <summary>
 /// "Today" as the Matomo site sees it, and the date ranges for comparison windows (US-1145).
 /// Matomo's magic dates ("today", "previous7") are evaluated in the site's time zone, so the
-/// explicit dates for earlier windows must be too. Singleton: the time zone is asked for once.
+/// explicit dates for earlier windows must be too. Singleton: the time zone is asked for once,
+/// and only a successful lookup is kept; a failed one (it throws) is retried next time (US-1355).
 /// </summary>
 public sealed class MatomoSiteClock(TimeProvider time)
 {

@@ -222,7 +222,12 @@ try {
     // Every report this Matomo offers (B1–B7), hidden-by-default ones shown for a moment: each loads.
     const all = (await (await page.request.get(`${R}/settings`, { headers: H })).json()).sections.flatMap((x) => x.reports.map((r) => r.id));
     const showAll = Object.fromEntries(all.map((id) => [id, true]));
-    assert.equal((await page.request.put(`${R}/settings`, { headers: { ...H, "Content-Type": "application/json" }, data: { overrides: showAll } })).status(), 200);
+    // US-1354: one override per report is far longer than 255 characters; on SQL Server a short column would refuse it.
+    assert.equal((await page.request.put(`${R}/settings`, { headers: { ...H, "Content-Type": "application/json" }, data: { overrides: showAll } })).status(), 200,
+      `save ${all.length} overrides (${JSON.stringify(showAll).length} characters)`);
+    const savedAll = await (await page.request.get(`${R}/catalog`, { headers: H })).json();
+    assert.equal(savedAll.sections.flatMap((x) => x.reports).length, all.length, "every report is shown after saving them all");
+    console.log(`ok   - saving an override for each of the ${all.length} reports (${JSON.stringify(showAll).length} characters of settings) works and is read back`);
     const failed = [], empty = [];
     for (const id of all) {
       const res = await page.request.get(`${R}/report?id=${encodeURIComponent(id)}&period=Last30Days&compare=true`, { headers: H, timeout: 120000 }); // large sites: Matomo can take a while

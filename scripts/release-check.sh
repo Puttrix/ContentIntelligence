@@ -5,6 +5,9 @@ set -euo pipefail
 # - the version in Directory.Build.props is a valid version;
 # - it equals the tag, when one is given (v<version>);
 # - CHANGELOG.md has a "## <version>" section, which is written to the notes file.
+# - umbraco-marketplace.json's screenshots link to the v<version> tag. The Marketplace keeps a copy
+#   of each screenshot by its address and never fetches the same address again, so a link to HEAD
+#   would keep showing the first copy; a tag gives each release new addresses.
 #
 #   scripts/release-check.sh [tag] [notes-file]
 #
@@ -31,5 +34,11 @@ awk -v v="$version" '
   || { echo "ERROR: CHANGELOG.md has no '## $version' section." >&2; exit 1; }
 [[ "$NOTES" == /dev/null ]] || grep -q '[^[:space:]]' "$NOTES" \
   || { echo "ERROR: the '## $version' section in CHANGELOG.md is empty." >&2; exit 1; }
+
+marketplace="$REPO_ROOT/umbraco-marketplace.json"
+if [[ -f "$marketplace" ]]; then
+  stale="$(grep -o 'raw.githubusercontent.com/[^"]*/docs/package/screenshots/[^"]*' "$marketplace" | grep -v "/v$version/docs/" || true)"
+  [[ -z "$stale" ]] || { echo "ERROR: umbraco-marketplace.json has screenshot links that don't use the v$version tag:" >&2; echo "$stale" >&2; exit 1; }
+fi
 
 echo "$version"

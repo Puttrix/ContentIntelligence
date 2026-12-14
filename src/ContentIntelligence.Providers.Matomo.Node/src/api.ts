@@ -1,4 +1,5 @@
 import { ANALYTICS_PERIODS, type AnalyticsPeriod, type VisitsOverTime } from "./models.js";
+import { MatomoApiError } from "./matomo-client.js";
 import { type AnalyticsProvider, LIVE_WINDOW_MINUTES, roundHalfEven } from "./provider.js";
 
 /** An HTTP-like answer: what the .NET API would send, so the Lit client reads it unchanged (ADR-011). */
@@ -11,10 +12,18 @@ export type ApiQuery = Record<string, string | undefined>;
 
 const MAX_PAGE_URL_LENGTH = 2048;
 
-const unavailable = (error: unknown): ApiResponse => ({
-  status: 503,
-  body: { error: "Analytics unavailable", detail: error instanceof Error ? error.message : String(error) },
-});
+/** What the browser is told about a failure that isn't Matomo's own error (US-1349). */
+export const GENERIC_UNAVAILABLE_DETAIL =
+  "The analytics service could not be reached or gave an unexpected answer. The site log has the details.";
+
+/** Only Matomo's own error message reaches the browser; anything else is logged and gets a generic text (US-1349). */
+const unavailable = (error: unknown): ApiResponse => {
+  console.warn("Content Intelligence: an analytics request failed.", error);
+  return {
+    status: 503,
+    body: { error: "Analytics unavailable", detail: error instanceof MatomoApiError ? error.message : GENERIC_UNAVAILABLE_DETAIL },
+  };
+};
 
 const badRequest = (error: string): ApiResponse => ({ status: 400, body: { error } });
 
@@ -26,6 +35,9 @@ const badRequest = (error: string): ApiResponse => ({ status: 400, body: { error
  * Differences from ASP.NET: an unknown period or count is a plain 400 {"error"} rather than a
  * ProblemDetails body, and `url=` with an empty value is rejected rather than read as "no url".
  */
+/** The most rows top-pages returns; count is clamped to 1–100 (US-1347). */
+export const MAX_TOP_PAGES = 100;
+
 export async function handleApiRequest(provider: AnalyticsProvider, route: string, query: ApiQuery = {}): Promise<ApiResponse> {
   if (route === "live") return live(provider); // takes no period
 
@@ -38,7 +50,8 @@ export async function handleApiRequest(provider: AnalyticsProvider, route: strin
     case "top-pages": {
       const count = query.count === undefined ? 10 : Number(query.count);
       if (!Number.isInteger(count)) return badRequest("count must be a whole number");
-      return topPages(provider, period, count);
+      // Clamped to 1–100, as the ASP.NET API does (US-1347, review S2).
+      return topPages(provider, period, Math.min(Math.max(count, 1), MAX_TOP_PAGES));
     }
     case "page":
       return page(provider, query.url, period);

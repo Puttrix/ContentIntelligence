@@ -34,6 +34,13 @@ public sealed class ProviderCacheOptions
     public TimeSpan StaleFor { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
+    /// The most responses kept at once, for all sites together (US-1346). Past it, the least recently
+    /// used are dropped and fetched again when asked for. Each is small (a page's figures or a report's
+    /// top rows), so the default holds every page of a large site for every period.
+    /// </summary>
+    public int MaxEntries { get; set; } = 20_000;
+
+    /// <summary>
     /// TTL for earlier comparison windows (US-1145). They are already complete, so they
     /// don't need the short TTL of a period that includes today.
     /// </summary>

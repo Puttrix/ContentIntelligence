@@ -73,6 +73,8 @@ public class CachingAnalyticsProviderTests
 
         public Task<int> GetLiveVisitorCount() => Next();
 
+        public async Task<DateTime> GetSiteNow() => new DateTime(2026, 12, 14).AddMinutes(await Next());
+
         public async Task<VisitsOverTime> GetSiteVisitsOverTime(ReportPeriod period) =>
             new(TimeInterval.Day, [new VisitsPoint(new DateTime(2026, 11, 4), Visits: await Next(), PageViews: 0)]);
 
@@ -94,8 +96,7 @@ public class CachingAnalyticsProviderTests
 
     public CachingAnalyticsProviderTests()
     {
-        _cache = new ProviderResponseCache(new MemoryCache(new MemoryCacheOptions()), Options.Create(_options), _time,
-            NullLogger<ProviderResponseCache>.Instance);
+        _cache = new ProviderResponseCache(Options.Create(_options), _time, NullLogger<ProviderResponseCache>.Instance);
         _provider = new CachingAnalyticsProvider(_inner, _cache, Options.Create(_options));
     }
 
@@ -118,6 +119,55 @@ public class CachingAnalyticsProviderTests
 
         Assert.Equal(1, _inner.Calls);
         Assert.Equal(first, second);
+    }
+
+    [Theory]
+    [InlineData("/about?x=2")]
+    [InlineData("/about#top")]
+    [InlineData("https://www.example.com/about?utm_source=news")]
+    [InlineData("about")]
+    public async Task A_page_is_cached_on_its_path_whatever_the_query_host_or_fragment(string sameAgain)
+    {
+        // US-1346 (review S1): varying the query mustn't add entries or calls to the analytics tool.
+        await _provider.GetPageAnalytics("/about?x=1", AnalyticsPeriod.Last30Days);
+        await _provider.GetPageAnalytics(sameAgain, AnalyticsPeriod.Last30Days);
+        await _provider.GetPageVisitsOverTime("/about?x=1", AnalyticsPeriod.Last30Days);
+        await _provider.GetPageVisitsOverTime(sameAgain, AnalyticsPeriod.Last30Days);
+
+        Assert.Equal(2, _inner.Calls);
+    }
+
+    [Fact]
+    public async Task A_trailing_slash_is_a_different_page()
+    {
+        await _provider.GetPageAnalytics("/about", AnalyticsPeriod.Last30Days);
+        await _provider.GetPageAnalytics("/about/", AnalyticsPeriod.Last30Days);
+
+        Assert.Equal(2, _inner.Calls);
+    }
+
+    [Fact]
+    public async Task The_cache_holds_at_most_MaxEntries_responses()
+    {
+        using var small = new ProviderResponseCache(Options.Create(new ProviderCacheOptions { MaxEntries = 10 }), _time,
+            NullLogger<ProviderResponseCache>.Instance);
+        var provider = new CachingAnalyticsProvider(_inner, small, Options.Create(_options));
+
+        for (var i = 0; i < 50; i++)
+            await provider.GetPageAnalytics($"/page-{i}", AnalyticsPeriod.Last30Days);
+
+        Assert.InRange(small.Count, 1, 10);
+        // A page that was dropped is simply fetched again.
+        var before = _inner.Calls;
+        Assert.NotNull(await provider.GetPageAnalytics("/page-0", AnalyticsPeriod.Last30Days));
+        Assert.InRange(_inner.Calls, before, before + 1);
+    }
+
+    [Fact]
+    public async Task The_sites_clock_is_never_cached()
+    {
+        // US-1353: the page status needs the site's time now, not when it was first asked.
+        Assert.NotEqual(await _provider.GetSiteNow(), await _provider.GetSiteNow());
     }
 
     [Fact]

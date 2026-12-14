@@ -107,4 +107,11 @@ public interface IAnalyticsProvider
     /// caching layer (US-672) must never cache this value.
     /// </summary>
     Task<int> GetLiveVisitorCount();
+
+    /// <summary>
+    /// The analytics site's wall-clock time now, in its own time zone (US-1353): a period that ends today
+    /// has only had part of today, so the page status compares it with the matching part of the earlier
+    /// window. Never cached. Defaults to UTC for a provider that knows no time zone.
+    /// </summary>
+    Task<DateTime> GetSiteNow() => Task.FromResult(DateTime.UtcNow);
 }

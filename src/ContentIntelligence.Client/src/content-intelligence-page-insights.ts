@@ -179,12 +179,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     if (changed.has("pageUrl") || changed.has("site") || changed.has("_period") || changed.has("_range") || changed.has("apiBase")) {
       // An invalid custom range fetches nothing; the picker says why.
       if (this._period === "Custom" && rangeError(this._range)) return;
-      this.#fetchPage();
-      this.#fetchVisits();
-      this.#fetchSources();
-      this.#fetchGoals();
-      this.#fetchEvents();
-      this.#fetchAudience();
+      this.#fetchFigures();
       // The page flow is on demand (slow in Matomo): another page starts without it; the same
       // page in another period refetches it if the editor asked for it.
       if (changed.has("pageUrl")) {
@@ -195,6 +190,22 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
         this._flowLoading = false;
       } else if (this._flowRequested) this.#fetchFlow();
     }
+  }
+
+  #fetchFigures() {
+    this.#fetchPage();
+    this.#fetchVisits();
+    this.#fetchSources();
+    this.#fetchGoals();
+    this.#fetchEvents();
+    this.#fetchAudience();
+  }
+
+  /** The figures (and the page flow, if asked for) again after a disconnect cancelled them (US-1357). */
+  protected refetchAfterReconnect() {
+    if (this._period === "Custom" && rangeError(this._range)) return;
+    this.#fetchFigures();
+    if (this._flowRequested) this.#fetchFlow();
   }
 
   /** The query for the chosen period (US-1211): a preset, or the custom range's dates. */

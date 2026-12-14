@@ -1,8 +1,8 @@
 // Ports of ContentIntelligenceApiControllerBaseTests (.NET, ADR-007): the Node API must send the
 // exact JSON and status codes the Lit client already relies on (US-1185, ADR-011).
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { type AnalyticsProvider, emptyTrafficSources, handleApiRequest, type AnalyticsPeriod, type PeriodWindow } from "../src/index.js";
+import { beforeEach, mock, test } from "node:test";
+import { type AnalyticsProvider, emptyTrafficSources, GENERIC_UNAVAILABLE_DETAIL, handleApiRequest, MatomoApiError, type AnalyticsPeriod, type PeriodWindow } from "../src/index.js";
 
 /** `fail`: every call throws. `failPrevious`: only the comparison window throws. */
 class FakeAnalyticsProvider implements AnalyticsProvider {
@@ -10,10 +10,14 @@ class FakeAnalyticsProvider implements AnalyticsProvider {
   lastCount?: number;
   lastUrl?: string | null;
 
-  constructor(private readonly fail = false, private readonly failPrevious = false) {}
+  constructor(
+    private readonly fail = false,
+    private readonly failPrevious = false,
+    private readonly error: Error = new Error("connect ECONNREFUSED matomo.internal:8080")
+  ) {}
 
   #throwIf(condition: boolean) {
-    if (condition) throw new Error("Matomo down");
+    if (condition) throw this.error;
   }
 
   async getPageAnalytics(url: string, period: AnalyticsPeriod, window: PeriodWindow = "Current") {
@@ -87,7 +91,14 @@ class FakeAnalyticsProvider implements AnalyticsProvider {
   }
 }
 
-const unavailable = { status: 503, body: { error: "Analytics unavailable", detail: "Matomo down" } };
+// Failures are logged with console.warn (US-1349); keep the test output clean and let tests check it.
+let warnings: ReturnType<typeof mock.method>;
+beforeEach(() => {
+  mock.restoreAll();
+  warnings = mock.method(console, "warn", () => {});
+});
+
+const unavailable = { status: 503, body: { error: "Analytics unavailable", detail: GENERIC_UNAVAILABLE_DETAIL } };
 const json = (response: { body: unknown }) => JSON.stringify(response.body);
 
 test("analytics returns the site summary JSON for the requested period", async () => {
@@ -130,6 +141,16 @@ test("top pages returns the page list JSON for the requested period and count", 
   assert.equal(provider.lastCount, 5);
   assert.equal(json(result), `[{"url":"/home","pageViews":300,"uniqueVisitors":150,"bounceRate":25}]`);
 });
+
+for (const [count, asked] of [["-1", 1], ["0", 1], ["100", 100], ["2147483647", 100]] as const) {
+  test(`top pages count ${count} is clamped to ${asked} (US-1347)`, async () => {
+    const provider = new FakeAnalyticsProvider();
+
+    await handleApiRequest(provider, "top-pages", { count });
+
+    assert.equal(provider.lastCount, asked);
+  });
+}
 
 test("top pages count defaults to 10", async () => {
   const provider = new FakeAnalyticsProvider();
@@ -271,4 +292,21 @@ test("unknown unique visitors are returned as null, not zero", async () => {
 
 test("an unknown route is 404", async () => {
   assert.equal((await handleApiRequest(new FakeAnalyticsProvider(), "nope")).status, 404);
+});
+
+test("a network error gets a generic text, without the Matomo host (US-1349)", async () => {
+  const result = await handleApiRequest(new FakeAnalyticsProvider(true), "analytics", { period: "Today" });
+
+  assert.equal(result.status, 503);
+  assert.doesNotMatch(json(result), /matomo\.internal/);
+  assert.deepEqual(result, unavailable);
+  assert.match(String(warnings.mock.calls[0]?.arguments[1]), /ECONNREFUSED matomo\.internal:8080/);
+});
+
+test("Matomo's own error message reaches the browser (US-1349)", async () => {
+  const provider = new FakeAnalyticsProvider(true, false, new MatomoApiError("Matomo API error: token_auth is invalid."));
+
+  const result = await handleApiRequest(provider, "analytics", { period: "Today" });
+
+  assert.deepEqual(result, { status: 503, body: { error: "Analytics unavailable", detail: "Matomo API error: token_auth is invalid." } });
 });

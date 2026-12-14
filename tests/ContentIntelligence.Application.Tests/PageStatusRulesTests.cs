@@ -16,8 +16,8 @@ public class PageStatusRulesTests
         new(Visits: 1000, PageViews: 4000, UniqueVisitors: null, BounceRate: 30, AvgTimeOnSiteSeconds: 200, GoalsConverted: 0);
 
     private static PageStatus Evaluate(PageAnalytics? current, PageAnalytics? previous = null, SiteSummary? site = null,
-        ReportPeriod? period = null, PageStatusOptions? options = null) =>
-        PageStatusRules.Evaluate(current, previous, site ?? Site, period ?? AnalyticsPeriod.Last30Days, options ?? Defaults);
+        ReportPeriod? period = null, PageStatusOptions? options = null, double? previousShare = null) =>
+        PageStatusRules.Evaluate(current, previous, site ?? Site, period ?? AnalyticsPeriod.Last30Days, options ?? Defaults, previousShare);
 
     [Fact]
     public void No_data_is_NotEnoughData_not_healthy()
@@ -177,5 +177,57 @@ public class PageStatusRulesTests
     public void A_single_visit_reads_as_one_visit()
     {
         Assert.Equal("Only 1 visit in this period: too few to judge (at least 20 needed).", Evaluate(Page(visits: 1)).Reasons[0].Text);
+    }
+
+    [Fact]
+    public void Today_in_the_morning_is_not_flagged_against_last_weeks_whole_day()
+    {
+        // US-1353 (review C2): 30 visits by 09:00 against 200 on the same weekday last week.
+        var status = Evaluate(Page(visits: 30), previous: Page(visits: 200), period: AnalyticsPeriod.Today, previousShare: 0);
+
+        Assert.Equal(PageStatusLevel.Healthy, status.Level);
+        Assert.Equal(("no-comparison", "No comparison yet: today isn't over."), (status.Reasons[0].Code, status.Reasons[0].Text));
+    }
+
+    [Fact]
+    public void A_thin_page_today_is_not_enough_data_not_a_collapse()
+    {
+        var status = Evaluate(Page(visits: 5), previous: Page(visits: 200), period: AnalyticsPeriod.Today, previousShare: 0);
+
+        Assert.Equal(PageStatusLevel.NotEnoughData, status.Level);
+    }
+
+    [Fact]
+    public void Rates_are_still_judged_today()
+    {
+        var status = Evaluate(Page(visits: 30, bounce: 70), previous: Page(visits: 200), period: AnalyticsPeriod.Today, previousShare: 0);
+
+        Assert.Equal(PageStatusLevel.NeedsAttention, status.Level);
+        Assert.Equal("bounce-rate", status.Reasons[0].Code);
+    }
+
+    [Theory]
+    [InlineData(94, PageStatusLevel.Healthy, "Visits steady vs the same days last month, allowing for today not being over (+0%).")]
+    [InlineData(60, PageStatusLevel.NeedsAttention, "Visits down 36% vs the same days last month, allowing for today not being over.")]
+    public void A_period_that_includes_today_compares_with_the_part_of_the_earlier_window_it_has_had(int visits, PageStatusLevel level, string text)
+    {
+        // This month on the 10th at 09:36: 9.4 of 10 days, so last month's 100 visits count as 94.
+        var status = Evaluate(Page(visits), previous: Page(visits: 100), period: AnalyticsPeriod.ThisMonth, previousShare: 0.94);
+
+        Assert.Equal(level, status.Level);
+        Assert.Equal(text, status.Reasons[0].Text);
+    }
+
+    [Theory]
+    [InlineData(12)]
+    [InlineData(0)]
+    public void No_earlier_visits_with_MinVisits_0_give_no_comparison_not_infinity_or_NaN(int visits)
+    {
+        // US-1353 (review C8).
+        var status = Evaluate(Page(visits), previous: Page(visits: 0), options: new PageStatusOptions { MinVisits = 0 });
+
+        var reason = Assert.Single(status.Reasons, r => r.Code == "no-comparison");
+        Assert.Equal("No comparison: the previous 30 days had no visits.", reason.Text);
+        Assert.DoesNotContain(status.Reasons, r => r.Text.Contains('∞') || r.Text.Contains("NaN"));
     }
 }

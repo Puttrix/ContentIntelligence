@@ -43,7 +43,7 @@ No code is needed: the package registers the dashboard, the Insights tab, its AP
 
 ```xml
 <!-- Directory.Packages.props -->
-<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.4.0" />
+<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.4.5" />
 
 <!-- the Umbraco site's .csproj -->
 <PackageReference Include="ContentIntelligence.Umbraco" />
@@ -67,7 +67,7 @@ Add three settings and restart the site:
 }
 ```
 
-- **BaseUrl:** the address of your Matomo, for example `https://example.matomo.cloud`.
+- **BaseUrl:** the address of your Matomo, for example `https://example.matomo.cloud`. Use `https://`: the token is sent with every request, and the dashboard shows a warning for a plain `http://` address on another machine.
 - **SiteId:** the site's ID in Matomo (Administration → Websites → Manage).
 - **ApiToken:** a Matomo API token; see below.
 
@@ -141,6 +141,8 @@ A token from a user with more access also works, but gives the site more rights 
 - The only thing the package stores is which reports are shown on each site, in Umbraco's key-value table.
 - Umbraco talks only to your own Matomo. No other service is called.
 - The Matomo token stays on the server and never reaches the browser. The package's API requires a logged-in backoffice user.
+- The Insights tab appears only on documents the user can open in Umbraco.
+- Every backoffice user with access to the Content Intelligence section sees every configured site's figures. To keep a site's analytics apart, give it its own Matomo site and token in a separate install.
 
 ## Known Matomo limits
 

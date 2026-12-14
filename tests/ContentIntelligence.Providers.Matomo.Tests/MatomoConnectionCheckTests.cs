@@ -219,6 +219,35 @@ public class MatomoTokenAccessTests
         Assert.Equal(2, handler.Requests.Count); // super user + admin, for the one shared token, once
     }
 
+    [Theory]
+    [InlineData("http://matomo.example.test", true)]
+    [InlineData("http://10.0.0.5:8080/matomo", true)]
+    [InlineData("https://matomo.example.test", false)]
+    [InlineData("http://localhost:8080", false)]
+    [InlineData("http://127.0.0.1", false)]
+    [InlineData("http://[::1]:8080", false)]
+    public void Plain_http_to_another_machine_is_pointed_out(string baseUrl, bool warned)
+    {
+        // US-1348 (review S3).
+        var warning = MatomoConnectionCheck.PlainHttpWarning(baseUrl);
+
+        Assert.Equal(warned, warning is not null);
+        if (warned)
+            Assert.EndsWith("is reached over http://, so the API token is sent unencrypted with every request. Use an https:// address.", warning);
+    }
+
+    [Fact]
+    public async Task A_plain_http_address_is_warned_about_even_when_Matomo_can_t_be_asked()
+    {
+        using var services = Services(new FakeHttpMessageHandler(new HttpResponseMessage(HttpStatusCode.BadGateway)),
+            ("ContentIntelligence:Matomo:BaseUrl", "http://matomo.example.test"));
+
+        var warning = Assert.Single(await services.GetRequiredService<ContentIntelligence.Core.IAnalyticsSetupWarnings>().GetWarningsAsync());
+
+        Assert.Equal("Matomo at matomo.example.test is reached over http://, so the API token is sent unencrypted with every request. Use an https:// address.", warning);
+        Assert.DoesNotContain("secret-token", warning);
+    }
+
     [Fact]
     public async Task When_Matomo_can_t_be_asked_there_is_no_warning()
     {

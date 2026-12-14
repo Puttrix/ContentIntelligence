@@ -7,8 +7,10 @@ namespace ContentIntelligence.Providers.Matomo;
 /// (flat=1, so no nested folder hierarchy) or Actions.getPageUrl. nb_hits is used as the page
 /// views figure, matching how nb_actions is used for site-wide page
 /// views in MatomoVisitsSummaryResponse. bounce_rate comes back as a
-/// formatted "X%" string, same as VisitsSummary.get.
+/// formatted "X%" string, same as VisitsSummary.get. Counters may come as numbers or strings
+/// ("12"), as elsewhere in Matomo's API, so both are read (US-1356).
 /// </summary>
+[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
 internal sealed class MatomoPageUrlEntry
 {
     [JsonPropertyName("label")]

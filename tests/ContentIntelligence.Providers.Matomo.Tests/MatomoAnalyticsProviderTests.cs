@@ -227,6 +227,52 @@ public class MatomoAnalyticsProviderTests
     }
 
     [Fact]
+    public async Task A_failed_time_zone_lookup_is_retried_not_cached_as_utc()
+    {
+        // US-1355 (C4): Matomo answers 200 with an error object (maintenance, token briefly without access).
+        var handler = new FakeHttpMessageHandler(
+            JsonResponse(HttpStatusCode.OK, """{"result":"error","message":"You can't access this resource"}"""),
+            JsonResponse(HttpStatusCode.OK, StockholmSite),
+            JsonResponse(HttpStatusCode.OK, SummaryRow));
+        var services = BuildServices(handler, LateEvening);
+
+        await Assert.ThrowsAsync<MatomoApiException>(() =>
+            services.GetRequiredService<IAnalyticsProvider>().GetSiteSummary(AnalyticsPeriod.Today, PeriodWindow.Previous));
+        await services.GetRequiredService<IAnalyticsProvider>().GetSiteSummary(AnalyticsPeriod.Today, PeriodWindow.Previous);
+
+        Assert.Equal(2, handler.Requests.Count(r => r.Body!.Contains("SitesManager.getSiteFromId")));
+        // Stockholm's today is Nov 5, so the previous window is Oct 29 (UTC would give Oct 28).
+        Assert.Contains("period=day&date=2026-10-29", handler.Requests[2].Body);
+    }
+
+    [Fact]
+    public async Task The_sites_clock_is_in_the_sites_time_zone()
+    {
+        // US-1353: 23:30 UTC on Nov 4 is 00:30 on Nov 5 in Stockholm.
+        var handler = new FakeHttpMessageHandler(JsonResponse(HttpStatusCode.OK, StockholmSite));
+        var provider = BuildServices(handler, LateEvening).GetRequiredService<IAnalyticsProvider>();
+
+        Assert.Equal(new DateTime(2026, 11, 5, 0, 30, 0), await provider.GetSiteNow());
+    }
+
+    [Fact]
+    public async Task A_site_without_a_time_zone_uses_utc_and_is_asked_for_once()
+    {
+        var handler = new FakeHttpMessageHandler(
+            JsonResponse(HttpStatusCode.OK, """{"idsite":"1","name":"Site"}"""),
+            JsonResponse(HttpStatusCode.OK, SummaryRow),
+            JsonResponse(HttpStatusCode.OK, SummaryRow));
+        var services = BuildServices(handler, LateEvening);
+
+        await services.GetRequiredService<IAnalyticsProvider>().GetSiteSummary(AnalyticsPeriod.Today, PeriodWindow.Previous);
+        await services.GetRequiredService<IAnalyticsProvider>().GetSiteSummary(AnalyticsPeriod.Today, PeriodWindow.Previous);
+
+        Assert.Single(handler.Requests, r => r.Body!.Contains("SitesManager.getSiteFromId"));
+        // UTC's today is Nov 4, so the previous window is Oct 28.
+        Assert.Contains("period=day&date=2026-10-28", handler.Requests[1].Body);
+    }
+
+    [Fact]
     public async Task Current_window_needs_no_time_zone()
     {
         var handler = new FakeHttpMessageHandler(JsonResponse(HttpStatusCode.OK, SummaryRow));
@@ -327,6 +373,18 @@ public class MatomoAnalyticsProviderTests
         Assert.Contains("method=Actions.getPageUrl&", body);
         Assert.Contains("period=range&date=previous7", body);
         Assert.Contains("pageUrl=%2Fabout", body);
+    }
+
+    [Fact]
+    public async Task GetPageAnalytics_reads_counters_sent_as_strings()
+    {
+        const string row = """[{"label":"/about","url":"https://example.test/about","nb_hits":"120","nb_visits":"90","nb_uniq_visitors":"80","bounce_rate":"35%","avg_time_on_page":"64","exit_rate":"41.5%"}]""";
+        var handler = new FakeHttpMessageHandler(JsonResponse(HttpStatusCode.OK, row));
+        var provider = BuildServices(handler).GetRequiredService<IAnalyticsProvider>();
+
+        var result = await provider.GetPageAnalytics("/about", AnalyticsPeriod.Last7Days);
+
+        Assert.Equal(new PageAnalytics("/about", PageViews: 120, Visits: 90, BounceRate: 35, AvgTimeOnPageSeconds: 64, ExitRate: 41.5), result);
     }
 
     [Theory]
@@ -564,6 +622,18 @@ public class MatomoAnalyticsProviderTests
         Assert.Equal(25.0, result[0].BounceRate);
         Assert.Equal("https://example.test/pricing", result[1].Url);
         Assert.Equal(40.0, result[1].BounceRate);
+    }
+
+    [Fact]
+    public async Task GetTopPages_reads_counters_sent_as_strings()
+    {
+        const string rows = """[{"label":"/home","url":"https://example.test/home","nb_hits":"300","nb_visits":"200","nb_uniq_visitors":"150","bounce_rate":"25%","avg_time_on_page":"30","exit_rate":"20%"}]""";
+        var handler = new FakeHttpMessageHandler(JsonResponse(HttpStatusCode.OK, rows));
+        var provider = BuildServices(handler).GetRequiredService<IAnalyticsProvider>();
+
+        var page = Assert.Single(await provider.GetTopPages(AnalyticsPeriod.Today, 10));
+
+        Assert.Equal(("https://example.test/home", 300, 150, 25.0), (page.Url, page.PageViews, page.UniqueVisitors, page.BounceRate));
     }
 
     [Fact]

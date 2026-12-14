@@ -6,6 +6,7 @@ using ContentIntelligence.Application.Status;
 using ContentIntelligence.Core;
 using ContentIntelligence.Core.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace ContentIntelligence.AspNetCore.Controllers;
@@ -75,6 +76,9 @@ public abstract class ContentIntelligenceApiControllerBase(
         }
     }
 
+    /// <summary>The most rows <c>top-pages</c> returns (US-1347, review S2); <c>count</c> is clamped to 1–100.</summary>
+    public const int MaxTopPages = 100;
+
     [HttpGet("top-pages")]
     public async Task<IActionResult> GetTopPages(
         [FromQuery(Name = "period")] AnalyticsPeriod preset = AnalyticsPeriod.Today,
@@ -88,7 +92,7 @@ public abstract class ContentIntelligenceApiControllerBase(
             return invalid;
         try
         {
-            var pages = await provider.GetTopPages(period, count);
+            var pages = await provider.GetTopPages(period, Math.Clamp(count, 1, MaxTopPages));
             return Ok(pages.Select(p => new
             {
                 url = p.Url,
@@ -130,7 +134,8 @@ public abstract class ContentIntelligenceApiControllerBase(
             var siteTask = OrNullOnFailure(() => provider.GetSiteSummary(period));
             var p = await provider.GetPageAnalytics(url, period);
             var previous = await previousTask;
-            var status = await EvaluateAsync(provider, url, p, previous, await siteTask, period, StatusOptions);
+            var status = await EvaluateAsync(provider, url, p, previous, await siteTask, period, StatusOptions,
+                await PreviousShareAsync(provider, period));
             return Ok(new
             {
                 url = p?.Url ?? url,
@@ -537,6 +542,7 @@ public abstract class ContentIntelligenceApiControllerBase(
         {
             var previousTask = OrNullOnFailure(() => provider.GetPages(period, PeriodWindow.Previous, n));
             var siteTask = OrNullOnFailure(() => provider.GetSiteSummary(period));
+            var share = await PreviousShareAsync(provider, period);
             var current = await provider.GetPages(period, PeriodWindow.Current);
             var previous = (await previousTask ?? []).ToDictionary(page => page.Url);
             var siteSummary = await siteTask;
@@ -564,7 +570,7 @@ public abstract class ContentIntelligenceApiControllerBase(
                     }
                 }
                 // Day-by-day figures have no bounce or exit rate, so only the trend is judged for them.
-                var status = PageStatusRules.Evaluate(now, before, fromDays ? null : siteSummary, period, options);
+                var status = PageStatusRules.Evaluate(now, before, fromDays ? null : siteSummary, period, options, share);
                 return (Path: path, Current: now, Previous: before, Status: status);
             }));
             var flagged = judged
@@ -602,7 +608,8 @@ public abstract class ContentIntelligenceApiControllerBase(
     /// </summary>
     private static async Task<PageStatus> EvaluateAsync(
         IAnalyticsProvider provider,
-        string url, PageAnalytics? page, PageAnalytics? previous, SiteSummary? site, ReportPeriod period, PageStatusOptions options)
+        string url, PageAnalytics? page, PageAnalytics? previous, SiteSummary? site, ReportPeriod period, PageStatusOptions options,
+        double? previousShare)
     {
         var fromDays = false;
         if (page is null && previous is not null)
@@ -611,7 +618,41 @@ public abstract class ContentIntelligenceApiControllerBase(
             fromDays = page is not null;
         }
         // Day-by-day figures have no bounce or exit rate, so only the trend is judged for them.
-        return PageStatusRules.Evaluate(page, previous, fromDays ? null : site, period, options);
+        return PageStatusRules.Evaluate(page, previous, fromDays ? null : site, period, options, previousShare);
+    }
+
+    /// <summary>
+    /// For a period that includes the site's unfinished today (US-1353, review C2): the share of the earlier
+    /// window it has had time to match (full days plus the part of today gone, over the period's days),
+    /// or 0 when it started today. Null for a finished period, or when the site's clock can't be read.
+    /// Last 7/30 days and Yesterday end yesterday, so they are always finished.
+    /// </summary>
+    internal static async Task<double?> PreviousShareAsync(IAnalyticsProvider provider, ReportPeriod period)
+    {
+        if (period.PresetPeriod is not (null or AnalyticsPeriod.Today or AnalyticsPeriod.ThisMonth))
+            return null;
+        DateTime now;
+        try
+        {
+            now = await provider.GetSiteNow();
+        }
+        catch (Exception)
+        {
+            return null; // as before US-1353: compared with the whole earlier window
+        }
+        var today = DateOnly.FromDateTime(now);
+        var (from, to) = period.PresetPeriod switch
+        {
+            AnalyticsPeriod.Today => (today, today),
+            AnalyticsPeriod.ThisMonth => (new DateOnly(today.Year, today.Month, 1), today),
+            _ => (period.From, period.To),
+        };
+        if (to < today)
+            return null;
+        if (from >= today)
+            return 0;
+        var days = to.DayNumber - from.DayNumber + 1;
+        return (today.DayNumber - from.DayNumber + now.TimeOfDay.TotalDays) / days;
     }
 
     /// <summary>
@@ -658,13 +699,25 @@ public abstract class ContentIntelligenceApiControllerBase(
         return Ok(new { configured = problems.Count == 0, problems, warnings });
     }
 
+    /// <summary>What the browser is told about a failure that isn't the analytics service's own error (US-1349).</summary>
+    internal const string GenericUnavailableDetail =
+        "The analytics service could not be reached or gave an unexpected answer. The site log has the details.";
+
     /// <summary>
     /// 503 for a failed analytics call; when the settings are missing or invalid (US-1222), with
     /// <c>notConfigured</c> and the settings to fix, so a client can say so instead of showing an error.
+    /// Only the analytics service's own error message reaches the browser; anything else (a network
+    /// error naming the host, a parse error) gets a generic text, and its details go to the log (US-1349).
     /// </summary>
-    private ObjectResult Unavailable(Exception ex) => ex is AnalyticsNotConfiguredException notConfigured
-        ? StatusCode(503, new { error = "Analytics is not configured", notConfigured = true, problems = notConfigured.Problems })
-        : StatusCode(503, new { error = "Analytics unavailable", detail = ex.Message });
+    private ObjectResult Unavailable(Exception ex)
+    {
+        if (ex is AnalyticsNotConfiguredException notConfigured)
+            return StatusCode(503, new { error = "Analytics is not configured", notConfigured = true, problems = notConfigured.Problems });
+        (HttpContext?.RequestServices.GetService(typeof(ILoggerFactory)) as ILoggerFactory)
+            ?.CreateLogger(GetType())
+            .LogWarning(ex, "Content Intelligence: an analytics request failed.");
+        return StatusCode(503, new { error = "Analytics unavailable", detail = ex is AnalyticsProviderException ? ex.Message : GenericUnavailableDetail });
+    }
 
     /// <summary>The configured sites for the dashboard's site selector (ADR-012, US-1212), the default first.</summary>
     [HttpGet("sites")]
@@ -893,6 +946,8 @@ public abstract class ContentIntelligenceApiControllerBase(
             return StatusCode(403, new { error = "Only administrators can change the report settings" });
         if (SettingsStore is not { } store)
             return StatusCode(501, new { error = "No store for report settings is registered" });
+        if (body?.Overrides is { Count: > CachedReportSettingsStore.MaxOverrides })
+            return BadRequest(new { error = $"At most {CachedReportSettingsStore.MaxOverrides} sections and reports can be set." });
         try
         {
             var catalog = reports is null ? ReportCatalog.Empty : await reports.GetCatalogAsync(cancellationToken);
@@ -901,6 +956,11 @@ public abstract class ContentIntelligenceApiControllerBase(
             var overrides = (body?.Overrides ?? []).Where(o => known.Contains(o.Key)).ToDictionary(o => o.Key, o => o.Value);
             await store.SaveAsync(siteKey, overrides, cancellationToken);
             return Ok(await SettingsJsonAsync(siteKey, reports, cancellationToken));
+        }
+        catch (ArgumentException ex)
+        {
+            // The store's own checks (US-1347, review C6): the request is wrong, Matomo isn't unavailable.
+            return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {

@@ -931,6 +931,8 @@ public sealed class MatomoAnalyticsProvider(
     /// <summary>Minutes Matomo's Live.getCounters looks back for "live" visitors (US-698).</summary>
     public const int LiveWindowMinutes = 30;
 
+    public Task<DateTime> GetSiteNow() => siteClock.NowAsync(FetchSiteTimeZoneAsync);
+
     public async Task<int> GetLiveVisitorCount()
     {
         var matomoOptions = options.Value;
@@ -1041,27 +1043,17 @@ public sealed class MatomoAnalyticsProvider(
             ? ToMatomoPeriod(period)
             : MatomoSiteClock.PreviousWindow(period, await siteClock.TodayAsync(FetchSiteTimeZoneAsync));
 
+    /// <summary>
+    /// The site's time zone, or null when Matomo has none set. Throws (MatomoApiException) on
+    /// Matomo's error object, so the clock doesn't cache UTC after a failed lookup (US-1355, C4).
+    /// </summary>
     private async Task<string?> FetchSiteTimeZoneAsync()
     {
-        var matomoOptions = options.Value;
-        using var request = new HttpRequestMessage(HttpMethod.Post, "index.php")
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["module"] = "API",
-                ["method"] = "SitesManager.getSiteFromId",
-                ["idSite"] = matomoOptions.SiteId.ToString(),
-                ["format"] = "JSON",
-                ["token_auth"] = matomoOptions.ApiToken,
-            }),
-        };
-
-        logger.LogInformation("Requesting Matomo SitesManager.getSiteFromId for site {SiteId} (time zone)", matomoOptions.SiteId);
-
-        using var response = await httpClient.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
-        return document.RootElement.TryGetProperty("timezone", out var zone) ? zone.GetString() : null;
+        using var document = await FetchReportAsync("SitesManager.getSiteFromId", []);
+        return document.RootElement.ValueKind == JsonValueKind.Object
+            && document.RootElement.TryGetProperty("timezone", out var zone) && zone.ValueKind == JsonValueKind.String
+            ? zone.GetString()
+            : null;
     }
 
     /// <summary>

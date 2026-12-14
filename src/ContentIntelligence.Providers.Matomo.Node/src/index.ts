@@ -11,4 +11,4 @@ export { MatomoClient, MatomoApiError, type MatomoOptions, type FetchLike } from
 export { parseZone, previousWindow, periodDays, SiteClock, type PlainDate, type SiteNow, type SiteZone } from "./site-clock.js";
 export { toPath, pathCandidates, parsePercent } from "./pages.js";
 export * from "./models.js";
-export { handleApiRequest, type ApiResponse, type ApiQuery } from "./api.js";
+export { GENERIC_UNAVAILABLE_DETAIL, handleApiRequest, type ApiResponse, type ApiQuery } from "./api.js";

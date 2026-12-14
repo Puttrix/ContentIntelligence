@@ -172,6 +172,30 @@ try {
   await page.locator(".not-a-page").waitFor({ timeout: 30000 });
   console.log("ok   - the Insights gadget page loads (the root is not a page, as expected on an empty site)");
 
+  // US-1350: the Insights page only for content the user may read. ci-restricted: WebAdmins only.
+  let seeded;
+  for (let i = 0; i < 60 && !seeded; i++) {
+    const res = await page.request.get(`${base}/install-test/pages`);
+    if (res.status() === 200) seeded = await res.json();
+    else await new Promise((r) => setTimeout(r, 2000));
+  }
+  assert.ok(seeded?.["ci-open"] && seeded?.["ci-restricted"], "the install test pages were seeded");
+  const insightsFor = async (p, id) => {
+    const res = await p.goto(`${base}/content-intelligence/insights?id=${id}`);
+    return { status: res.status(), pageUrl: await p.locator("content-intelligence-page-insights").getAttribute("page-url", { timeout: 5000 }).catch(() => null) };
+  };
+  const adminRestricted = await insightsFor(page, seeded["ci-restricted"]);
+  assert.equal(adminRestricted.status, 200, "an administrator may see a page only WebAdmins can read");
+  const editor = await (await browser.newContext()).newPage();
+  await login(editor, `${INSTALL_TEST_USER}-editor`);
+  const editorRestricted = await insightsFor(editor, seeded["ci-restricted"]);
+  assert.equal(editorRestricted.status, 403, `an editor's Insights for a page they may not read: ${editorRestricted.status}`);
+  const editorOpen = await insightsFor(editor, seeded["ci-open"]);
+  assert.equal(editorOpen.status, 200, "an editor's Insights for a page they may read");
+  assert.ok(editorOpen.pageUrl, "the readable page has its public URL");
+  await editor.context().close();
+  console.log(`ok   - Insights only for pages the user may read: editor 403 on ci-restricted, 200 on ci-open (${editorOpen.pageUrl}); admin 200 on ci-restricted`);
+
   assert.deepEqual(errors, [], "no uncaught browser errors");
 } catch (e) {
   console.error("failed calls to the package API:", failedCalls);

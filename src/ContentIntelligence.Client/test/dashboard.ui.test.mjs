@@ -278,7 +278,7 @@ async function until(page, done) {
 }
 
 // `auth`, if given, collects the Authorization header of every API call, keyed by path.
-async function mockApi(page, base, { analyticsStatus = 200, liveStatus = 200, liveDelayMs = 0, auth, analytics = summary,
+async function mockApi(page, base, { analyticsStatus = 200, analyticsDelayMs = 0, liveStatus = 200, liveDelayMs = 0, auth, analytics = summary,
   visits = visitsOverTime, visitsStatus = 200, topPages: pages = topPages, sources = trafficSources, sourcesStatus = 200,
   attention = attentionList, attentionStatus = 200, sites = [], goals = goalsResponse, goalsStatus = 200,
   events = eventsResponse, eventsStatus = 200, search = searchResponse, searchStatus = 200, searchDelayMs = 0, audience = audienceResponse, audienceStatus = 200,
@@ -297,8 +297,9 @@ async function mockApi(page, base, { analyticsStatus = 200, liveStatus = 200, li
       ? { json: { visitors: liveVisitors++, lastMinutes: 30 } }
       : { status: liveStatus, json: { error: "Analytics unavailable" } });
   });
-  await page.route(`**${base}/analytics?*`, (route) => {
+  await page.route(`**${base}/analytics?*`, async (route) => {
     calls.push(new URL(route.request().url()).pathname + new URL(route.request().url()).search);
+    if (analyticsDelayMs) await new Promise((r) => setTimeout(r, analyticsDelayMs));
     route.fulfill(analyticsStatus === 200
       ? { json: analytics }
       : { status: analyticsStatus, json: { error: "Analytics unavailable" } });
@@ -1184,6 +1185,22 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     assert.equal(await loading.count(), 0);
   });
 
+  await check(`${bundle} panel: moved while loading, the panel loads again instead of showing errors (US-1357)`, async (page) => {
+    const calls = await mockPage(page, base, { sourcesDelayMs: 1500 });
+    await openPanel(page, bundle, "/about/");
+    await page.locator(`${panel} .sources-loading`).waitFor();
+    await page.evaluate((tag) => {
+      const el = document.querySelector(tag);
+      const parent = el.parentNode;
+      parent.removeChild(el);
+      parent.appendChild(el);
+    }, panel);
+    await until(page, () => calls.sources.length === 2);
+    await page.locator(`${panel} content-intelligence-sources .channel`).first().waitFor();
+    assert.equal(await page.locator(`${panel} p.error`).count(), 0);
+    assert.doesNotMatch(await page.locator(panel).textContent(), /Could not load|aborted/i);
+  });
+
   await check(`${bundle} panel: a page no visit started on says so (US-1151)`, async (page) => {
     const none = { ...trafficSources, totalVisits: 0, channels: trafficSources.channels.map((c) => ({ ...c, visits: 0, share: 0 })), websites: [] };
     await mockPage(page, base, { sources: none });
@@ -1563,6 +1580,61 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.reload();
     await tab(page, "Behaviour").waitFor();
     assert.equal(await tab(page, "Behaviour").getAttribute("aria-selected"), "true");
+  });
+
+  await check(`${bundle}: a link to a tab the site doesn't have opens Overview, and a period change reloads it (US-1352)`, async (page) => {
+    const noShop = { ...catalogResponse, sections: catalogResponse.sections.filter((s) => s.id !== "ecommerce") };
+    const calls = await mockApi(page, base, { catalog: noShop });
+    await page.goto(`${origin}/${bundle}.html?ci-tab=ecommerce`);
+    await tab(page, "Visitors").waitFor();
+    assert.equal(await tab(page, "Overview").getAttribute("aria-selected"), "true");
+    await page.locator("content-intelligence-dashboard .stat").first().waitFor();
+    await page.locator("content-intelligence-dashboard .attention li").first().waitFor();
+
+    await page.locator("content-intelligence-dashboard select").selectOption("Last7Days");
+    await until(page, () => ["analytics", "attention", "visits-over-time"].every((p) => calls.includes(`${base}/${p}?period=Last7Days`)));
+    await page.locator("content-intelligence-dashboard .stat").first().waitFor();
+    assert.doesNotMatch(await page.locator("content-intelligence-dashboard").textContent(), /Loading analytics/);
+  });
+
+  await check(`${bundle}: moved while loading, the dashboard loads again instead of showing errors (US-1357)`, async (page) => {
+    const calls = await mockApi(page, base, { analyticsDelayMs: 1500 });
+    await page.goto(`${origin}/${bundle}.html`);
+    await until(page, () => calls.includes(`${base}/analytics?period=Last30Days`));
+    // A host re-attaching the same element: the disconnect cancels the requests under way.
+    await page.evaluate(() => {
+      const el = document.querySelector("content-intelligence-dashboard");
+      const parent = el.parentNode;
+      parent.removeChild(el);
+      parent.appendChild(el);
+    });
+    await until(page, () => calls.filter((c) => c === `${base}/analytics?period=Last30Days`).length === 2);
+    await page.locator("content-intelligence-dashboard .stat .value").first().waitFor();
+    assert.equal(await page.locator("content-intelligence-dashboard .stat .value").first().textContent(), "1,850");
+    assert.doesNotMatch(await page.locator("content-intelligence-dashboard").textContent(), /Could not load|aborted/i);
+  });
+
+  await check(`${bundle}: a quiet page's chart counts in whole numbers (US-1357)`, async (page) => {
+    const quiet = { interval: "hour", points: [
+      { start: "2026-11-05T00:00", visits: 1, pageViews: 1 },
+      { start: "2026-11-05T01:00", visits: 0, pageViews: 1 },
+      { start: "2026-11-05T02:00", visits: 1, pageViews: 1 },
+    ] };
+    await mockApi(page, base, { visits: quiet });
+    await page.goto(`${origin}/${bundle}.html`);
+    const chart = page.locator("content-intelligence-dashboard content-intelligence-visits-chart");
+    await chart.locator("svg").waitFor();
+    assert.deepEqual(await chart.locator("text.axis-text[text-anchor=end]").allTextContents(), ["0", "1"]);
+  });
+
+  await check(`${bundle}: a link to Settings for an editor opens Overview with the period picker (US-1352)`, async (page) => {
+    await mockApi(page, base, { catalog: { ...catalogResponse, canEditSettings: false } });
+    await page.goto(`${origin}/${bundle}.html?ci-tab=settings`);
+    await tab(page, "Visitors").waitFor();
+    assert.equal(await tab(page, "Overview").getAttribute("aria-selected"), "true");
+    assert.equal(await page.locator("content-intelligence-dashboard content-intelligence-report-settings").count(), 0);
+    assert.ok(await page.locator("content-intelligence-dashboard select").isVisible(), "the period picker shows");
+    await page.locator("content-intelligence-dashboard .stat").first().waitFor();
   });
 
   await check(`${bundle}: arrow keys move between tabs`, async (page) => {

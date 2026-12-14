@@ -14,14 +14,28 @@ namespace ContentIntelligence.Infrastructure.Caching;
 /// cache while one background refresh runs; a failed refresh keeps the old value.</item>
 /// <item>Missing or older: the caller waits for the provider. Failures are never cached.</item>
 /// </list>
+/// The entries live in a memory cache of its own, capped at <see cref="ProviderCacheOptions.MaxEntries"/>
+/// (US-1346, review S1): the host's shared <see cref="IMemoryCache"/> can't take a size limit without
+/// breaking the CMS's own entries, which have no size.
 /// </summary>
 public sealed class ProviderResponseCache(
-    IMemoryCache cache,
     IOptions<ProviderCacheOptions> options,
     TimeProvider time,
-    ILogger<ProviderResponseCache> logger)
+    ILogger<ProviderResponseCache> logger) : IDisposable
 {
     private sealed record Entry(object? Value, DateTimeOffset FreshUntil, DateTimeOffset StaleUntil);
+
+    private readonly MemoryCache cache = new(new MemoryCacheOptions
+    {
+        SizeLimit = Math.Max(1, options.Value.MaxEntries),
+        // When full, drop a quarter (oldest and least used first) rather than refuse every new entry.
+        CompactionPercentage = 0.25,
+    });
+
+    /// <summary>How many responses the cache holds now (for tests and diagnostics).</summary>
+    internal int Count => cache.Count;
+
+    public void Dispose() => cache.Dispose();
 
     private readonly ConcurrentDictionary<string, Task> _refreshing = new();
 
@@ -73,6 +87,6 @@ public sealed class ProviderResponseCache(
         var now = time.GetUtcNow();
         var staleFor = options.Value.StaleFor;
         cache.Set(key, new Entry(value, now + ttl, now + ttl + staleFor),
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl + staleFor });
+            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl + staleFor, Size = 1 });
     }
 }

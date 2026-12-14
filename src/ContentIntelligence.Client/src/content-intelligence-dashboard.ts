@@ -376,6 +376,11 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this.removeEventListener("content-intelligence-settings-saved", this.#onSettingsSaved);
   }
 
+  /** Runs before connectedCallback's own fetches, which then fetch the active tab's parts again (US-1357). */
+  protected refetchAfterReconnect() {
+    this.#fetched.clear();
+  }
+
   #onSettingsSaved = () => {
     this.#fetchCatalog();
   };
@@ -408,6 +413,25 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     return !!this._catalog && this._catalog.sections.length > 0;
   }
 
+  /** The tabs this user has on this site: Overview, the site's sections, and Settings for administrators. */
+  get #tabs(): { id: string; name: string }[] {
+    const catalog = this._catalog;
+    if (!catalog) return [{ id: "overview", name: "Overview" }];
+    return [
+      { id: "overview", name: "Overview" },
+      ...catalog.sections.map((s) => ({ id: s.id, name: s.name })),
+      ...(catalog.canEditSettings ? [{ id: "settings", name: "Settings" }] : []),
+    ];
+  }
+
+  /**
+   * The tab that is actually open. A tab in the URL (or kept from another site) that this user or site
+   * doesn't have opens Overview, for fetching and for rendering alike (US-1352, review C1).
+   */
+  get #activeTab(): string {
+    return this.#tabbed && this.#tabs.some((t) => t.id === this._tab) ? this._tab : "overview";
+  }
+
   /** The parts fetched for the current period and site. */
   #fetched = new Set<Part>();
 
@@ -419,7 +443,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     if (this._period === "Custom" && rangeError(this._range)) return;
     const wanted = this._catalogState === "loading"
       ? PARTS_BY_TAB.overview
-      : this.#tabbed ? PARTS_BY_TAB[this._tab] ?? [] : ALL_PARTS;
+      : this.#tabbed ? PARTS_BY_TAB[this.#activeTab] ?? [] : ALL_PARTS;
     for (const part of wanted) {
       if (this.#fetched.has(part)) continue;
       this.#fetched.add(part);
@@ -449,7 +473,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
   }
 
   #onTabKey(e: KeyboardEvent, tabs: string[]) {
-    const i = tabs.indexOf(this._tab);
+    const i = tabs.indexOf(this.#activeTab);
     const next = e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length]
       : e.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length]
       : e.key === "Home" ? tabs[0]
@@ -898,15 +922,10 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
   }
 
   #renderTabs() {
-    const catalog = this._catalog!;
-    const tabs = [
-      { id: "overview", name: "Overview" },
-      ...catalog.sections.map((s) => ({ id: s.id, name: s.name })),
-      ...(catalog.canEditSettings ? [{ id: "settings", name: "Settings" }] : []),
-    ];
+    const tabs = this.#tabs;
     const ids = tabs.map((t) => t.id);
-    const active = ids.includes(this._tab) ? this._tab : "overview";
-    const section = catalog.sections.find((s) => s.id === active);
+    const active = this.#activeTab;
+    const section = this._catalog!.sections.find((s) => s.id === active);
     return html`
       <div class="tabs" role="tablist" aria-label="Report sections">
         ${tabs.map((t) => html`<button role="tab" id="tab-${t.id}" data-tab=${t.id} class=${t.id === "settings" ? "settings-tab" : ""}
@@ -952,7 +971,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
       <h1>Content Intelligence</h1>
       ${renderSetupWarnings(this._setupWarnings)}
       ${this.#renderSitePicker()}
-      ${this._tab === "settings" && this.#tabbed
+      ${this.#activeTab === "settings"
         ? ""
         : renderPeriodPicker(this._period, this._range, (p) => this.#onPeriodChange(p), (r) => this.#onRangeChange(r))}
       ${this._catalogState === "loading"

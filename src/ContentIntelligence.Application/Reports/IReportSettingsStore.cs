@@ -45,9 +45,11 @@ public abstract class CachedReportSettingsStore : IReportSettingsStore
     {
         if (overrides.Count > MaxOverrides)
             throw new ArgumentException($"At most {MaxOverrides} sections and reports can be set.", nameof(overrides));
-        var clean = overrides
-            .Where(o => !string.IsNullOrWhiteSpace(o.Key) && o.Key.Length <= 300)
-            .ToDictionary(o => o.Key.Trim(), o => o.Value, StringComparer.OrdinalIgnoreCase);
+        // Ids are case-insensitive: two that differ only in case (or surrounding spaces) are one, the last wins (US-1347).
+        var clean = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, shown) in overrides)
+            if (!string.IsNullOrWhiteSpace(id) && id.Length <= 300)
+                clean[id.Trim()] = shown;
         await WriteAsync(Key(siteKey), clean.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(clean), cancellationToken);
         _cache[siteKey] = (clean, DateTimeOffset.UtcNow + CacheFor);
     }
