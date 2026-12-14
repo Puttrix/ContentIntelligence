@@ -1,6 +1,8 @@
 using System.Reflection;
 using ContentIntelligence.AspNetCore;
+using ContentIntelligence.Application.Reports;
 using ContentIntelligence.Cms.Optimizely.Content;
+using ContentIntelligence.Cms.Optimizely.Reports;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,6 +44,9 @@ public static class ContentIntelligenceServiceCollectionExtensions
         services.AddTransient<IContentUrlProvider, OptimizelyContentUrlProvider>();
         services.AddContentIntelligencePageStatus();
         services.AddContentIntelligenceEvents();
+        // ADR-017: the settings screen's overrides in the Dynamic Data Store, before the in-memory fallback.
+        services.AddSingleton<IReportSettingsStore, OptimizelyReportSettingsStore>();
+        services.AddContentIntelligenceReports();
 
         return services;
     }

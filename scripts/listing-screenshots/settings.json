@@ -1,0 +1,879 @@
+{
+  "site": "",
+  "canEdit": true,
+  "sections": [
+    {
+      "id": "visitors",
+      "name": "Visitors",
+      "visible": true,
+      "source": "default",
+      "reports": [
+        {
+          "id": "VisitsSummary.get",
+          "name": "Visits at a glance",
+          "originalName": "Visits Summary",
+          "group": "Overview",
+          "description": "How many visits the site had, how long they lasted and how many pages they viewed.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "UserCountry.getCountry",
+          "name": "Countries",
+          "originalName": "Country",
+          "group": "Locations",
+          "description": "Which countries visitors came from.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "UserCountry.getContinent",
+          "name": "Continents",
+          "originalName": "Continent",
+          "group": "Locations",
+          "description": "Which parts of the world visitors came from.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "UserCountry.getRegion",
+          "name": "Regions",
+          "originalName": "Region",
+          "group": "Locations",
+          "description": "Which regions or states visitors came from.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "UserLanguage.getLanguage",
+          "name": "Browser languages",
+          "originalName": "Web-browser language",
+          "group": "Locations",
+          "description": "The language visitors' browsers are set to: a hint of which languages to write content in.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "UserCountry.getCity",
+          "name": "Cities",
+          "originalName": "City",
+          "group": "Locations",
+          "description": "Which cities visitors came from, as far as their location could be told.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "UserLanguage.getLanguageCode",
+          "name": "Language codes",
+          "originalName": "Language code",
+          "group": "Locations",
+          "description": "Browser languages with their regional variant (e.g. en-gb).",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "DevicesDetection.getType",
+          "name": "Device types",
+          "originalName": "Device type",
+          "group": "Devices",
+          "description": "Whether visitors used a phone, a tablet or a computer.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "DevicesDetection.getModel",
+          "name": "Device models",
+          "originalName": "Device model",
+          "group": "Devices",
+          "description": "The exact device models visitors used.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "DevicesDetection.getBrand",
+          "name": "Device brands",
+          "originalName": "Device brand",
+          "group": "Devices",
+          "description": "The makers of visitors' devices.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "Resolution.getResolution",
+          "name": "Screen sizes",
+          "originalName": "Screen Resolution",
+          "group": "Devices",
+          "description": "Visitors' screen resolutions.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "DevicesDetection.getOsVersions",
+          "name": "Operating system versions",
+          "originalName": "Operating System versions",
+          "group": "Software",
+          "description": "The exact operating system versions visitors used.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "DevicesDetection.getBrowsers",
+          "name": "Browsers",
+          "originalName": "Browsers",
+          "group": "Software",
+          "description": "Which web browsers visitors used.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "DevicesDetection.getBrowserVersions",
+          "name": "Browser versions",
+          "originalName": "Browser version",
+          "group": "Software",
+          "description": "The exact browser versions visitors used.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "Resolution.getConfiguration",
+          "name": "Device configurations",
+          "originalName": "Configurations",
+          "group": "Software",
+          "description": "Combinations of operating system, browser and screen size.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "DevicesDetection.getOsFamilies",
+          "name": "Operating systems",
+          "originalName": "Operating System families",
+          "group": "Software",
+          "description": "Windows, macOS, iOS, Android and others.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "DevicesDetection.getBrowserEngines",
+          "name": "Browser engines",
+          "originalName": "Browser engines",
+          "group": "Software",
+          "description": "The engine behind each browser (Blink, WebKit, Gecko).",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "DevicePlugins.getPlugin",
+          "name": "Browser plugins",
+          "originalName": "Browser Plugins",
+          "group": "Software",
+          "description": "Browser features such as PDF viewing and cookies.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "VisitTime.getVisitInformationPerLocalTime",
+          "name": "Visits by visitors' local time",
+          "originalName": "Visits per local time",
+          "group": "Times",
+          "description": "The hour of the day in the visitor's own time zone: when people read.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "VisitTime.getVisitInformationPerServerTime",
+          "name": "Visits by hour",
+          "originalName": "Visits per hour in the site's timezone",
+          "group": "Times",
+          "description": "The hour of the day in the site's time zone: a hint of when to publish.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "VisitTime.getByDayOfWeek",
+          "name": "Visits by weekday",
+          "originalName": "Visits by day of the week",
+          "group": "Times",
+          "description": "Which days of the week the site is busiest.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        }
+      ]
+    },
+    {
+      "id": "behaviour",
+      "name": "Behaviour",
+      "visible": true,
+      "source": "default",
+      "reports": [
+        {
+          "id": "Actions.get",
+          "name": "Page views at a glance",
+          "originalName": "Actions - Main metrics",
+          "group": null,
+          "description": "Page views, downloads, outbound links and searches in the period.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getPageUrls",
+          "name": "Pages",
+          "originalName": "Page URLs",
+          "group": "Pages",
+          "description": "Every page that was viewed, most viewed first.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Actions.getPageTitles",
+          "name": "Page titles",
+          "originalName": "Page titles",
+          "group": "Pages",
+          "description": "Pages by their title: useful when one page is reached by several URLs.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getEntryPageUrls",
+          "name": "Landing pages",
+          "originalName": "Entry pages",
+          "group": "Landing pages",
+          "description": "The pages visits started on: the site's front doors.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getEntryPageTitles",
+          "name": "Landing page titles",
+          "originalName": "Entry page titles",
+          "group": "Landing pages",
+          "description": "The same, by page title.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getExitPageUrls",
+          "name": "Exit pages",
+          "originalName": "Exit pages",
+          "group": "Exit pages",
+          "description": "The pages visits ended on. A high exit rate on a page meant to lead on is worth a look.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getExitPageTitles",
+          "name": "Exit page titles",
+          "originalName": "Exit page titles",
+          "group": "Exit pages",
+          "description": "The same, by page title.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getSiteSearchKeywords",
+          "name": "Search terms",
+          "originalName": "Site Search Keywords",
+          "group": "Site search",
+          "description": "What visitors searched for on the site.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Actions.getPageUrlsFollowingSiteSearch",
+          "name": "Pages opened after searching",
+          "originalName": "Pages Following a Site Search",
+          "group": "Site search",
+          "description": "Where visitors went from the search results.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getSiteSearchNoResultKeywords",
+          "name": "Searches that found nothing",
+          "originalName": "Search Keywords with No Results",
+          "group": "Site search",
+          "description": "Search terms with no results: possible content gaps.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Actions.getPageTitlesFollowingSiteSearch",
+          "name": "Page titles opened after searching",
+          "originalName": "Page Titles Following a Site Search",
+          "group": "Site search",
+          "description": "The same, by page title.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Actions.getSiteSearchCategories",
+          "name": "Search categories",
+          "originalName": "Search Categories",
+          "group": "Site search",
+          "description": "The categories visitors searched in, when the site search has them.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getOutlinks",
+          "name": "Links to other sites",
+          "originalName": "Outlinks",
+          "group": "Links and downloads",
+          "description": "Links visitors followed to other websites.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Actions.getDownloads",
+          "name": "Downloads",
+          "originalName": "Downloads",
+          "group": "Links and downloads",
+          "description": "Files visitors downloaded.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Events.getCategory",
+          "name": "Event categories",
+          "originalName": "Event Categories",
+          "group": "Events",
+          "description": "Tracked interactions (videos, clicks, forms) by category.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Events.getAction",
+          "name": "Event actions",
+          "originalName": "Event Actions",
+          "group": "Events",
+          "description": "Tracked interactions by what was done.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Events.getName",
+          "name": "Event names",
+          "originalName": "Event Names",
+          "group": "Events",
+          "description": "Tracked interactions by name.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Contents.getContentNames",
+          "name": "Content blocks",
+          "originalName": "Content Name",
+          "group": "Content blocks",
+          "description": "Tracked content blocks (banners, teasers): how often each was seen and clicked.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Contents.getContentPieces",
+          "name": "Content pieces",
+          "originalName": "Content Piece",
+          "group": "Content blocks",
+          "description": "The images or texts inside tracked content blocks.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsPerVisitDuration",
+          "name": "How long visits last",
+          "originalName": "Length of visits",
+          "group": "Engagement",
+          "description": "Visits grouped by length: are people reading or bouncing?",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsPerPage",
+          "name": "Pages per visit",
+          "originalName": "Pages per visit",
+          "group": "Engagement",
+          "description": "Visits grouped by how many pages they viewed.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsByVisitCount",
+          "name": "Returning visits",
+          "originalName": "Visits by visit number",
+          "group": "Engagement",
+          "description": "Visits grouped by how many times the visitor had been before.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsByDaysSinceLast",
+          "name": "Days since last visit",
+          "originalName": "Visits by days since last visit",
+          "group": "Engagement",
+          "description": "How long returning visitors stayed away.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "VisitFrequency.get",
+          "name": "New and returning visitors",
+          "originalName": "Returning Visits",
+          "group": "Engagement",
+          "description": "How visits from new and returning visitors compare.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "PagePerformance.get",
+          "name": "Page speed",
+          "originalName": "Performance overview",
+          "group": "Page speed",
+          "description": "How long pages take to load and show. Slow pages lose readers.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        }
+      ]
+    },
+    {
+      "id": "acquisition",
+      "name": "Acquisition",
+      "visible": true,
+      "source": "default",
+      "reports": [
+        {
+          "id": "Referrers.get",
+          "name": "Where visits came from, at a glance",
+          "originalName": "Referrers Overview",
+          "group": null,
+          "description": "Visits by kind of source: search, other websites, social, AI assistants, campaigns, direct.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Referrers.getReferrerType",
+          "name": "Channels",
+          "originalName": "Channel Type",
+          "group": "Channels",
+          "description": "Visits by kind of source.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Referrers.getAll",
+          "name": "All sources",
+          "originalName": "All Channels",
+          "group": "Channels",
+          "description": "Every source of visits in one list.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Referrers.getKeywords",
+          "name": "Search keywords",
+          "originalName": "Keywords",
+          "group": "Search engines",
+          "description": "What people searched for in search engines. Most engines hide it, so expect \"Keyword not defined\".",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Referrers.getSearchEngines",
+          "name": "Search engines",
+          "originalName": "Search Engines",
+          "group": "Search engines",
+          "description": "Which search engines sent visitors.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Referrers.getWebsites",
+          "name": "Websites",
+          "originalName": "Websites",
+          "group": "Other websites",
+          "description": "Other websites that linked visitors here.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Referrers.getSocials",
+          "name": "Social networks",
+          "originalName": "Social Networks",
+          "group": "Social networks",
+          "description": "Visits from social networks.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Referrers.getAIAssistants",
+          "name": "AI assistants",
+          "originalName": "AI Assistants",
+          "group": "AI assistants",
+          "description": "Visitors who came from AI assistants such as ChatGPT or Perplexity.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        },
+        {
+          "id": "Referrers.getCampaigns",
+          "name": "Campaigns",
+          "originalName": "Campaigns",
+          "group": "Campaigns",
+          "description": "Visits from tagged campaigns (newsletters, ads).",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "summarised"
+        }
+      ]
+    },
+    {
+      "id": "goals",
+      "name": "Goals",
+      "visible": true,
+      "source": "default",
+      "reports": [
+        {
+          "id": "Goals.get",
+          "name": "Goals",
+          "originalName": "Goals",
+          "group": null,
+          "description": "Conversions, conversion rate and revenue for the period.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getVisitsUntilConversion",
+          "name": "Visits to Conversion",
+          "originalName": "Visits to Conversion",
+          "group": null,
+          "description": "How many visits it took before people converted.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getDaysToConversion",
+          "name": "Days to Conversion",
+          "originalName": "Days to Conversion",
+          "group": null,
+          "description": "How many days it took before people converted.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        }
+      ]
+    },
+    {
+      "id": "ecommerce",
+      "name": "Ecommerce",
+      "visible": true,
+      "source": "default",
+      "reports": [
+        {
+          "id": "Goals.get?idGoal=ecommerceOrder",
+          "name": "At a glance",
+          "originalName": "Ecommerce Orders",
+          "group": "Ecommerce Orders",
+          "description": "Conversions, conversion rate and revenue for the period.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getVisitsUntilConversion?idGoal=ecommerceOrder",
+          "name": "Visits before converting",
+          "originalName": "Ecommerce Orders - Visits to Conversion",
+          "group": "Ecommerce Orders",
+          "description": "How many visits it took before people converted.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getDaysToConversion?idGoal=ecommerceOrder",
+          "name": "Days before converting",
+          "originalName": "Ecommerce Orders - Days to Conversion",
+          "group": "Ecommerce Orders",
+          "description": "How many days it took before people converted.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.get?idGoal=ecommerceAbandonedCart",
+          "name": "At a glance",
+          "originalName": "Abandoned Carts",
+          "group": "Abandoned Carts",
+          "description": "Conversions, conversion rate and revenue for the period.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getVisitsUntilConversion?idGoal=ecommerceAbandonedCart",
+          "name": "Visits before converting",
+          "originalName": "Abandoned Carts - Visits to Conversion",
+          "group": "Abandoned Carts",
+          "description": "How many visits it took before people converted.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getDaysToConversion?idGoal=ecommerceAbandonedCart",
+          "name": "Days before converting",
+          "originalName": "Abandoned Carts - Days to Conversion",
+          "group": "Abandoned Carts",
+          "description": "How many days it took before people converted.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getItemsName",
+          "name": "Products sold",
+          "originalName": "Product Name",
+          "group": "Products",
+          "description": "Products sold, with revenue and quantity.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "Goals.getItemsSku",
+          "name": "Products by SKU",
+          "originalName": "Product SKU",
+          "group": "Products",
+          "description": "Products sold, by stock-keeping unit.",
+          "visible": false,
+          "source": "default",
+          "hiddenByDefault": true,
+          "hiddenReason": "technical"
+        },
+        {
+          "id": "Goals.getItemsCategory",
+          "name": "Product categories",
+          "originalName": "Product Category",
+          "group": "Products",
+          "description": "Revenue and quantity per product category.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        }
+      ]
+    },
+    {
+      "id": "ai-assistants",
+      "name": "AI Assistants",
+      "visible": true,
+      "source": "default",
+      "reports": [
+        {
+          "id": "BotTracking.get",
+          "name": "AI chatbots at a glance",
+          "originalName": "AI Chatbots Overview",
+          "group": "AI chatbots",
+          "description": "How often AI chatbots fetched the site's content to answer people's questions.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "BotTracking.getAIChatbotRequests",
+          "name": "AI chatbots",
+          "originalName": "AI Chatbots",
+          "group": "AI chatbots",
+          "description": "Which AI chatbots fetched content, and how often.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "BotTracking.getAIChatbotContentPages",
+          "name": "Pages AI chatbots read",
+          "originalName": "Pages",
+          "group": "What AI chatbots read",
+          "description": "The pages AI chatbots fetched most: what AI answers are built from.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "BotTracking.getAIChatbotContentDocuments",
+          "name": "Documents AI chatbots read",
+          "originalName": "Documents",
+          "group": "What AI chatbots read",
+          "description": "Files (such as PDFs) AI chatbots fetched.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "BotTracking.getAIChatbotBrokenContent",
+          "name": "Broken pages AI chatbots found",
+          "originalName": "Broken Pages and Documents",
+          "group": "What AI chatbots read",
+          "description": "Pages and documents AI chatbots asked for that didn't load: worth fixing.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "BotTracking.getAIChatbotHumanFavouredPages",
+          "name": "Pages people prefer",
+          "originalName": "Human-Favoured Pages",
+          "group": "What AI chatbots read",
+          "description": "Pages people visit much more than AI chatbots fetch them.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "BotTracking.getAIChatbotAIFavouredPages",
+          "name": "Pages AI prefers",
+          "originalName": "AI-Favoured Pages",
+          "group": "What AI chatbots read",
+          "description": "Pages AI chatbots fetch much more than people visit them.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        },
+        {
+          "id": "AIAgents.get",
+          "name": "AI agent visits",
+          "originalName": "AI Agent Visits",
+          "group": "AI agents",
+          "description": "Visits by AI agents that browse the site on someone's behalf, next to visits by people.",
+          "visible": true,
+          "source": "default",
+          "hiddenByDefault": false,
+          "hiddenReason": null
+        }
+      ]
+    }
+  ]
+}

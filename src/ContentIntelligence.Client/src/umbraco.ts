@@ -14,6 +14,11 @@ import { ContentIntelligenceEventsElement } from "./events.js";
 import { ContentIntelligenceSiteSearchElement } from "./site-search.js";
 import { ContentIntelligencePageFlowElement } from "./page-flow.js";
 import { ContentIntelligenceAudienceElement } from "./audience.js";
+import {
+  ContentIntelligenceReportBlockElement,
+  ContentIntelligenceReportSectionElement,
+  ContentIntelligenceReportSettingsElement,
+} from "./reports.js";
 
 const API_BASE = "/umbraco/api/content-intelligence";
 
@@ -112,5 +117,8 @@ customElements.define("content-intelligence-events", ContentIntelligenceEventsEl
 customElements.define("content-intelligence-site-search", ContentIntelligenceSiteSearchElement);
 customElements.define("content-intelligence-page-flow", ContentIntelligencePageFlowElement);
 customElements.define("content-intelligence-audience", ContentIntelligenceAudienceElement);
+customElements.define("content-intelligence-report-block", ContentIntelligenceReportBlockElement);
+customElements.define("content-intelligence-report-section", ContentIntelligenceReportSectionElement);
+customElements.define("content-intelligence-report-settings", ContentIntelligenceReportSettingsElement);
 customElements.define("content-intelligence-dashboard", UmbracoContentIntelligenceDashboardElement);
 customElements.define("content-intelligence-page-insights", UmbracoContentIntelligencePageInsightsElement);

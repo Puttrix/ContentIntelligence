@@ -1,0 +1,1355 @@
+{
+  "site": "",
+  "canEditSettings": true,
+  "sections": [
+    {
+      "id": "visitors",
+      "name": "Visitors",
+      "reports": [
+        {
+          "id": "VisitsSummary.get",
+          "sectionId": "visitors",
+          "group": "Overview",
+          "name": "Visits at a glance",
+          "originalName": "Visits Summary",
+          "description": "How many visits the site had, how long they lasted and how many pages they viewed.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "nb_actions",
+              "name": "Actions",
+              "kind": "number",
+              "description": "The number of actions performed by your visitors. Actions can be page views, internal site searches, downloads or outlinks."
+            },
+            {
+              "id": "nb_actions_per_visit",
+              "name": "Actions per Visit",
+              "kind": "number",
+              "description": "The average number of actions (page views, site searches, downloads or outlinks) that were performed during the visits."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Visit Duration",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            }
+          ]
+        },
+        {
+          "id": "UserCountry.getContinent",
+          "sectionId": "visitors",
+          "group": "Locations",
+          "name": "Continents",
+          "originalName": "Continent",
+          "description": "Which parts of the world visitors came from.",
+          "single": false,
+          "dimension": "Continent",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Time on Website",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            }
+          ]
+        },
+        {
+          "id": "UserLanguage.getLanguage",
+          "sectionId": "visitors",
+          "group": "Locations",
+          "name": "Browser languages",
+          "originalName": "Web-browser language",
+          "description": "The language visitors' browsers are set to: a hint of which languages to write content in.",
+          "single": false,
+          "dimension": "Language",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            }
+          ]
+        },
+        {
+          "id": "UserCountry.getCity",
+          "sectionId": "visitors",
+          "group": "Locations",
+          "name": "Cities",
+          "originalName": "City",
+          "description": "Which cities visitors came from, as far as their location could be told.",
+          "single": false,
+          "dimension": "City",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Time on Website",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            }
+          ]
+        },
+        {
+          "id": "VisitTime.getVisitInformationPerLocalTime",
+          "sectionId": "visitors",
+          "group": "Times",
+          "name": "Visits by visitors' local time",
+          "originalName": "Visits per local time",
+          "description": "The hour of the day in the visitor's own time zone: when people read.",
+          "single": false,
+          "dimension": "Local time — hour (start of visit)",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            }
+          ]
+        },
+        {
+          "id": "VisitTime.getVisitInformationPerServerTime",
+          "sectionId": "visitors",
+          "group": "Times",
+          "name": "Visits by hour",
+          "originalName": "Visits per hour in the site's timezone",
+          "description": "The hour of the day in the site's time zone: a hint of when to publish.",
+          "single": false,
+          "dimension": "Site time — hour (start of visit)",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Time on Website",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            }
+          ]
+        },
+        {
+          "id": "VisitTime.getByDayOfWeek",
+          "sectionId": "visitors",
+          "group": "Times",
+          "name": "Visits by weekday",
+          "originalName": "Visits by day of the week",
+          "description": "Which days of the week the site is busiest.",
+          "single": false,
+          "dimension": "Day of the week",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "behaviour",
+      "name": "Behaviour",
+      "reports": [
+        {
+          "id": "Actions.get",
+          "sectionId": "behaviour",
+          "group": null,
+          "name": "Page views at a glance",
+          "originalName": "Actions - Main metrics",
+          "description": "Page views, downloads, outbound links and searches in the period.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_pageviews",
+              "name": "Pageviews",
+              "kind": "number",
+              "description": "The number of times this page was visited."
+            },
+            {
+              "id": "nb_uniq_pageviews",
+              "name": "Unique Pageviews",
+              "kind": "number",
+              "description": "The number of visits that included this page. If a page was viewed multiple times during one visit, it is only counted once."
+            },
+            {
+              "id": "nb_downloads",
+              "name": "Downloads",
+              "kind": "number",
+              "description": "The number of times this link was clicked."
+            },
+            {
+              "id": "nb_outlinks",
+              "name": "Outlinks",
+              "kind": "number",
+              "description": "The number of times this link was clicked."
+            },
+            {
+              "id": "nb_searches",
+              "name": "Searches",
+              "kind": "number",
+              "description": "The number of visits that searched for this keyword on your website's search engine."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getPageTitles",
+          "sectionId": "behaviour",
+          "group": "Pages",
+          "name": "Page titles",
+          "originalName": "Page titles",
+          "description": "Pages by their title: useful when one page is reached by several URLs.",
+          "single": false,
+          "dimension": "Page Title",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_hits",
+              "name": "Pageviews",
+              "kind": "number",
+              "description": "The number of times this page was visited."
+            },
+            {
+              "id": "avg_time_on_page",
+              "name": "Avg. time on page",
+              "kind": "duration",
+              "description": "The average amount of time visitors spent on this page (only the page, not the entire website)."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that started on this page and left the website straight away."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getEntryPageUrls",
+          "sectionId": "behaviour",
+          "group": "Landing pages",
+          "name": "Landing pages",
+          "originalName": "Entry pages",
+          "description": "The pages visits started on: the site's front doors.",
+          "single": false,
+          "dimension": "Entry Page URL",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "entry_nb_visits",
+              "name": "Entrances",
+              "kind": "number",
+              "description": "Number of visits that started on this page."
+            },
+            {
+              "id": "entry_bounce_count",
+              "name": "Bounces",
+              "kind": "number",
+              "description": "Number of visits that started and ended on this page. This means that the visitor left the website after viewing only this page."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that started on this page and left the website straight away."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getEntryPageTitles",
+          "sectionId": "behaviour",
+          "group": "Landing pages",
+          "name": "Landing page titles",
+          "originalName": "Entry page titles",
+          "description": "The same, by page title.",
+          "single": false,
+          "dimension": "Entry Page title",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "entry_nb_visits",
+              "name": "Entrances",
+              "kind": "number",
+              "description": "Number of visits that started on this page."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that started on this page and left the website straight away."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getExitPageUrls",
+          "sectionId": "behaviour",
+          "group": "Exit pages",
+          "name": "Exit pages",
+          "originalName": "Exit pages",
+          "description": "The pages visits ended on. A high exit rate on a page meant to lead on is worth a look.",
+          "single": false,
+          "dimension": "Exit Page URL",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "exit_nb_visits",
+              "name": "Exits",
+              "kind": "number",
+              "description": "Number of visits that ended on this page."
+            },
+            {
+              "id": "exit_rate",
+              "name": "Exit rate",
+              "kind": "percent",
+              "description": "The percentage of visits that left the website after viewing this page."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getExitPageTitles",
+          "sectionId": "behaviour",
+          "group": "Exit pages",
+          "name": "Exit page titles",
+          "originalName": "Exit page titles",
+          "description": "The same, by page title.",
+          "single": false,
+          "dimension": "Exit Page Title",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Unique Pageviews",
+              "kind": "number",
+              "description": "The number of visits that included this page. If a page was viewed multiple times during one visit, it is only counted once."
+            },
+            {
+              "id": "exit_rate",
+              "name": "Exit rate",
+              "kind": "percent",
+              "description": "The percentage of visits that left the website after viewing this page."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getPageUrlsFollowingSiteSearch",
+          "sectionId": "behaviour",
+          "group": "Site search",
+          "name": "Pages opened after searching",
+          "originalName": "Pages Following a Site Search",
+          "description": "Where visitors went from the search results.",
+          "single": false,
+          "dimension": "Destination Page",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "nb_hits",
+              "name": "Pageviews",
+              "kind": "number",
+              "description": "The number of times this page was visited."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getSiteSearchCategories",
+          "sectionId": "behaviour",
+          "group": "Site search",
+          "name": "Search categories",
+          "originalName": "Search Categories",
+          "description": "The categories visitors searched in, when the site search has them.",
+          "single": false,
+          "dimension": "Search Category",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Searches",
+              "kind": "number",
+              "description": "The number of visits that searched for this keyword on your website's search engine."
+            },
+            {
+              "id": "exit_rate",
+              "name": "% Search Exits",
+              "kind": "percent",
+              "description": "The percentage of visits that left the website after searching for this Keyword on your Site Search engine."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getOutlinks",
+          "sectionId": "behaviour",
+          "group": "Links and downloads",
+          "name": "Links to other sites",
+          "originalName": "Outlinks",
+          "description": "Links visitors followed to other websites.",
+          "single": false,
+          "dimension": "Clicked Outlink",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Unique Clicks",
+              "kind": "number",
+              "description": "The number of visits that involved a click on this link. If a link was clicked multiple times during one visit, it is only counted once."
+            }
+          ]
+        },
+        {
+          "id": "Actions.getDownloads",
+          "sectionId": "behaviour",
+          "group": "Links and downloads",
+          "name": "Downloads",
+          "originalName": "Downloads",
+          "description": "Files visitors downloaded.",
+          "single": false,
+          "dimension": "Download URL",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Unique Downloads",
+              "kind": "number",
+              "description": "The number of visits that involved a click on this link. If a link was clicked multiple times during one visit, it is only counted once."
+            }
+          ]
+        },
+        {
+          "id": "Contents.getContentNames",
+          "sectionId": "behaviour",
+          "group": "Content blocks",
+          "name": "Content blocks",
+          "originalName": "Content Name",
+          "description": "Tracked content blocks (banners, teasers): how often each was seen and clicked.",
+          "single": false,
+          "dimension": "Content Name",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_impressions",
+              "name": "Impressions",
+              "kind": "number",
+              "description": "The number of times a content block, such as a banner or an ad, was displayed on a page."
+            }
+          ]
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsPerVisitDuration",
+          "sectionId": "behaviour",
+          "group": "Engagement",
+          "name": "How long visits last",
+          "originalName": "Length of visits",
+          "description": "Visits grouped by length: are people reading or bouncing?",
+          "single": false,
+          "dimension": "Visit duration",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            }
+          ]
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsPerPage",
+          "sectionId": "behaviour",
+          "group": "Engagement",
+          "name": "Pages per visit",
+          "originalName": "Pages per visit",
+          "description": "Visits grouped by how many pages they viewed.",
+          "single": false,
+          "dimension": "Pages per visit",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            }
+          ]
+        },
+        {
+          "id": "VisitorInterest.getNumberOfVisitsByVisitCount",
+          "sectionId": "behaviour",
+          "group": "Engagement",
+          "name": "Returning visits",
+          "originalName": "Visits by visit number",
+          "description": "Visits grouped by how many times the visitor had been before.",
+          "single": false,
+          "dimension": "Visits by visit number",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            }
+          ]
+        },
+        {
+          "id": "VisitFrequency.get",
+          "sectionId": "behaviour",
+          "group": "Engagement",
+          "name": "New and returning visitors",
+          "originalName": "Returning Visits",
+          "description": "How visits from new and returning visitors compare.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits_new",
+              "name": "New Visits",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "nb_visits_returning",
+              "name": "Returning Visits",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "avg_time_on_site_new",
+              "name": "Avg. Duration of a New Visit",
+              "kind": "duration",
+              "description": null
+            },
+            {
+              "id": "avg_time_on_site_returning",
+              "name": "Avg. Duration of a Returning Visit",
+              "kind": "duration",
+              "description": null
+            },
+            {
+              "id": "bounce_rate_new",
+              "name": "Bounce Rate for New Visits",
+              "kind": "percent",
+              "description": null
+            },
+            {
+              "id": "bounce_rate_returning",
+              "name": "Bounce Rate for Returning Visits",
+              "kind": "percent",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "PagePerformance.get",
+          "sectionId": "behaviour",
+          "group": "Page speed",
+          "name": "Page speed",
+          "originalName": "Performance overview",
+          "description": "How long pages take to load and show. Slow pages lose readers.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "avg_page_load_time",
+              "name": "Avg. page load time",
+              "kind": "duration",
+              "description": "Average time (in seconds) it takes from requesting a page until the page is fully rendered within the browser"
+            },
+            {
+              "id": "avg_time_network",
+              "name": "Avg. network time",
+              "kind": "duration",
+              "description": "Average time (in seconds) it takes to connect to the server. This includes the time needed to lookup DNS and establish a TCP connection. This value might be 0 after the first request to a domain as the browser might cache the connection."
+            },
+            {
+              "id": "avg_time_server",
+              "name": "Avg. server time",
+              "kind": "duration",
+              "description": "Average time (in seconds) it takes the server to generate the page. This is the time between the server receiving the request and starting to serve the response."
+            },
+            {
+              "id": "avg_time_dom_completion",
+              "name": "Avg. DOM completion time",
+              "kind": "duration",
+              "description": "Average time (in seconds) it takes for the browser to load media and execute any Javascript code listening for the DOMContentLoaded event after the webpage was loaded and the user can already interact with it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acquisition",
+      "name": "Acquisition",
+      "reports": [
+        {
+          "id": "Referrers.get",
+          "sectionId": "acquisition",
+          "group": null,
+          "name": "Where visits came from, at a glance",
+          "originalName": "Referrers Overview",
+          "description": "Visits by kind of source: search, other websites, social, AI assistants, campaigns, direct.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "Referrers_visitorsFromSearchEngines",
+              "name": "Visitors from Search Engines",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "Referrers_visitorsFromDirectEntry",
+              "name": "Visitors from Direct Entry",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "Referrers_visitorsFromWebsites",
+              "name": "Visitors from Websites",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "Referrers_visitorsFromSocialNetworks",
+              "name": "Visitors from Social Networks",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "Referrers_visitorsFromAIAssistants",
+              "name": "Visitors from AI Assistants",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "Referrers_visitorsFromCampaigns",
+              "name": "Visitors from Campaigns",
+              "kind": "number",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "Referrers.getAll",
+          "sectionId": "acquisition",
+          "group": "Channels",
+          "name": "All sources",
+          "originalName": "All Channels",
+          "description": "Every source of visits in one list.",
+          "single": false,
+          "dimension": "Referrer",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            }
+          ]
+        },
+        {
+          "id": "Referrers.getKeywords",
+          "sectionId": "acquisition",
+          "group": "Search engines",
+          "name": "Search keywords",
+          "originalName": "Keywords",
+          "description": "What people searched for in search engines. Most engines hide it, so expect \"Keyword not defined\".",
+          "single": false,
+          "dimension": "Keyword",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Time on Website",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            }
+          ]
+        },
+        {
+          "id": "Referrers.getSearchEngines",
+          "sectionId": "acquisition",
+          "group": "Search engines",
+          "name": "Search engines",
+          "originalName": "Search Engines",
+          "description": "Which search engines sent visitors.",
+          "single": false,
+          "dimension": "Search Engine",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Time on Website",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            }
+          ]
+        },
+        {
+          "id": "Referrers.getSocials",
+          "sectionId": "acquisition",
+          "group": "Social networks",
+          "name": "Social networks",
+          "originalName": "Social Networks",
+          "description": "Visits from social networks.",
+          "single": false,
+          "dimension": "Social network",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits",
+              "name": "Visits",
+              "kind": "number",
+              "description": "If a visitor comes to your website for the first time or if they visit a page more than 30 minutes after their last page view, this will be recorded as a new visit."
+            },
+            {
+              "id": "bounce_rate",
+              "name": "Bounce Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that only had a single pageview. This means, that the visitor left the website directly from the entrance page."
+            },
+            {
+              "id": "avg_time_on_site",
+              "name": "Avg. Time on Website",
+              "kind": "duration",
+              "description": "The average duration of a visit."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goals",
+      "name": "Goals",
+      "reports": [
+        {
+          "id": "Goals.get",
+          "sectionId": "goals",
+          "group": null,
+          "name": "Goals",
+          "originalName": "Goals",
+          "description": "Conversions, conversion rate and revenue for the period.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "revenue",
+              "name": "Revenue",
+              "kind": "money",
+              "description": null
+            },
+            {
+              "id": "nb_visits_converted",
+              "name": "Visits with Conversions",
+              "kind": "number",
+              "description": "Number of visits where at least one goal was successfully converted."
+            }
+          ]
+        },
+        {
+          "id": "Goals.getVisitsUntilConversion",
+          "sectionId": "goals",
+          "group": null,
+          "name": "Visits to Conversion",
+          "originalName": "Visits to Conversion",
+          "description": "How many visits it took before people converted.",
+          "single": false,
+          "dimension": "Visits to Conversion",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": "The total number of goal conversions that occurred within each visit. Represents how many visits took place before converting."
+            }
+          ]
+        },
+        {
+          "id": "Goals.getDaysToConversion",
+          "sectionId": "goals",
+          "group": null,
+          "name": "Days to Conversion",
+          "originalName": "Days to Conversion",
+          "description": "How many days it took before people converted.",
+          "single": false,
+          "dimension": "Days to Conversion",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": "The total number of goal conversions that occurred within each time range. Represents how many days passed between a visitor's first interaction and their conversion."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ecommerce",
+      "name": "Ecommerce",
+      "reports": [
+        {
+          "id": "Goals.get?idGoal=ecommerceOrder",
+          "sectionId": "ecommerce",
+          "group": "Ecommerce Orders",
+          "name": "At a glance",
+          "originalName": "Ecommerce Orders",
+          "description": "Conversions, conversion rate and revenue for the period.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Ecommerce Orders",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "revenue",
+              "name": "Revenue",
+              "kind": "money",
+              "description": null
+            },
+            {
+              "id": "nb_visits_converted",
+              "name": "Visits with Conversions",
+              "kind": "number",
+              "description": "Number of visits where at least one goal was successfully converted."
+            }
+          ]
+        },
+        {
+          "id": "Goals.getVisitsUntilConversion?idGoal=ecommerceOrder",
+          "sectionId": "ecommerce",
+          "group": "Ecommerce Orders",
+          "name": "Visits before converting",
+          "originalName": "Ecommerce Orders - Visits to Conversion",
+          "description": "How many visits it took before people converted.",
+          "single": false,
+          "dimension": "Visits to Conversion",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "Goals.getDaysToConversion?idGoal=ecommerceOrder",
+          "sectionId": "ecommerce",
+          "group": "Ecommerce Orders",
+          "name": "Days before converting",
+          "originalName": "Ecommerce Orders - Days to Conversion",
+          "description": "How many days it took before people converted.",
+          "single": false,
+          "dimension": "Days to Conversion",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "Goals.get?idGoal=ecommerceAbandonedCart",
+          "sectionId": "ecommerce",
+          "group": "Abandoned Carts",
+          "name": "At a glance",
+          "originalName": "Abandoned Carts",
+          "description": "Conversions, conversion rate and revenue for the period.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Abandoned Carts",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "conversion_rate",
+              "name": "Conversion Rate",
+              "kind": "percent",
+              "description": "The percentage of visits that triggered a conversion. The conversion rate is calculated using the number of visits that converted at least one goal. Visits converting multiple goals are only counted once in the conversion rate."
+            },
+            {
+              "id": "revenue",
+              "name": "Revenue left in cart",
+              "kind": "money",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "Goals.getVisitsUntilConversion?idGoal=ecommerceAbandonedCart",
+          "sectionId": "ecommerce",
+          "group": "Abandoned Carts",
+          "name": "Visits before converting",
+          "originalName": "Abandoned Carts - Visits to Conversion",
+          "description": "How many visits it took before people converted.",
+          "single": false,
+          "dimension": "Visits to Conversion",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "Goals.getDaysToConversion?idGoal=ecommerceAbandonedCart",
+          "sectionId": "ecommerce",
+          "group": "Abandoned Carts",
+          "name": "Days before converting",
+          "originalName": "Abandoned Carts - Days to Conversion",
+          "description": "How many days it took before people converted.",
+          "single": false,
+          "dimension": "Days to Conversion",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_conversions",
+              "name": "Conversions",
+              "kind": "number",
+              "description": null
+            }
+          ]
+        },
+        {
+          "id": "Goals.getItemsName",
+          "sectionId": "ecommerce",
+          "group": "Products",
+          "name": "Products sold",
+          "originalName": "Product Name",
+          "description": "Products sold, with revenue and quantity.",
+          "single": false,
+          "dimension": "Product Name",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "revenue",
+              "name": "Product Revenue",
+              "kind": "money",
+              "description": "The total revenue generated by Product sales. Excludes tax, shipping and discount."
+            },
+            {
+              "id": "quantity",
+              "name": "Quantity",
+              "kind": "number",
+              "description": "Quantity is the total number of products sold for each Product Name."
+            },
+            {
+              "id": "orders",
+              "name": "Unique Purchases",
+              "kind": "number",
+              "description": "The total number of Ecommerce orders which contained this Product Name at least once."
+            }
+          ]
+        },
+        {
+          "id": "Goals.getItemsCategory",
+          "sectionId": "ecommerce",
+          "group": "Products",
+          "name": "Product categories",
+          "originalName": "Product Category",
+          "description": "Revenue and quantity per product category.",
+          "single": false,
+          "dimension": "Product Category",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "revenue",
+              "name": "Product Revenue",
+              "kind": "money",
+              "description": "The total revenue generated by Product sales. Excludes tax, shipping and discount."
+            },
+            {
+              "id": "quantity",
+              "name": "Quantity",
+              "kind": "number",
+              "description": "Quantity is the total number of products sold for each Product Category."
+            },
+            {
+              "id": "orders",
+              "name": "Unique Purchases",
+              "kind": "number",
+              "description": "The total number of Ecommerce orders which contained this Product Category at least once."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-assistants",
+      "name": "AI Assistants",
+      "reports": [
+        {
+          "id": "BotTracking.get",
+          "sectionId": "ai-assistants",
+          "group": "AI chatbots",
+          "name": "AI chatbots at a glance",
+          "originalName": "AI Chatbots Overview",
+          "description": "How often AI chatbots fetched the site's content to answer people's questions.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "BotTracking_AIChatbotsRequests",
+              "name": "Requests",
+              "kind": "number",
+              "description": "Total number of bot requests recorded during the selected period. Includes both page and document URLs."
+            },
+            {
+              "id": "BotTracking_AIChatbotsAcquiredVisits",
+              "name": "Acquired visits",
+              "kind": "number",
+              "description": "Visits that started after someone clicked from an AI chatbot (Referrers → AI Assistants)."
+            },
+            {
+              "id": "BotTracking_AIChatbotsUniquePageUrls",
+              "name": "Unique page URLs",
+              "kind": "number",
+              "description": "Distinct page URLs requested by AI chatbots."
+            },
+            {
+              "id": "BotTracking_AIChatbotsNotFoundRequests",
+              "name": "Not found requests",
+              "kind": "number",
+              "description": "Number of bot requests that returned an HTTP 404 or 410 response, including document URLs."
+            },
+            {
+              "id": "BotTracking_AIChatbotsUniqueChatbots",
+              "name": "Unique AI chatbots",
+              "kind": "number",
+              "description": "AI chatbot user agents detected during the selected period."
+            },
+            {
+              "id": "BotTracking_AIChatbotsUniqueDocumentUrls",
+              "name": "Unique document URLs",
+              "kind": "number",
+              "description": "Distinct download or document URLs requested by AI chatbots."
+            }
+          ]
+        },
+        {
+          "id": "BotTracking.getAIChatbotRequests",
+          "sectionId": "ai-assistants",
+          "group": "AI chatbots",
+          "name": "AI chatbots",
+          "originalName": "AI Chatbots",
+          "description": "Which AI chatbots fetched content, and how often.",
+          "single": false,
+          "dimension": "AI Chatbot Name",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "requests",
+              "name": "Requests",
+              "kind": "number",
+              "description": "Total number of bot requests recorded during the selected period. Includes both page and document URLs."
+            }
+          ]
+        },
+        {
+          "id": "BotTracking.getAIChatbotContentPages",
+          "sectionId": "ai-assistants",
+          "group": "What AI chatbots read",
+          "name": "Pages AI chatbots read",
+          "originalName": "Pages",
+          "description": "The pages AI chatbots fetched most: what AI answers are built from.",
+          "single": false,
+          "dimension": "Page URL",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "requests",
+              "name": "Requests",
+              "kind": "number",
+              "description": "Total number of bot requests to page URLs recorded during the selected period."
+            },
+            {
+              "id": "page_not_found_404_requests",
+              "name": "Page Not Found (404) Requests",
+              "kind": "number",
+              "description": "Number of bot requests that returned an HTTP 404 (Not Found) or 410 (Gone) response."
+            }
+          ]
+        },
+        {
+          "id": "BotTracking.getAIChatbotContentDocuments",
+          "sectionId": "ai-assistants",
+          "group": "What AI chatbots read",
+          "name": "Documents AI chatbots read",
+          "originalName": "Documents",
+          "description": "Files (such as PDFs) AI chatbots fetched.",
+          "single": false,
+          "dimension": "Document URL",
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "requests",
+              "name": "Requests",
+              "kind": "number",
+              "description": "Total number of bot requests to document URLs recorded during the selected period."
+            }
+          ]
+        },
+        {
+          "id": "BotTracking.getAIChatbotBrokenContent",
+          "sectionId": "ai-assistants",
+          "group": "What AI chatbots read",
+          "name": "Broken pages AI chatbots found",
+          "originalName": "Broken Pages and Documents",
+          "description": "Pages and documents AI chatbots asked for that didn't load: worth fixing.",
+          "single": false,
+          "dimension": "URL",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "total_broken_requests",
+              "name": "Total Broken Requests",
+              "kind": "number",
+              "description": "Number of bot requests that returned an HTTP 404 (Not Found), 410 (Gone), or 5xx (server error) response."
+            }
+          ]
+        },
+        {
+          "id": "BotTracking.getAIChatbotHumanFavouredPages",
+          "sectionId": "ai-assistants",
+          "group": "What AI chatbots read",
+          "name": "Pages people prefer",
+          "originalName": "Human-Favoured Pages",
+          "description": "Pages people visit much more than AI chatbots fetch them.",
+          "single": false,
+          "dimension": "Page URL",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "unique_human_pageviews",
+              "name": "Unique Human Pageviews",
+              "kind": "number",
+              "description": "The number of visits during which real users viewed this URL at least once. Traffic from AI chatbots and other bots is excluded."
+            }
+          ]
+        },
+        {
+          "id": "BotTracking.getAIChatbotAIFavouredPages",
+          "sectionId": "ai-assistants",
+          "group": "What AI chatbots read",
+          "name": "Pages AI prefers",
+          "originalName": "AI-Favoured Pages",
+          "description": "Pages AI chatbots fetch much more than people visit them.",
+          "single": false,
+          "dimension": "Page URL",
+          "linksToPages": true,
+          "metrics": [
+            {
+              "id": "ai_chatbot_requests",
+              "name": "AI Chatbot Requests",
+              "kind": "number",
+              "description": "The total number of times this URL was requested by AI chatbots during the selected period."
+            }
+          ]
+        },
+        {
+          "id": "AIAgents.get",
+          "sectionId": "ai-assistants",
+          "group": "AI agents",
+          "name": "AI agent visits",
+          "originalName": "AI Agent Visits",
+          "description": "Visits by AI agents that browse the site on someone's behalf, next to visits by people.",
+          "single": true,
+          "dimension": null,
+          "linksToPages": false,
+          "metrics": [
+            {
+              "id": "nb_visits_ai_agent",
+              "name": "AI Agent Visits",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "nb_visits_human",
+              "name": "Human Visits",
+              "kind": "number",
+              "description": null
+            },
+            {
+              "id": "avg_time_on_site_ai_agent",
+              "name": "Avg. Duration of an AI Agent Visit",
+              "kind": "duration",
+              "description": null
+            },
+            {
+              "id": "avg_time_on_site_human",
+              "name": "Avg. Duration of a Human Visit",
+              "kind": "duration",
+              "description": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

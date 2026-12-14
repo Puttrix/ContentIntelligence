@@ -16,7 +16,7 @@ Content Intelligence brings your Matomo analytics into the CMS editors already w
 
 ## What editors see
 
-**A site dashboard:** visits, page views, unique visitors, bounce rate, time on site and goal conversions, each compared with the previous period. Also visitors right now, and the pages that need attention.
+**A site dashboard with a tab for each Matomo section:** Overview, Visitors, Behaviour, Acquisition, Goals, and Ecommerce, Funnels, Forms, Media and AI Assistants when your Matomo has them. Overview shows visits, page views, unique visitors, bounce rate, time on site and goal conversions, each compared with the previous period, plus visitors right now and the pages that need attention. Every tab opens with a one-line summary of what changed, and Matomo's reports get plain names and a line on what each tells you.
 
 **Insights on every page:** the page's figures and trend, its status with the reasons, where its visitors came from, its goals and events, and the pages visitors came from and went to next.
 
@@ -24,10 +24,15 @@ Content Intelligence brings your Matomo analytics into the CMS editors already w
 
 *The Insights tab on a product page: visits are down 42% and the bounce rate is above the site's, so it needs attention.*
 
-| Where visitors come from | Goals and events |
+| Where visitors come from | Ecommerce |
 |---|---|
-| ![Traffic sources, including AI assistants such as ChatGPT](docs/package/screenshots/traffic-sources.png) | ![Goal conversions and events](docs/package/screenshots/goals-and-events.png) |
-| Search engines, direct, websites, social networks, campaigns, and AI assistants such as ChatGPT. | Which goals visitors complete, and events such as video plays, downloads and form submissions. |
+| ![The Acquisition tab: a summary, traffic sources including AI assistants, and referrer reports](docs/package/screenshots/traffic-sources.png) | ![The Ecommerce tab: orders, conversion rate and revenue with trends](docs/package/screenshots/ecommerce.png) |
+| Search engines, direct, websites, social networks, campaigns, and AI assistants such as ChatGPT. | Orders, revenue and abandoned carts against the previous period, and the products sold. |
+
+| AI assistants | Settings |
+|---|---|
+| ![The AI Assistants tab: requests from AI chatbots and the visits they sent](docs/package/screenshots/ai-assistants.png) | ![The Settings tab: which tabs and reports editors see](docs/package/screenshots/settings.png) |
+| How often AI chatbots such as ChatGPT read the site, which pages, and the visits they sent. | Administrators choose which tabs and reports editors see on each site. |
 
 | Page flow | In Optimizely CMS |
 |---|---|
@@ -86,7 +91,7 @@ ContentIntelligence.Infrastructure  – cross-cutting infrastructure (caching, e
 ContentIntelligence.AspNetCore      – the HTTP API both CMS adapters serve (controllers, setup check)
 ContentIntelligence.Client          – the CMS-neutral dashboard and Insights UI (Lit/TypeScript), built into each adapter
 
-ContentIntelligence.Providers.Matomo       – IAnalyticsProvider via the Matomo Reporting API
+ContentIntelligence.Providers.Matomo       – IAnalyticsProvider and IAnalyticsReports via the Matomo Reporting API
 ContentIntelligence.Providers.Matomo.Node  – Node/TypeScript counterpart for an Optimizely SaaS app (ADR-011); experimental, not published
 
 ContentIntelligence.Cms.Umbraco     – Umbraco backoffice adapter: dashboard and Insights tab; NuGet package ContentIntelligence.Umbraco
@@ -98,6 +103,7 @@ Each NuGet package is self-contained: it includes Core, Application, AspNetCore,
 **Hard rule (ADR-001):** `Core`/`Domain`/`Application`/`Infrastructure`/`AspNetCore` never reference a CMS package (Umbraco, Optimizely, ...). CMS integrations are adapters that depend on Core, never the reverse; external systems (Matomo, OpenAI, axe-core, Lighthouse, ...) are accessed only through provider interfaces defined in Core:
 
 - `IAnalyticsProvider` — implemented today by `Providers.Matomo`
+- `IAnalyticsReports` — the dashboard's report sections (one tab per Matomo section), read from the analytics tool's own report list (ADR-017); implemented by `Providers.Matomo`. Which sections and reports are shown is decided per site in `Application/Reports` (configuration defaults, then administrators' settings, stored through `IReportSettingsStore` in each CMS)
 - `ISeoProvider`, `IAccessibilityProvider`, `IAiProvider` — contracts defined, implementations planned (Phase 2)
 
 This is enforced by an automated test (`tests/ContentIntelligence.ArchitectureTests`), not just code review.
@@ -277,7 +283,7 @@ The Umbraco package is `ContentIntelligence.Umbraco` (ADR-010, ADR-015), packed 
 
 **Marketplace listing:** the Umbraco Marketplace finds the package on nuget.org by its `umbraco-marketplace` tag and reads extra listing details from [`umbraco-marketplace.json`](umbraco-marketplace.json) in the root of the default branch at the package's Project URL (`github.com/Puttrix/ContentIntelligence`). It sets the category (Analytics & Insights, with Editor Tools as second category), the package type (Integration: it connects Umbraco to the site's own Matomo), the license type (Free, MIT), tags, author and the documentation and issue links. Check it with `./scripts/validate-marketplace-json.sh`, which validates it in Docker against the Marketplace's published schema. Only `ContentIntelligence.Umbraco` carries the tag, so the one file in the root covers the listing; if another package in this repository is ever listed, it needs its own `umbraco-marketplace-<PackageId>.json`.
 
-**Listing screenshots:** `./scripts/listing-screenshots.sh` rebuilds the screenshots in [docs/package/screenshots/](docs/package/screenshots/), which the package readme and the Marketplace listing show. It uses the install test's clean Umbraco site with a few fictional pages, and answers the package's API in the browser with fictional sample figures ([sample-data.mjs](scripts/listing-screenshots/sample-data.mjs)), so no real site's analytics are published. Run it again when the screens change. `./scripts/listing-screenshots-optimizely.sh` does the same for the Optimizely package's readme ([docs/package/optimizely/screenshots/](docs/package/optimizely/screenshots/)): it builds the Optimizely install test's empty CMS 13 site with a few fictional pages (SQL Server in Docker), and takes the dashboard, the edit view with the Insights gadget open, and a close-up of the gadget.
+**Listing screenshots:** `./scripts/listing-screenshots.sh` rebuilds the screenshots in [docs/package/screenshots/](docs/package/screenshots/), which the package readme and the Marketplace listing show. It uses the install test's clean Umbraco site with a few fictional pages, and answers the package's API in the browser with fictional sample figures ([sample-data.mjs](scripts/listing-screenshots/sample-data.mjs)), so no real site's analytics are published. Run it again when the screens change. The report tabs use Matomo's report list recorded in [catalog.json](scripts/listing-screenshots/catalog.json) (report names and descriptions, no figures) with fictional figures per report ([report-samples.mjs](scripts/listing-screenshots/report-samples.mjs)); record the list again with `CAPTURE_ENV=path/to/.env ./scripts/listing-screenshots.sh` when Matomo's reports change. `./scripts/listing-screenshots-optimizely.sh` does the same for the Optimizely package's readme ([docs/package/optimizely/screenshots/](docs/package/optimizely/screenshots/)): it builds the Optimizely install test's empty CMS 13 site with a few fictional pages (SQL Server in Docker), and takes the dashboard, the edit view with the Insights gadget open, and a close-up of the gadget.
 
 ## License
 

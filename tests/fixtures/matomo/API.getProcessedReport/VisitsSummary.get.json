@@ -1,0 +1,48 @@
+{
+ "metadata": {
+  "category": "Visitors",
+  "subcategory": "Overview",
+  "name": "Visits Summary",
+  "module": "VisitsSummary",
+  "action": "get",
+  "documentation": "This report provides a very general overview of how your visitors behave.",
+  "metrics": {
+   "nb_visits": "Visits",
+   "nb_actions": "Actions",
+   "max_actions": "Maximum actions in one visit"
+  },
+  "processedMetrics": {
+   "bounce_rate": "Bounce Rate",
+   "nb_actions_per_visit": "Actions per Visit",
+   "avg_time_on_site": "Avg. Visit Duration (in seconds)"
+  },
+  "metricTypes": {
+   "nb_visits": "number",
+   "nb_users": "number",
+   "nb_actions": "number",
+   "max_actions": "number",
+   "bounce_rate": "percent",
+   "nb_actions_per_visit": "number",
+   "avg_time_on_site": "duration_s"
+  },
+  "uniqueId": "VisitsSummary_get"
+ },
+ "columns": {
+  "nb_visits": "Visits",
+  "nb_actions": "Actions",
+  "max_actions": "Maximum actions in one visit",
+  "bounce_rate": "Bounce Rate",
+  "nb_actions_per_visit": "Actions per Visit",
+  "avg_time_on_site": "Avg. Visit Duration (in seconds)"
+ },
+ "reportData": {
+  "nb_visits": 56663,
+  "nb_actions": 252596,
+  "max_actions": 6,
+  "nb_actions_per_visit": 4.5,
+  "avg_time_on_site": 270,
+  "bounce_rate": 0
+ },
+ "reportMetadata": [],
+ "reportTotal": []
+}

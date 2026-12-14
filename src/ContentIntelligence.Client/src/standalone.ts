@@ -7,6 +7,11 @@ import { ContentIntelligenceEventsElement } from "./events.js";
 import { ContentIntelligenceSiteSearchElement } from "./site-search.js";
 import { ContentIntelligencePageFlowElement } from "./page-flow.js";
 import { ContentIntelligenceAudienceElement } from "./audience.js";
+import {
+  ContentIntelligenceReportBlockElement,
+  ContentIntelligenceReportSectionElement,
+  ContentIntelligenceReportSettingsElement,
+} from "./reports.js";
 
 /**
  * Standalone entry (US-1104, US-1136) for hosts without a Lit import map, e.g. the
@@ -34,6 +39,15 @@ if (!customElements.get("content-intelligence-page-flow")) {
 }
 if (!customElements.get("content-intelligence-audience")) {
   customElements.define("content-intelligence-audience", ContentIntelligenceAudienceElement);
+}
+if (!customElements.get("content-intelligence-report-block")) {
+  customElements.define("content-intelligence-report-block", ContentIntelligenceReportBlockElement);
+}
+if (!customElements.get("content-intelligence-report-section")) {
+  customElements.define("content-intelligence-report-section", ContentIntelligenceReportSectionElement);
+}
+if (!customElements.get("content-intelligence-report-settings")) {
+  customElements.define("content-intelligence-report-settings", ContentIntelligenceReportSettingsElement);
 }
 if (!customElements.get("content-intelligence-dashboard")) {
   customElements.define("content-intelligence-dashboard", ContentIntelligenceDashboardElement);

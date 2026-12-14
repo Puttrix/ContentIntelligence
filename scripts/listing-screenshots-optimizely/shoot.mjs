@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import { createConnection, createServer } from "node:net";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
 import * as sample from "./sample-data.mjs";
+import { reportData } from "./report-samples.mjs";
 
 const { TARGET, OUT = "/out", PAGE_ID, INSTALL_TEST_USER, INSTALL_TEST_PASSWORD } = process.env;
 // Browse the site as localhost:8090, its site URL, through a forward to its container.
@@ -28,10 +30,20 @@ const forPage = { page: sample.pageFigures, "visits-over-time": sample.pageVisit
 const forSite = { setup: { configured: true, problems: [], warnings: [] }, sites: [], live: sample.live, analytics: sample.summary, "top-pages": sample.topPages,
   "visits-over-time": sample.visitsOverTime, sources: sample.sources, goals: sample.goals, events: sample.events, "site-search": sample.search,
   audience: sample.audience, attention };
+// The report tabs (Epic 1309): the recorded report list (names only) and fictional figures per report.
+const catalog = JSON.parse(readFileSync(new URL("./catalog.json", import.meta.url)));
+forSite["reports/catalog"] = catalog;
+forSite["reports/settings"] = JSON.parse(readFileSync(new URL("./settings.json", import.meta.url)));
+const reportsById = new Map(catalog.sections.flatMap((x) => x.reports).map((r) => [r.id, r]));
 // The context, so requests from the gadget's iframe are answered too.
 await context.route(`**${api}/**`, (route) => {
   const url = new URL(route.request().url());
   const name = url.pathname.slice(url.pathname.indexOf(api) + api.length + 1);
+  if (name === "reports/report") {
+    const info = reportsById.get(url.searchParams.get("id"));
+    if (!info) return route.fulfill({ status: 404, json: { error: "Not found" } });
+    return route.fulfill({ json: reportData(info, { limit: Number(url.searchParams.get("limit") ?? 10), compare: url.searchParams.get("compare") === "true" }) });
+  }
   const body = url.searchParams.has("url") ? forPage[name] : forSite[name];
   if (body === undefined) return route.fulfill({ status: 404, json: { error: `no sample for ${name}` } });
   return route.fulfill({ json: body });
@@ -58,7 +70,7 @@ await page.goto(`${base}/content-intelligence/dashboard`);
 const dashboard = page.locator("content-intelligence-dashboard");
 await dashboard.locator(".stat .value").first().waitFor({ timeout: 60000 });
 await dashboard.locator("content-intelligence-visits-chart svg").first().waitFor();
-await dashboard.locator("table.top-pages tbody tr").first().waitFor();
+await dashboard.locator("[role=tab]").first().waitFor();
 await shot("dashboard.png");
 
 // The edit view of the Rain jackets page, with the assets pane (where the gadget lives) opened.

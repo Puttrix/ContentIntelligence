@@ -8,9 +8,11 @@ Matomo analytics inside the Umbraco backoffice, so editors can see whether a pag
 
 **A Content Intelligence section in the top menu**, with a dashboard for the whole site:
 - Visits, page views, unique visitors, bounce rate, time on site and goal conversions, each compared with the previous period.
-- Visitors right now, and visits over time.
 - The pages that need attention, with the reasons in plain language, such as "Visits down 42% vs the previous 30 days."
+- Tabs that follow Matomo's own menu: an Overview (key figures, visitors right now, visits over time and the pages that need attention), then Visitors, Behaviour, Acquisition and Goals, and Ecommerce, Funnels, Forms, Media and AI Assistants when the site's Matomo has them. Each tab opens with a one-line summary, such as "Visits fell 5% to 2,190 compared with the previous period."
+- Plain-language report names with a line on what each one tells you, short tables with "Show more", and links from page rows to the page in the CMS. Matomo's own name is shown in small print.
 - Top pages, traffic sources (search engines, direct, websites, social networks, campaigns, and AI assistants such as ChatGPT), goals, events, site search (including searches that found nothing), devices and locations.
+- A Settings tab for administrators, to hide or show sections and reports per site.
 
 **An Insights tab on every document**, for that page:
 - Its figures and trend, and a status (Healthy, Watch, Needs attention) with the reasons.
@@ -41,7 +43,7 @@ No code is needed: the package registers the dashboard, the Insights tab, its AP
 
 ```xml
 <!-- Directory.Packages.props -->
-<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.3.2" />
+<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.4.0" />
 
 <!-- the Umbraco site's .csproj -->
 <PackageReference Include="ContentIntelligence.Umbraco" />
@@ -94,6 +96,26 @@ Don't add `BaseUrl` or `SiteId` as `${VAR:-}` "just in case": when the variable 
 
 Until the settings are complete, the dashboard says "Matomo is not configured" and names the missing settings. Umbraco itself starts as usual.
 
+### Report sections and settings
+
+The dashboard shows the reports the site's Matomo lists for it, so a section appears only when Matomo has it (Funnels, Forms and Media are Matomo plugins). Reports on individual visitors (heatmaps, session recordings, user IDs, the visits log) are never shown.
+
+Some reports start hidden: technical ones (browser versions, screen sizes, device models) and ones a tab already summarises. Administrators (members of the Administrators user group) change what is shown per site on the dashboard's **Settings** tab; the change applies to everyone who uses the dashboard. Defaults for every site, or for one site, can be set in configuration; the Settings tab overrides them:
+
+```json
+{
+  "ContentIntelligence": {
+    "Reports": {
+      "Hide": ["ai-assistants", "UserCountry.getCity"],
+      "Show": ["DevicesDetection.getBrowserVersions"],
+      "Sites": { "shop": { "Show": ["ecommerce"] } }
+    }
+  }
+}
+```
+
+The ids are section ids (`visitors`, `behaviour`, `acquisition`, `goals`, `ecommerce`, `funnels`, `forms`, `media`, `ai-assistants`) and Matomo report ids (`Module.action`), which the Settings tab shows when you point at a report. Hiding a section hides its reports. `Sites` uses the site keys from `ContentIntelligence:Matomo:Sites`.
+
 ### Check the connection
 
 At startup the package asks Matomo for each configured site, in the background, and logs the result:
@@ -116,6 +138,7 @@ A token from a user with more access also works, but gives the site more rights 
 ## Privacy
 
 - Only aggregated figures are shown; no visitor-level data is read or stored.
+- The only thing the package stores is which reports are shown on each site, in Umbraco's key-value table.
 - Umbraco talks only to your own Matomo. No other service is called.
 - The Matomo token stays on the server and never reaches the browser. The package's API requires a logged-in backoffice user.
 

@@ -9,6 +9,12 @@ set -euo pipefail
 #      fictional sample figures (listing-screenshots/sample-data.mjs). No real analytics are used.
 #
 #   scripts/listing-screenshots.sh [output-dir]    (default: docs/package/screenshots)
+#
+# The report tabs (Epic 1309) use the report list in listing-screenshots/catalog.json: report names and
+# descriptions only, no figures. To record it again from a real Matomo (Matomo's report list changes
+# with its plugins), run with CAPTURE_ENV pointing at a .env with MATOMO_URL, MATOMO_SITE_ID and
+# MATOMO_TOKEN; it then writes catalog.json and settings.json instead of taking screenshots:
+#   CAPTURE_ENV=../Demo/.env scripts/listing-screenshots.sh
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -43,20 +49,42 @@ docker run --rm -v "$REPO_ROOT":/src -v "$WORK/pkgs":/out -v ci-nuget:/root/.nug
 echo "== build a clean Umbraco site with the package and sample pages"
 docker build -q --build-arg PACKAGE_VERSION="$PACKAGE_VERSION" -t "$IMAGE" "$WORK" >/dev/null
 docker network create "$NETWORK" >/dev/null
-# Placeholder settings so the package counts as configured; the browser never reaches a Matomo.
-docker run -d --name "$SITE" --network "$NETWORK" \
-  -e ContentIntelligence__Matomo__BaseUrl="https://matomo.example.com" \
-  -e ContentIntelligence__Matomo__SiteId=1 \
-  -e ContentIntelligence__Matomo__ApiToken=sample \
-  "$IMAGE" >/dev/null
+if [ -n "${CAPTURE_ENV:-}" ]; then
+  # Capture mode: the real Matomo, only to record its report list.
+  setting() { grep -E "^$1=" "$CAPTURE_ENV" | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+  MATOMO_URL="$(setting MATOMO_URL)" MATOMO_SITE_ID="$(setting MATOMO_SITE_ID)" MATOMO_TOKEN="$(setting MATOMO_TOKEN)"
+  : "${MATOMO_URL:?CAPTURE_ENV must set MATOMO_URL}" "${MATOMO_SITE_ID:?}" "${MATOMO_TOKEN:?}"
+  docker run -d --name "$SITE" --network "$NETWORK" \
+    -e ContentIntelligence__Matomo__BaseUrl="$MATOMO_URL" \
+    -e ContentIntelligence__Matomo__SiteId="$MATOMO_SITE_ID" \
+    -e ContentIntelligence__Matomo__ApiToken="$MATOMO_TOKEN" \
+    "$IMAGE" >/dev/null
+else
+  # Placeholder settings so the package counts as configured; the browser never reaches a Matomo.
+  docker run -d --name "$SITE" --network "$NETWORK" \
+    -e ContentIntelligence__Matomo__BaseUrl="https://matomo.example.com" \
+    -e ContentIntelligence__Matomo__SiteId=1 \
+    -e ContentIntelligence__Matomo__ApiToken=sample \
+    "$IMAGE" >/dev/null
+fi
 for _ in $(seq 1 90); do
   docker run --rm --network "$NETWORK" curlimages/curl:8.11.1 -kfs -o /dev/null "https://$SITE:8090/umbraco" && break
   sleep 2
 done
 
+if [ -n "${CAPTURE_ENV:-}" ]; then
+  echo "== record the report list"
+  docker run --rm --ipc=host --network "$NETWORK" -e TARGET="$SITE:8090" -e CAPTURE=1 -e OUT=/out \
+    -v "$SCRIPT_DIR/listing-screenshots":/out -v "$SCRIPT_DIR/listing-screenshots":/shots:ro \
+    mcr.microsoft.com/playwright:v1.64.1-noble \
+    sh -c 'cd /tmp && npm init -y >/dev/null && npm i -s playwright@1.64.1 >/dev/null 2>&1 && cp /shots/*.mjs . && node shoot.mjs'
+  echo "report list saved to $SCRIPT_DIR/listing-screenshots (check names before committing)"
+  exit 0
+fi
+
 echo "== screenshots"
 docker run --rm --ipc=host --network "$NETWORK" -e TARGET="$SITE:8090" -e OUT=/out -v "$OUT":/out \
   -v "$SCRIPT_DIR/listing-screenshots":/shots:ro \
   mcr.microsoft.com/playwright:v1.64.1-noble \
-  sh -c 'cd /tmp && npm init -y >/dev/null && npm i -s playwright@1.64.1 >/dev/null 2>&1 && cp /shots/*.mjs . && node shoot.mjs'
+  sh -c 'cd /tmp && npm init -y >/dev/null && npm i -s playwright@1.64.1 >/dev/null 2>&1 && cp /shots/*.mjs /shots/*.json . && node shoot.mjs'
 echo "screenshots saved to $OUT"

@@ -396,7 +396,7 @@ public sealed class MatomoAnalyticsProvider(
         : value.GetInt32();
 
     /// <summary>POSTs a Reporting API call (token kept out of URLs) and throws on Matomo's error object.</summary>
-    private async Task<JsonDocument> FetchReportAsync(string method, Dictionary<string, string> parameters)
+    internal async Task<JsonDocument> FetchReportAsync(string method, Dictionary<string, string> parameters)
     {
         var matomoOptions = options.Value;
         parameters["module"] = "API";
@@ -1036,7 +1036,7 @@ public sealed class MatomoAnalyticsProvider(
     /// Matomo period/date for a window (US-1145): the current period uses Matomo's magic dates;
     /// earlier windows need explicit dates, computed from today in the site's time zone.
     /// </summary>
-    private async Task<(string Period, string Date)> ResolvePeriodAsync(ReportPeriod period, PeriodWindow window) =>
+    internal async Task<(string Period, string Date)> ResolvePeriodAsync(ReportPeriod period, PeriodWindow window) =>
         window == PeriodWindow.Current
             ? ToMatomoPeriod(period)
             : MatomoSiteClock.PreviousWindow(period, await siteClock.TodayAsync(FetchSiteTimeZoneAsync));

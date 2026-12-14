@@ -7,7 +7,10 @@ using ContentIntelligence.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Web.Common.Authorization;
+using Umbraco.Extensions;
+using UmbracoConstants = Umbraco.Cms.Core.Constants;
 
 namespace ContentIntelligence.Cms.Umbraco.Controllers;
 
@@ -25,9 +28,15 @@ public sealed class AnalyticsDashboardController(
     IContentEditLinks editLinks,
     IAnalyticsProviderFactory sites,
     UmbracoDocumentSites documentSites,
-    IOptions<EventsOptions> eventsOptions)
+    IOptions<EventsOptions> eventsOptions,
+    IBackOfficeSecurityAccessor backOfficeSecurity)
     : ContentIntelligenceApiControllerBase(analyticsProvider, pageStatusOptions, editLinks, sites, eventsOptions)
 {
+    /// <summary>ADR-017: users in the Administrators group may change the report settings.</summary>
+    protected override bool CanEditReportSettings =>
+        backOfficeSecurity.BackOfficeSecurity?.CurrentUser?.IsAdmin() == true
+        || User.IsInRole(UmbracoConstants.Security.AdminGroupAlias);
+
     /// <summary>
     /// The analytics site of a document (ADR-012, US-1212): the closest configured site root above
     /// it, else the default site. The Insights panel passes the key on as <c>site</c>.

@@ -1,4 +1,6 @@
 using ContentIntelligence.Application.Events;
+using ContentIntelligence.Application.Reports;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ContentIntelligence.Application.Status;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,6 +25,18 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddContentIntelligenceEvents(this IServiceCollection services)
     {
         services.AddOptions<EventsOptions>().BindConfiguration(EventsOptions.SectionName);
+        return services;
+    }
+
+    /// <summary>
+    /// Binds which report sections and reports to show (ADR-017) from the <c>ContentIntelligence:Reports</c>
+    /// config section, and registers an in-memory store for the settings screen's overrides unless the CMS
+    /// adapter registered its own first (Umbraco's key-value store, Optimizely's Dynamic Data Store).
+    /// </summary>
+    public static IServiceCollection AddContentIntelligenceReports(this IServiceCollection services)
+    {
+        services.AddOptions<ReportVisibilityOptions>().BindConfiguration(ReportVisibilityOptions.SectionName);
+        services.TryAddSingleton<IReportSettingsStore, InMemoryReportSettingsStore>();
         return services;
     }
 }

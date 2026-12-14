@@ -68,6 +68,12 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
             ? new NotConfiguredAnalyticsProvider(SetupProblems)
             : new CachingAnalyticsProvider(CreateUncached(site), _cache, _cacheOptions, keyPrefix: $"site:{site.Key}:");
 
+    /// <summary>Matomo's report sections for the site (ADR-017), cached; null while Matomo isn't configured.</summary>
+    public IAnalyticsReports? ReportsFor(AnalyticsSite site) =>
+        SetupProblems.Count > 0
+            ? null
+            : new CachingAnalyticsReports(new MatomoReports(CreateUncached(site)), _cache, _cacheOptions, keyPrefix: $"site:{site.Key}:");
+
     /// <summary>Whether the site's name comes from the settings (US-1232: otherwise Matomo's name is used).</summary>
     internal bool HasConfiguredName(string siteKey) => _namedInSettings.Contains(siteKey);
 

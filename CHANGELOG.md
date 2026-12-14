@@ -2,6 +2,14 @@
 
 Both packages, `ContentIntelligence.Umbraco` and `ContentIntelligence.Optimizely`, share one version number.
 
+## 0.4.0
+
+- **Both:** the dashboard has a tab per Matomo section: an Overview (key figures, visitors right now, visits over time and the pages that need attention), then Visitors, Behaviour, Acquisition and Goals, and Ecommerce, Funnels, Forms, Media and AI Assistants when the site's Matomo has them. The tabs and their reports come from the reports Matomo lists for the site.
+- **Both:** each tab opens with a one-line summary of its main figures, and each report has a plain-language name, a line on what it tells you, a short table with "Show more" and, for page reports, links to the page in the CMS.
+- **Both:** administrators can hide or show sections and reports per site on a new Settings tab (Umbraco: the Administrators group; Optimizely: the CmsAdmins role). Defaults can be set in configuration under `ContentIntelligence:Reports`. Technical reports start hidden. Reports on individual visitors (heatmaps, session recordings, user IDs, the visits log) are never shown.
+- **Both:** top pages, traffic sources, goals, events, site search, devices and locations moved from the single dashboard page into their tabs.
+- **Both:** the package readmes and the Marketplace listing show the new tabs and the Settings tab (screenshots of a sample site with made-up figures).
+
 ## 0.3.2
 
 - **Umbraco:** Content Intelligence now has its own section in the backoffice top menu. Before, the dashboard appeared as a tab in every section (Content, Media, Settings, Translation and others), because Umbraco 14 and later ignored the setting that limited it to Content.

@@ -100,6 +100,9 @@ try {
     const visits = Number((await values.first().textContent()).replace(/\D/g, ""));
     const m = await matomo({ method: "VisitsSummary.get" });
     assert.equal(visits, m.nb_visits, "Last 30 days visits");
+    // Top pages are on the Behaviour tab since Epic 1309 (the one-page layout when there are no tabs).
+    const behaviour = dashboard.locator("[role=tab]", { hasText: "Behaviour" });
+    if (await behaviour.count()) await behaviour.first().click();
     await dashboard.locator("table.top-pages tbody tr").first().waitFor({ timeout: 60000 });
     assert.equal(await dashboard.locator(".error, .not-configured").count(), 0, "no errors");
     // US-1231: a notice only when the token can do more than view (EXPECT_TOKEN_WARNING=1).
@@ -174,6 +177,77 @@ try {
     const matomoSite = await matomo({ method: "SitesManager.getSiteFromId" });
     assert.equal(siteList[0].name, matomoSite.name, "site name from Matomo");
     console.log(`ok   - the site is named after its Matomo site: "${siteList[0].name}"`);
+
+    // Epic 1309: report sections from Matomo's report metadata, and the per-site settings (ADR-017).
+    const R = `${base}/umbraco/api/content-intelligence/reports`;
+    const catalog = async () => (await page.request.get(`${R}/catalog`, { headers: H })).json();
+    const before = await catalog();
+    const ids = before.sections.map((x) => x.id);
+    assert.equal(before.canEditSettings, true, "an administrator may change the report settings");
+    for (const id of ["visitors", "behaviour", "acquisition"]) assert.ok(ids.includes(id), `section ${id} in ${ids.join(", ")}`);
+    assert.ok(!ids.some((id) => /heatmap|recording/i.test(id)), "no heatmaps or session recordings");
+    console.log(`ok   - the report sections come from this Matomo: ${before.sections.map((x) => `${x.name} (${x.reports.length})`).join(", ")}`);
+    const summary = await (await page.request.get(`${R}/report?id=VisitsSummary.get&period=Last30Days&compare=true`, { headers: H })).json();
+    const m30 = await matomo({ method: "VisitsSummary.get" });
+    assert.equal(summary.totals.nb_visits, m30.nb_visits, "VisitsSummary.get through the report API");
+    console.log(`ok   - the Visits overview report shows ${summary.totals.nb_visits} visits in the last 30 days (Matomo agrees), with the earlier period for comparison`);
+
+    // The tabs: one per section, plus Settings for an administrator; a section's reports load in it.
+    await page.goto(`${base}/umbraco/section/content-intelligence`);
+    const tabs = dashboard.locator("[role=tab]");
+    await tabs.first().waitFor({ timeout: 60000 });
+    const tabNames = (await tabs.allTextContents()).map((t) => t.trim());
+    assert.ok(tabNames.includes("Overview") && tabNames.includes("Settings"), `tabs: ${tabNames.join(", ")}`);
+    await tabs.filter({ hasText: "Visitors" }).first().click();
+    const block = dashboard.locator("content-intelligence-report-block");
+    await block.first().locator(".tile, tbody tr, .empty").first().waitFor({ timeout: 120000 });
+    assert.equal(await dashboard.locator(".error").count(), 0, "no errors in the Visitors tab");
+    if (SCREENSHOT) await page.screenshot({ path: SCREENSHOT.replace(/\.png$/, "-visitors.png"), fullPage: true }).catch(() => {});
+    console.log(`ok   - the dashboard has tabs (${tabNames.join(", ")}) and the Visitors tab loads its reports`);
+
+    // Hiding a section is stored in Umbraco (key-value store) and applies to the API and the tabs.
+    const put = await page.request.put(`${R}/settings`, { headers: { ...H, "Content-Type": "application/json" }, data: { overrides: { acquisition: false } } });
+    assert.equal(put.status(), 200, `save settings: ${put.status()}`);
+    assert.ok(!(await catalog()).sections.some((x) => x.id === "acquisition"), "acquisition hidden");
+    const hiddenReport = before.sections.find((x) => x.id === "acquisition").reports[0].id;
+    assert.equal((await page.request.get(`${R}/report?id=${encodeURIComponent(hiddenReport)}&period=Last30Days`, { headers: H })).status(), 404, "a hidden report can't be fetched");
+    await page.reload();
+    await tabs.first().waitFor({ timeout: 60000 });
+    assert.ok(!(await tabs.allTextContents()).some((t) => t.trim() === "Acquisition"), "no Acquisition tab");
+    const del = await page.request.delete(`${R}/settings`, { headers: H });
+    assert.equal(del.status(), 200);
+    assert.ok((await catalog()).sections.some((x) => x.id === "acquisition"), "acquisition back");
+    console.log("ok   - hiding Acquisition in the settings removes its tab and its reports (404), and resetting brings it back");
+
+    // Every report this Matomo offers (B1–B7), hidden-by-default ones shown for a moment: each loads.
+    const all = (await (await page.request.get(`${R}/settings`, { headers: H })).json()).sections.flatMap((x) => x.reports.map((r) => r.id));
+    const showAll = Object.fromEntries(all.map((id) => [id, true]));
+    assert.equal((await page.request.put(`${R}/settings`, { headers: { ...H, "Content-Type": "application/json" }, data: { overrides: showAll } })).status(), 200);
+    const failed = [], empty = [];
+    for (const id of all) {
+      const res = await page.request.get(`${R}/report?id=${encodeURIComponent(id)}&period=Last30Days&compare=true`, { headers: H, timeout: 120000 }); // large sites: Matomo can take a while
+      if (res.status() !== 200) { failed.push(`${id}: ${res.status()} ${(await res.text()).slice(0, 160)}`); continue; }
+      const body = await res.json();
+      if (!body.rows.length && !Object.keys(body.totals ?? {}).length) empty.push(id);
+    }
+    assert.equal((await page.request.delete(`${R}/settings`, { headers: H })).status(), 200);
+    assert.deepEqual(failed, [], "every report loads");
+    console.log(`ok   - all ${all.length} reports load from this Matomo (${empty.length} with no data in the last 30 days${empty.length ? `: ${empty.join(", ")}` : ""})`);
+
+    // Screenshots of every tab (for the PR), with a tall window so each tab fits.
+    if (SCREENSHOT) {
+      await page.setViewportSize({ width: 1400, height: 3400 });
+      await page.goto(`${base}/umbraco/section/content-intelligence`);
+      await tabs.first().waitFor({ timeout: 60000 });
+      for (const name of (await tabs.allTextContents()).map((t) => t.trim())) {
+        await tabs.filter({ hasText: name }).first().click();
+        await page.waitForLoadState("networkidle").catch(() => {});
+        await page.waitForFunction(() => !/Loading/.test(document.querySelector("content-intelligence-dashboard")?.shadowRoot?.textContent ?? ""), null, { timeout: 60000 }).catch(() => {});
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: SCREENSHOT.replace(/\.png$/, `-tab-${name.toLowerCase().replace(/[^a-z]+/g, "-")}.png`) }).catch(() => {});
+      }
+      await page.setViewportSize({ width: 1400, height: 900 });
+    }
   }
   assert.deepEqual(errors, [], "no uncaught browser errors");
 } catch (e) {

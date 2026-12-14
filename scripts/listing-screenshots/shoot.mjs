@@ -4,9 +4,11 @@
 import assert from "node:assert/strict";
 import { createConnection, createServer } from "node:net";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
 import * as sample from "./sample-data.mjs";
+import { reportData } from "./report-samples.mjs";
 
-const { TARGET, OUT = "/out" } = process.env;
+const { TARGET, OUT = "/out", CAPTURE } = process.env;
 const base = "https://localhost:8090";
 const api = "/umbraco/api/content-intelligence";
 const [host, port] = TARGET.split(":");
@@ -25,8 +27,24 @@ await page.locator("#password-input").fill("InstallTest-1234");
 await page.locator("#umb-login-button").click();
 await page.locator("umb-backoffice-header").waitFor({ timeout: 120000 });
 
-// The sample documents, by URL path, from Umbraco's own tree.
 const H = { Authorization: "Bearer [redacted]" };
+
+// Capture mode: record the report list (names and descriptions, no figures) from the real Matomo.
+if (CAPTURE) {
+  const { writeFile } = await import("node:fs/promises");
+  for (const name of ["catalog", "settings"]) {
+    const res = await page.request.get(`${base}${api}/reports/${name}`, { headers: H, timeout: 120000 });
+    assert.equal(res.status(), 200, `reports/${name}: ${res.status()}`);
+    const body = await res.json();
+    body.site = "";
+    await writeFile(`${OUT}/${name}.json`, JSON.stringify(body, null, 2) + "\n");
+    console.log(`saved ${name}.json`);
+  }
+  await browser.close();
+  process.exit(0);
+}
+
+// The sample documents, by URL path, from Umbraco's own tree.
 const tree = async (path) => (await (await page.request.get(`${base}/umbraco/management/api/v1/tree/document/${path}`, { headers: H })).json()).items ?? [];
 const docs = {};
 async function walk(items, prefix) {
@@ -48,9 +66,20 @@ const forPage = { page: sample.pageFigures, "visits-over-time": sample.pageVisit
 const forSite = { setup: { configured: true, problems: [] }, sites: [], live: sample.live, analytics: sample.summary, "top-pages": sample.topPages,
   "visits-over-time": sample.visitsOverTime, sources: sample.sources, goals: sample.goals, events: sample.events, "site-search": sample.search,
   audience: sample.audience, attention };
+// The report tabs (Epic 1309): the recorded report list (names only) and fictional figures per report.
+const catalog = JSON.parse(readFileSync(new URL("./catalog.json", import.meta.url)));
+const settings = JSON.parse(readFileSync(new URL("./settings.json", import.meta.url)));
+const reportsById = new Map(catalog.sections.flatMap((x) => x.reports).map((r) => [r.id, r]));
+forSite["reports/catalog"] = catalog;
+forSite["reports/settings"] = settings;
 await page.route(`**${api}/**`, (route) => {
   const url = new URL(route.request().url());
   const name = url.pathname.slice(api.length + 1);
+  if (name === "reports/report") {
+    const info = reportsById.get(url.searchParams.get("id"));
+    if (!info) return route.fulfill({ status: 404, json: { error: "Not found" } });
+    return route.fulfill({ json: reportData(info, { limit: Number(url.searchParams.get("limit") ?? 10), compare: url.searchParams.get("compare") === "true" }, editUrl) });
+  }
   const body = url.searchParams.has("url") ? forPage[name] : forSite[name];
   if (body === undefined) return route.fulfill({ status: 404, json: { error: `no sample for ${name}` } });
   return route.fulfill({ json: body });
@@ -73,11 +102,27 @@ await page.goto(`${base}/umbraco/section/content-intelligence/dashboard/overview
 const dashboard = page.locator("content-intelligence-dashboard");
 await dashboard.locator(".stat .value").first().waitFor({ timeout: 60000 });
 await dashboard.locator("content-intelligence-visits-chart svg").first().waitFor();
-await dashboard.locator("table.top-pages tbody tr").first().waitFor();
-await dashboard.locator("content-intelligence-site-search table").first().waitFor();
+await dashboard.locator("[role=tab]").first().waitFor();
 await shot("dashboard.png");
-await shot("traffic-sources.png", dashboard.locator("content-intelligence-sources"));
-await shot("goals-and-events.png", dashboard.locator("content-intelligence-goals"));
+
+/** Opens a tab and waits until its first report blocks have their figures. */
+async function openTab(name) {
+  await dashboard.locator("[role=tab]").filter({ hasText: name }).first().click();
+  await page.waitForLoadState("networkidle");
+  await dashboard.locator("content-intelligence-report-block").first().locator(".tile, tbody tr").first().waitFor({ timeout: 30000 });
+  await page.waitForTimeout(800);
+  assert.equal(await dashboard.locator("content-intelligence-report-block .error").count(), 0, `no report errors in ${name}`);
+}
+await openTab("Acquisition");
+await shot("traffic-sources.png");
+await openTab("Ecommerce");
+await shot("ecommerce.png");
+await openTab("AI Assistants");
+await shot("ai-assistants.png");
+await dashboard.locator("[role=tab]").filter({ hasText: "Settings" }).first().click();
+await dashboard.locator("content-intelligence-report-settings input[type=checkbox]").first().waitFor({ timeout: 30000 });
+await page.waitForTimeout(500);
+await shot("settings.png");
 
 await page.goto(`${base}/umbraco/section/content/workspace/document/edit/${docs["/products/rain-jackets/"]}/invariant/view/insights`);
 const panel = page.locator("content-intelligence-page-insights");

@@ -23,23 +23,31 @@
   "Screenshots": [
     {
       "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/dashboard.png",
-      "Caption": "The dashboard in its own Content Intelligence section: the site's figures with trends, visitors right now, and the pages that need attention, with the reasons."
+      "Caption": "The dashboard in its own Content Intelligence section, with a tab for each Matomo section. Overview: the site's figures with trends, visitors right now, and the pages that need attention, with the reasons."
     },
     {
       "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/insights.png",
       "Caption": "The Insights tab on a page: its status with plain-language reasons, its figures against the previous period, and visits per day."
     },
     {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/traffic-sources.png",
+      "Caption": "The Acquisition tab: a one-line summary of what changed, traffic sources including AI assistants such as ChatGPT, and Matomo's referrer reports in plain language."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/ecommerce.png",
+      "Caption": "The Ecommerce tab, for shops: orders, conversion rate and revenue against the previous period, and how many visits it took before people bought."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/ai-assistants.png",
+      "Caption": "The AI Assistants tab: how often AI chatbots read the site, which ones, and the visits they sent."
+    },
+    {
       "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/insights-page-flow.png",
       "Caption": "Page flow in the Insights tab: where the page's visitors came from and where they went next, with its devices and locations."
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/traffic-sources.png",
-      "Caption": "Traffic sources, including AI assistants such as ChatGPT, with the top websites and campaigns."
-    },
-    {
-      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/goals-and-events.png",
-      "Caption": "Goal conversions and tracked events with their trends; form submits can be highlighted as conversion-like."
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/screenshots/settings.png",
+      "Caption": "Settings for administrators: choose which tabs and reports editors see on each site. Technical reports start hidden."
     }
   ]
 }

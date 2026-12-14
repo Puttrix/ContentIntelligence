@@ -1,0 +1,140 @@
+{
+ "metadata": {
+  "category": "Behaviour",
+  "subcategory": "Entry pages",
+  "name": "Entry pages",
+  "module": "Actions",
+  "action": "getEntryPageUrls",
+  "dimension": "Entry Page URL",
+  "documentation": "This report contains information about the entry pages that were used during the specified period. An entry page is the first page that a user views during their visit. <br /> The entry URLs are displayed as a folder structure.<br />Use the plus and minus icons on the left to navigate.",
+  "metrics": {
+   "entry_nb_visits": "Entrances",
+   "entry_bounce_count": "Bounces"
+  },
+  "processedMetrics": {
+   "bounce_rate": "Bounce Rate",
+   "avg_time_generation": "Avg. generation time"
+  },
+  "metricTypes": {
+   "entry_nb_visits": "number",
+   "entry_bounce_count": "number",
+   "avg_time_on_page": "duration_s",
+   "bounce_rate": "percent",
+   "exit_rate": "percent",
+   "avg_time_generation": "duration_s",
+   "entry_bounce_count_percent_of_total": "percent",
+   "entry_nb_visits_percent_of_total": "percent"
+  },
+  "actionToLoadSubTables": "getEntryPageUrls",
+  "metricsGoal": {
+   "nb_conversions": "Conversions",
+   "nb_conversions_entry": "Conversions",
+   "revenue_entry": "Revenue"
+  },
+  "processedMetricsGoal": {
+   "revenue_per_visit": "Revenue per Visit",
+   "revenue_per_entry": "Revenue per Entry",
+   "nb_conversions_entry_rate": "Conversion Rate"
+  },
+  "metricTypesGoal": {
+   "revenue_per_visit": "money",
+   "nb_conversions": "number",
+   "conversion_rate": "percent",
+   "nb_conversions_entry": "number",
+   "revenue_entry": "money",
+   "revenue_per_entry": "number",
+   "nb_conversions_entry_rate": "percent"
+  },
+  "uniqueId": "Actions_getEntryPageUrls"
+ },
+ "columns": {
+  "label": "Entry Page URL",
+  "entry_nb_visits": "Entrances",
+  "entry_nb_visits_percent_of_total": "Entrances (%)",
+  "entry_bounce_count": "Bounces",
+  "entry_bounce_count_percent_of_total": "Bounces (%)",
+  "bounce_rate": "Bounce Rate"
+ },
+ "reportData": [
+  {
+   "label": "/services/maintenance/ - Others",
+   "entry_nb_visits": 877,
+   "entry_bounce_count": 2,
+   "entry_bounce_count_percent_of_total": 0.027,
+   "entry_nb_visits_percent_of_total": 0.015,
+   "bounce_rate": 0
+  },
+  {
+   "label": "/documentation/examples/ - Others",
+   "entry_nb_visits": 906,
+   "entry_bounce_count": 2,
+   "entry_bounce_count_percent_of_total": 0.027,
+   "entry_nb_visits_percent_of_total": 0.016,
+   "bounce_rate": 0
+  },
+  {
+   "label": "/company/careers/ - Others",
+   "entry_nb_visits": 926,
+   "entry_bounce_count": 2,
+   "entry_bounce_count_percent_of_total": 0.027,
+   "entry_nb_visits_percent_of_total": 0.016,
+   "bounce_rate": 0
+  },
+  {
+   "label": "/resources/whitepapers/ - Others",
+   "entry_nb_visits": 882,
+   "entry_bounce_count": 2,
+   "entry_bounce_count_percent_of_total": 0.027,
+   "entry_nb_visits_percent_of_total": 0.016,
+   "bounce_rate": 0
+  }
+ ],
+ "reportMetadata": [
+  {
+   "segment": "pageUrl=^https%253A%252F%252Fexample.org%252Fservices%252Fmaintenance",
+   "Actions_EntryPageUrl": "/services/maintenance/ - Others",
+   "is_summary": true
+  },
+  {
+   "segment": "pageUrl=^https%253A%252F%252Fexample.org%252Fdocumentation%252Fexamples",
+   "Actions_EntryPageUrl": "/documentation/examples/ - Others",
+   "is_summary": true
+  },
+  {
+   "segment": "pageUrl=^https%253A%252F%252Fexample.org%252Fcompany%252Fcareers",
+   "Actions_EntryPageUrl": "/company/careers/ - Others",
+   "is_summary": true
+  },
+  {
+   "segment": "pageUrl=^https%253A%252F%252Fexample.org%252Fresources%252Fwhitepapers",
+   "Actions_EntryPageUrl": "/resources/whitepapers/ - Others",
+   "is_summary": true
+  }
+ ],
+ "reportTotal": {
+  "nb_visits": 216471,
+  "nb_hits": 216495,
+  "sum_time_spent": 12102895,
+  "nb_hits_following_search": 5005,
+  "exit_nb_visits": 53349,
+  "entry_nb_visits": 56645,
+  "entry_nb_actions": 252557,
+  "entry_sum_visit_length": 15322710,
+  "entry_bounce_count": 75,
+  "goals": {
+   "idgoal=ecommerceOrder": {
+    "nb_conversions": 6805,
+    "revenue": 705292.63,
+    "nb_conv_pages_before": 23312,
+    "nb_conversions_attrib": 2190.942,
+    "nb_conversions_page_uniq": 6805,
+    "revenue_attrib": 227927.33999999997,
+    "revenue_entry": 227927.08000000002,
+    "revenue_per_entry": 196110.71499999997,
+    "nb_conversions_entry": 2191,
+    "nb_conversions_page_rate": 3.103,
+    "nb_conversions_entry_rate": 1872.378
+   }
+  }
+ }
+}

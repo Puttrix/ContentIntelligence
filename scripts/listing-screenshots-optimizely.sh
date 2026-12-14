@@ -73,7 +73,10 @@ echo "== screenshots"
 docker run --rm --ipc=host --network "$NETWORK" -e TARGET="$SITE:8090" -e OUT=/out -e PAGE_ID="$PAGE_ID" \
   -e INSTALL_TEST_USER -e INSTALL_TEST_PASSWORD -v "$OUT":/out \
   -v "$SCRIPT_DIR/listing-screenshots/sample-data.mjs":/shots/sample-data.mjs:ro \
+  -v "$SCRIPT_DIR/listing-screenshots/report-samples.mjs":/shots/report-samples.mjs:ro \
+  -v "$SCRIPT_DIR/listing-screenshots/catalog.json":/shots/catalog.json:ro \
+  -v "$SCRIPT_DIR/listing-screenshots/settings.json":/shots/settings.json:ro \
   -v "$SCRIPT_DIR/listing-screenshots-optimizely/shoot.mjs":/shots/shoot.mjs:ro \
   mcr.microsoft.com/playwright:v1.64.1-noble \
-  sh -c 'cd /tmp && npm init -y >/dev/null && npm i -s playwright@1.64.1 >/dev/null 2>&1 && cp /shots/*.mjs . && node shoot.mjs'
+  sh -c 'cd /tmp && npm init -y >/dev/null && npm i -s playwright@1.64.1 >/dev/null 2>&1 && cp /shots/*.mjs /shots/*.json . && node shoot.mjs'
 echo "screenshots saved to $OUT"

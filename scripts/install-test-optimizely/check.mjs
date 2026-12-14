@@ -31,16 +31,19 @@ try {
   assert.ok([401, 302].includes(anonymous.status()), `anonymous API request: expected 401/302, got ${anonymous.status()}`);
   console.log(`ok   - the package's API is mapped without MapControllers() and refuses anonymous requests (${anonymous.status()})`);
 
-  // The editor is seeded just after startup; retry the login briefly.
-  for (let attempt = 1; ; attempt++) {
-    await page.goto(`${base}/Util/Login`);
-    await page.fill("#UserName", INSTALL_TEST_USER);
-    await page.fill("#Password", INSTALL_TEST_PASSWORD);
-    await Promise.all([page.waitForLoadState("networkidle"), page.click("#Submit")]);
-    if (!page.url().includes("/Util/Login")) break;
-    assert.ok(attempt < 10, `still on the login page after ${attempt} attempts`);
-    await page.waitForTimeout(3000);
-  }
+  // The users are seeded just after startup; retry the login briefly.
+  const login = async (p, user) => {
+    for (let attempt = 1; ; attempt++) {
+      await p.goto(`${base}/Util/Login`);
+      await p.fill("#UserName", user);
+      await p.fill("#Password", INSTALL_TEST_PASSWORD);
+      await Promise.all([p.waitForLoadState("networkidle"), p.click("#Submit")]);
+      if (!p.url().includes("/Util/Login")) return;
+      assert.ok(attempt < 10, `${user} still on the login page after ${attempt} attempts`);
+      await p.waitForTimeout(3000);
+    }
+  };
+  await login(page, INSTALL_TEST_USER);
 
   await page.goto(`${base}/content-intelligence/dashboard`);
   const item = page.locator('a.oui-sidebar-menu-item__link[href$="/content-intelligence/dashboard"]');
@@ -71,6 +74,9 @@ try {
     const visits = Number((await values.first().textContent()).replace(/\D/g, ""));
     const m = await matomo({ method: "VisitsSummary.get" });
     assert.equal(visits, m.nb_visits, "Last 30 days visits");
+    // Top pages are on the Behaviour tab since Epic 1309 (the one-page layout when there are no tabs).
+    const behaviour = dashboard.locator("[role=tab]", { hasText: "Behaviour" });
+    if (await behaviour.count()) await behaviour.first().click();
     await dashboard.locator("table.top-pages tbody tr").first().waitFor({ timeout: 60000 });
     assert.equal(await dashboard.locator(".error, .not-configured").count(), 0, "no errors");
     console.log(`ok   - with three settings, the dashboard shows live data: ${visits} visits in the last 30 days (Matomo agrees)`);
@@ -96,6 +102,68 @@ try {
     const matomoSite = await matomo({ method: "SitesManager.getSiteFromId" });
     assert.equal(siteList[0].name, matomoSite.name, "site name from Matomo");
     console.log(`ok   - the site is named after its Matomo site: "${siteList[0].name}"`);
+
+    // Epic 1309: report sections from Matomo's report metadata, and the per-site settings (ADR-017).
+    const R = `${base}/content-intelligence/api/reports`;
+    const catalog = async () => (await page.request.get(`${R}/catalog`)).json();
+    const before = await catalog();
+    const ids = before.sections.map((x) => x.id);
+    assert.equal(before.canEditSettings, true, "a WebAdmins user (mapped to CmsAdmins) may change the report settings");
+    for (const id of ["visitors", "behaviour", "acquisition"]) assert.ok(ids.includes(id), `section ${id} in ${ids.join(", ")}`);
+    console.log(`ok   - the report sections come from this Matomo: ${before.sections.map((x) => `${x.name} (${x.reports.length})`).join(", ")}`);
+    const summary = await (await page.request.get(`${R}/report?id=VisitsSummary.get&period=Last30Days`)).json();
+    assert.equal(summary.totals.nb_visits, m.nb_visits, "VisitsSummary.get through the report API");
+    console.log(`ok   - the Visits overview report shows ${summary.totals.nb_visits} visits in the last 30 days (Matomo agrees)`);
+
+    await page.goto(`${base}/content-intelligence/dashboard`);
+    const tabs = dashboard.locator("[role=tab]");
+    await tabs.first().waitFor({ timeout: 60000 });
+    const tabNames = (await tabs.allTextContents()).map((t) => t.trim());
+    assert.ok(tabNames.includes("Overview") && tabNames.includes("Settings"), `tabs: ${tabNames.join(", ")}`);
+    await tabs.filter({ hasText: "Visitors" }).first().click();
+    await dashboard.locator("content-intelligence-report-block").first().locator(".tile, tbody tr, .empty").first().waitFor({ timeout: 120000 });
+    assert.equal(await dashboard.locator(".error").count(), 0, "no errors in the Visitors tab");
+    if (SCREENSHOT) await page.screenshot({ path: SCREENSHOT.replace(/\.png$/, "-visitors.png"), fullPage: true }).catch(() => {});
+    console.log(`ok   - the dashboard has tabs (${tabNames.join(", ")}) and the Visitors tab loads its reports`);
+
+    // Hiding a section is stored in Optimizely's Dynamic Data Store and applies to the API and the tabs.
+    const put = await page.request.put(`${R}/settings`, { headers: { "Content-Type": "application/json" }, data: { overrides: { acquisition: false } } });
+    assert.equal(put.status(), 200, `save settings: ${put.status()} ${await put.text()}`);
+    assert.ok(!(await catalog()).sections.some((x) => x.id === "acquisition"), "acquisition hidden");
+    const hiddenReport = before.sections.find((x) => x.id === "acquisition").reports[0].id;
+    assert.equal((await page.request.get(`${R}/report?id=${encodeURIComponent(hiddenReport)}&period=Last30Days`)).status(), 404, "a hidden report can't be fetched");
+    await page.reload();
+    await tabs.first().waitFor({ timeout: 60000 });
+    assert.ok(!(await tabs.allTextContents()).some((t) => t.trim() === "Acquisition"), "no Acquisition tab");
+    assert.equal((await page.request.delete(`${R}/settings`)).status(), 200);
+    assert.ok((await catalog()).sections.some((x) => x.id === "acquisition"), "acquisition back");
+    console.log("ok   - hiding Acquisition in the settings removes its tab and its reports (404), and resetting brings it back");
+
+    // Only CmsAdmins may change the settings (ADR-017): an ordinary editor (WebEditors) gets 403.
+    const editorPage = await (await browser.newContext()).newPage();
+    await login(editorPage, `${INSTALL_TEST_USER}-editor`);
+    const editorCatalog = await editorPage.request.get(`${R}/catalog`);
+    if (editorCatalog.status() === 200) assert.equal((await editorCatalog.json()).canEditSettings, false, "an editor may not change the report settings");
+    const editorPut = await editorPage.request.put(`${R}/settings`, { headers: { "Content-Type": "application/json" }, data: { overrides: { acquisition: false } } });
+    assert.equal(editorPut.status(), 403, `editor saving settings: ${editorPut.status()}`);
+    assert.ok((await catalog()).sections.some((x) => x.id === "acquisition"), "the editor's attempt changed nothing");
+    await editorPage.context().close();
+    console.log(`ok   - an editor outside CmsAdmins can't change the settings (catalog ${editorCatalog.status()}${editorCatalog.status() === 200 ? ", canEditSettings false" : ""}; saving: 403)`);
+
+    // Every report this Matomo offers (B1–B7), hidden-by-default ones shown for a moment: each loads.
+    const all = (await (await page.request.get(`${R}/settings`)).json()).sections.flatMap((x) => x.reports.map((r) => r.id));
+    const showAll = Object.fromEntries(all.map((id) => [id, true]));
+    assert.equal((await page.request.put(`${R}/settings`, { headers: { "Content-Type": "application/json" }, data: { overrides: showAll } })).status(), 200);
+    const failed = [], empty = [];
+    for (const id of all) {
+      const res = await page.request.get(`${R}/report?id=${encodeURIComponent(id)}&period=Last30Days&compare=true`, { timeout: 120000 }); // large sites: Matomo can take a while
+      if (res.status() !== 200) { failed.push(`${id}: ${res.status()} ${(await res.text()).slice(0, 160)}`); continue; }
+      const body = await res.json();
+      if (!body.rows.length && !Object.keys(body.totals ?? {}).length) empty.push(id);
+    }
+    assert.equal((await page.request.delete(`${R}/settings`)).status(), 200);
+    assert.deepEqual(failed, [], "every report loads");
+    console.log(`ok   - all ${all.length} reports load from this Matomo (${empty.length} with no data in the last 30 days${empty.length ? `: ${empty.join(", ")}` : ""})`);
   }
 
   // The Insights gadget's page. The empty site has no pages, so the root ("1") is "not a page".

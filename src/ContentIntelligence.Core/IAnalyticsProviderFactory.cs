@@ -17,6 +17,13 @@ public interface IAnalyticsProviderFactory
     IAnalyticsProvider For(AnalyticsSite site);
 
     /// <summary>
+    /// The analytics tool's report sections for <paramref name="site"/> (ADR-017, Epic 1309); null when
+    /// the provider has none, or isn't configured (the dashboard then shows its Overview only).
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="site"/> isn't one of <see cref="Sites"/>.</exception>
+    IAnalyticsReports? ReportsFor(AnalyticsSite site) => null;
+
+    /// <summary>
     /// What is missing or invalid in the provider's settings (US-1222), naming the settings, never
     /// their values; empty when configured. While not empty, every provider answers
     /// <see cref="AnalyticsNotConfiguredException"/>.

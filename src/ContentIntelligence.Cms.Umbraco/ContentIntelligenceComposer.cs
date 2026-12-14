@@ -1,7 +1,9 @@
 using System.Reflection;
+using ContentIntelligence.Application.Reports;
 using ContentIntelligence.AspNetCore;
 using ContentIntelligence.Cms.Umbraco.Content;
 using ContentIntelligence.Cms.Umbraco.Manifest;
+using ContentIntelligence.Cms.Umbraco.Reports;
 using ContentIntelligence.Providers.Matomo;
 using Microsoft.Extensions.DependencyInjection;
 using Umbraco.Cms.Core.Composing;
@@ -28,6 +30,9 @@ public sealed class ContentIntelligenceComposer : IComposer
             .AddApplicationPart(Assembly.GetExecutingAssembly());
         builder.Services.AddContentIntelligencePageStatus();
         builder.Services.AddContentIntelligenceEvents();
+        // ADR-017: the settings screen's overrides in Umbraco's key-value store, before the in-memory fallback.
+        builder.Services.AddSingleton<IReportSettingsStore, UmbracoReportSettingsStore>();
+        builder.Services.AddContentIntelligenceReports();
         builder.Services.AddSingleton<IContentEditLinks, UmbracoContentEditLinks>();
         builder.Services.AddSingleton<UmbracoDocumentSites>();
         builder.Services.AddMatomoAnalyticsProvider(builder.Config);

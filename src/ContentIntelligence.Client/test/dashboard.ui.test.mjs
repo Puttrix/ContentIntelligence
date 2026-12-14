@@ -106,6 +106,57 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+// Report sections (ADR-017, Epic 1309): a catalogue, its reports and the settings screen.
+const metric = (id, name, kind = "number") => ({ id, name, kind, description: null });
+const catalogResponse = {
+  site: "main",
+  canEditSettings: true,
+  sections: [
+    { id: "visitors", name: "Visitors", reports: [
+      { id: "VisitsSummary.get", sectionId: "visitors", group: "Overview", name: "Visits at a glance", originalName: "Visits Summary",
+        description: "How many visits the site had.", single: true, dimension: null, linksToPages: false,
+        metrics: [metric("nb_visits", "Visits"), metric("bounce_rate", "Bounce Rate", "percent")] },
+      { id: "UserCountry.getCity", sectionId: "visitors", group: "Locations", name: "Cities", originalName: "City",
+        description: "Which cities visitors came from.", single: false, dimension: "City", linksToPages: false,
+        metrics: [metric("nb_visits", "Visits"), metric("bounce_rate", "Bounce Rate", "percent")] },
+    ] },
+    { id: "behaviour", name: "Behaviour", reports: [
+      { id: "Actions.getEntryPageUrls", sectionId: "behaviour", group: "Entry pages", name: "Landing pages", originalName: "Entry pages",
+        description: "The pages visits started on.", single: false, dimension: "Page URL", linksToPages: true,
+        metrics: [metric("entry_nb_visits", "Entrances")] },
+    ] },
+    { id: "ecommerce", name: "Ecommerce", reports: [
+      { id: "Goals.getItemsName", sectionId: "ecommerce", group: "Products", name: "Products", originalName: "Product Name",
+        description: "Products sold.", single: false, dimension: "Product Name", linksToPages: false,
+        metrics: [metric("revenue", "Revenue", "money"), metric("quantity", "Quantity")] },
+    ] },
+  ],
+};
+const reportResponses = {
+  "VisitsSummary.get": { currency: null, hasMore: false, rows: [],
+    totals: { nb_visits: 1200, bounce_rate: 0.38 }, previousTotals: { nb_visits: 1000, bounce_rate: 0.45 } },
+  "UserCountry.getCity": { currency: null, hasMore: true, previousTotals: null, totals: { nb_visits: 1200, bounce_rate: 0.4 },
+    rows: [{ label: "Stockholm", values: { nb_visits: 600, bounce_rate: 0.3 }, share: 0.5, editUrl: null },
+      { label: "Göteborg", values: { nb_visits: 300, bounce_rate: 0.5 }, share: 0.25, editUrl: null }] },
+  "Actions.getEntryPageUrls": { currency: null, hasMore: false, previousTotals: null, totals: { entry_nb_visits: 900 },
+    rows: [{ label: "/about/", values: { entry_nb_visits: 400 }, share: 0.44, editUrl: "/edit/about" }] },
+  "Goals.getItemsName": { currency: "EUR", hasMore: false, previousTotals: null, totals: { revenue: 1500, quantity: 20 },
+    rows: [{ label: "Rain jacket", values: { revenue: 1500, quantity: 20 }, share: 1, editUrl: null }] },
+};
+const settingsResponse = {
+  site: "main",
+  canEdit: true,
+  sections: [
+    { id: "visitors", name: "Visitors", visible: true, source: "default", reports: [
+      { id: "UserCountry.getCity", name: "Cities", originalName: "City", group: "Locations", description: null, visible: true, source: "default", hiddenByDefault: false, hiddenReason: null },
+      { id: "Resolution.getResolution", name: "Screen sizes", originalName: "Screen Resolution", group: "Devices", description: null, visible: false, source: "default", hiddenByDefault: true, hiddenReason: "technical" },
+    ] },
+    { id: "ecommerce", name: "Ecommerce", visible: true, source: "config", reports: [
+      { id: "Goals.getItemsName", name: "Products", originalName: "Product Name", group: "Products", description: null, visible: true, source: "default", hiddenByDefault: false, hiddenReason: null },
+    ] },
+  ],
+};
+
 const summary = { visits: 1850, pageViews: 8259, uniqueVisitors: 1700, bounceRate: 41.5, avgTimeOnSiteSeconds: 268, goalsConverted: 72 };
 const topPages = [
   { url: "/", pageViews: 900, uniqueVisitors: 700, bounceRate: 35 },
@@ -230,7 +281,8 @@ async function until(page, done) {
 async function mockApi(page, base, { analyticsStatus = 200, liveStatus = 200, liveDelayMs = 0, auth, analytics = summary,
   visits = visitsOverTime, visitsStatus = 200, topPages: pages = topPages, sources = trafficSources, sourcesStatus = 200,
   attention = attentionList, attentionStatus = 200, sites = [], goals = goalsResponse, goalsStatus = 200,
-  events = eventsResponse, eventsStatus = 200, search = searchResponse, searchStatus = 200, searchDelayMs = 0, audience = audienceResponse, audienceStatus = 200 } = {}) {
+  events = eventsResponse, eventsStatus = 200, search = searchResponse, searchStatus = 200, searchDelayMs = 0, audience = audienceResponse, audienceStatus = 200,
+  catalog = null, settings = settingsResponse, saved } = {}) {
   const calls = [];
   if (auth) page.on("request", (req) => {
     const url = new URL(req.url());
@@ -293,6 +345,24 @@ async function mockApi(page, base, { analyticsStatus = 200, liveStatus = 200, li
     calls.push(new URL(route.request().url()).pathname + new URL(route.request().url()).search);
     route.fulfill(attentionStatus === 200 ? { json: attention } : { status: attentionStatus, json: { error: "Analytics unavailable" } });
   });
+  // Without a catalogue (the default here) the dashboard is one page, as before Epic 1309.
+  await page.route(`**${base}/reports/catalog*`, (route) => {
+    calls.push(new URL(route.request().url()).pathname + new URL(route.request().url()).search);
+    route.fulfill(catalog ? { json: catalog } : { status: 404, json: { error: "Not found" } });
+  });
+  await page.route(`**${base}/reports/report?*`, (route) => {
+    const url = new URL(route.request().url());
+    calls.push(url.pathname + url.search);
+    const id = url.searchParams.get("id");
+    const report = catalog?.sections.flatMap((s) => s.reports).find((r) => r.id === id);
+    route.fulfill(report ? { json: { report, ...reportResponses[id] } } : { status: 404, json: { error: "unknown report" } });
+  });
+  await page.route(`**${base}/reports/settings*`, (route) => {
+    const req = route.request();
+    calls.push(`${req.method()} ${new URL(req.url()).pathname}`);
+    if (req.method() === "PUT" && saved) saved.push(JSON.parse(req.postData()));
+    route.fulfill({ json: settings });
+  });
   return calls;
 }
 
@@ -314,7 +384,8 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.locator("content-intelligence-dashboard content-intelligence-sources .channel").first().waitFor();
     await page.locator("content-intelligence-dashboard .attention li").first().waitFor();
     await until(page, () => calls.includes(`${base}/sites`));
-    assert.deepEqual(calls.sort(), [`${base}/analytics?period=Last30Days`, `${base}/attention?period=Last30Days`, `${base}/audience?period=Last30Days`, `${base}/events?period=Last30Days`, `${base}/goals?period=Last30Days`, `${base}/live`, `${base}/site-search?period=Last30Days`, `${base}/sites`, `${base}/sources?period=Last30Days`,
+    assert.ok(calls.includes(`${base}/reports/catalog`), "the report sections are asked for");
+    assert.deepEqual(calls.filter((c) => !c.includes("/reports/")).sort(), [`${base}/analytics?period=Last30Days`, `${base}/attention?period=Last30Days`, `${base}/audience?period=Last30Days`, `${base}/events?period=Last30Days`, `${base}/goals?period=Last30Days`, `${base}/live`, `${base}/site-search?period=Last30Days`, `${base}/sites`, `${base}/sources?period=Last30Days`,
       `${base}/top-pages?period=Last30Days&count=10`, `${base}/visits-over-time?period=Last30Days`]);
 
     if (process.env.SCREENSHOT_DIR) {
@@ -347,6 +418,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
       [`${base}/site-search`]: expected,
       [`${base}/audience`]: expected,
       [`${base}/setup`]: expected,
+      [`${base}/reports/catalog`]: expected,
     });
   });
 
@@ -763,8 +835,10 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     calls.length = 0;
 
     await select.selectOption({ label: "Shop" });
-    await until(page, () => calls.length === 10);
-    assert.deepEqual(calls.sort(), [`${base}/analytics?period=Last30Days&site=shop`, `${base}/attention?period=Last30Days&site=shop`, `${base}/audience?period=Last30Days&site=shop`,
+    const figures = () => calls.filter((c) => !c.includes("/reports/"));
+    await until(page, () => figures().length === 10);
+    assert.ok(calls.includes(`${base}/reports/catalog?site=shop`), "the shop's report sections are asked for");
+    assert.deepEqual(figures().sort(), [`${base}/analytics?period=Last30Days&site=shop`, `${base}/attention?period=Last30Days&site=shop`, `${base}/audience?period=Last30Days&site=shop`,
       `${base}/events?period=Last30Days&site=shop`, `${base}/goals?period=Last30Days&site=shop`,
       `${base}/live?site=shop`, `${base}/site-search?period=Last30Days&site=shop`, `${base}/sources?period=Last30Days&site=shop`, `${base}/top-pages?period=Last30Days&site=shop&count=10`,
       `${base}/visits-over-time?period=Last30Days&site=shop`]);
@@ -772,7 +846,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
 
     calls.length = 0;
     await select.selectOption({ label: "Main site" });
-    await until(page, () => calls.length === 10);
+    await until(page, () => figures().length === 10);
     assert.ok(calls.every((c) => !c.includes("site=")), "back on the default site: no site parameter");
   });
 
@@ -879,7 +953,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await until(page, () => cancelled.includes(`${base}/site-search?period=Last30Days`));
     const search = page.locator("content-intelligence-dashboard content-intelligence-site-search");
     await search.locator("table.keywords tbody tr").first().waitFor();
-    assert.deepEqual(cancelled, [`${base}/site-search?period=Last30Days`], "only the slow, stale request");
+    assert.deepEqual(cancelled.filter((c) => !c.includes("/reports/")), [`${base}/site-search?period=Last30Days`], "only the slow, stale request");
   });
 
   await check(`${bundle}: site search tracking that is off says where to turn it on, not zeros (US-1219)`, async (page) => {
@@ -1401,6 +1475,151 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await message.waitFor();
     assert.deepEqual(await message.locator("li").allTextContents(), notConfigured.problems);
     assert.equal(await page.locator(`${panel} .stat, ${panel} .error`).count(), 0);
+  });
+}
+
+// Report sections (Epic 1309, ADR-017): tabs, the editor-first report block and the settings screen.
+for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], ["standalone", "/content-intelligence/api"]]) {
+  const tab = (page, name) => page.locator(`content-intelligence-dashboard [role="tab"]`, { hasText: name });
+
+  await check(`${bundle}: tabs: Overview first, then the site's sections, Settings last for administrators (US-1313)`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Visitors").waitFor();
+    const names = await page.locator(`content-intelligence-dashboard [role="tab"]`).allTextContents();
+    assert.deepEqual(names.map((n) => n.trim()), ["Overview", "Visitors", "Behaviour", "Ecommerce", "Settings"]);
+    assert.equal(await tab(page, "Overview").getAttribute("aria-selected"), "true");
+    await page.locator("content-intelligence-dashboard .stat").first().waitFor();
+    await page.locator("content-intelligence-dashboard .attention li").first().waitFor();
+  });
+
+  await check(`${bundle}: no Settings tab for editors (US-1316)`, async (page) => {
+    await mockApi(page, base, { catalog: { ...catalogResponse, canEditSettings: false } });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Visitors").waitFor();
+    assert.equal(await tab(page, "Settings").count(), 0);
+  });
+
+  await check(`${bundle}: Matomo is asked only for the open tab (US-1313)`, async (page) => {
+    const calls = await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await page.locator("content-intelligence-dashboard .stat").first().waitFor();
+    await page.locator("content-intelligence-dashboard .attention li").first().waitFor();
+    assert.ok(!calls.some((c) => c.includes("/audience") || c.includes("/sources") || c.includes("/reports/report")), calls.join(", "));
+    await tab(page, "Visitors").click();
+    await page.locator("content-intelligence-dashboard content-intelligence-audience").waitFor();
+    await until(page, () => calls.some((c) => c.includes("/reports/report?id=UserCountry.getCity")));
+    assert.ok(!calls.some((c) => c.includes("Actions.getEntryPageUrls")), "other tabs' reports aren't fetched");
+  });
+
+  await check(`${bundle}: a section tab opens with a summary line, its own parts and Matomo's reports (US-1334)`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Visitors").click();
+    const section = page.locator("content-intelligence-dashboard content-intelligence-report-section");
+    const summaryLine = section.locator(".summary");
+    await summaryLine.waitFor();
+    assert.equal((await summaryLine.textContent()).trim(),
+      "Visits rose 20% to 1,200 compared with the previous period. Bounce Rate fell from 45% to 38%.");
+    await section.locator("content-intelligence-audience").waitFor();
+    const cities = section.locator("content-intelligence-report-block").nth(1);
+    await cities.locator("table tbody tr").first().waitFor();
+    assert.equal((await cities.locator("h4").textContent()).trim(), "Cities");
+    assert.match(await cities.locator(".about").textContent(), /Which cities visitors came from\.\s+\(In Matomo: City\)/);
+    assert.match(await cities.locator("tbody tr").first().textContent(), /Stockholm\s+600\s+\(50%\)\s+30%/);
+    const tiles = section.locator("content-intelligence-report-block").first().locator(".tile");
+    await tiles.first().waitFor();
+    assert.match(await tiles.first().textContent(), /Visits\s+1,200\s+\+20% vs previous period/);
+    assert.match(await tiles.nth(1).textContent(), /Bounce Rate\s+38%\s+-7 pts vs previous period/);
+  });
+
+  await check(`${bundle}: Show more asks for up to 100 rows (US-1334)`, async (page) => {
+    const calls = await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Visitors").click();
+    const cities = page.locator("content-intelligence-dashboard content-intelligence-report-block").nth(1);
+    await cities.locator("button.more").click();
+    await until(page, () => calls.some((c) => c.includes("id=UserCountry.getCity&limit=100")));
+  });
+
+  await check(`${bundle}: page rows link to the page and money shows the site's currency (US-1334)`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Behaviour").click();
+    const link = page.locator("content-intelligence-dashboard content-intelligence-report-block a", { hasText: "/about/" });
+    await link.waitFor();
+    assert.equal(await link.getAttribute("href"), "/edit/about");
+    await tab(page, "Ecommerce").click();
+    const row = page.locator("content-intelligence-dashboard content-intelligence-report-block tbody tr", { hasText: "Rain jacket" });
+    await row.waitFor();
+    assert.match(await row.textContent(), /Rain jacket\s+€1,500/);
+  });
+
+  await check(`${bundle}: the open tab is kept in the URL and restored on reload (US-1313)`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Behaviour").click();
+    assert.match(page.url(), /[?&]ci-tab=behaviour/);
+    await page.reload();
+    await tab(page, "Behaviour").waitFor();
+    assert.equal(await tab(page, "Behaviour").getAttribute("aria-selected"), "true");
+  });
+
+  await check(`${bundle}: arrow keys move between tabs`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Overview").focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await tab(page, "Visitors").getAttribute("aria-selected"), "true");
+    await page.keyboard.press("End");
+    assert.equal(await tab(page, "Settings").getAttribute("aria-selected"), "true");
+  });
+
+  await check(`${bundle}: without report sections the dashboard stays one page`, async (page) => {
+    await mockApi(page, base);
+    await page.goto(`${origin}/${bundle}.html`);
+    await page.locator("content-intelligence-dashboard content-intelligence-sources .channel").first().waitFor();
+    assert.equal(await page.locator(`content-intelligence-dashboard [role="tab"]`).count(), 0);
+  });
+
+  await check(`${bundle}: settings list every report with where its state comes from, and save only the changes made (US-1316)`, async (page) => {
+    const saved = [];
+    const calls = await mockApi(page, base, { catalog: catalogResponse, saved });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Settings").click();
+    const settings = page.locator("content-intelligence-dashboard content-intelligence-report-settings");
+    await settings.locator("fieldset").first().waitFor();
+    assert.match(await settings.locator(".missing").textContent(), /Not available in this site's Matomo: Behaviour, Acquisition, Goals, Funnels, Forms, Media, A\/B Tests, Custom Reports, Crashes, AI Assistants/);
+    const resolution = settings.locator("label", { hasText: "Screen sizes" });
+    assert.match(await resolution.textContent(), /Default/);
+    assert.match(await resolution.textContent(), /technical detail/);
+    assert.match(await settings.locator("label", { hasText: "Show the Ecommerce tab" }).textContent(), /appsettings\.json/);
+    assert.equal(await settings.locator("button", { hasText: "Save" }).isDisabled(), true);
+    await resolution.locator("input").check();
+    await settings.locator("button", { hasText: "Save" }).click();
+    await until(page, () => saved.length === 1);
+    assert.deepEqual(saved[0], { overrides: { "Resolution.getResolution": true } });
+    await until(page, () => calls.filter((c) => c.includes("/reports/catalog")).length >= 2);
+    assert.equal(await page.locator(`content-intelligence-dashboard .period-picker, content-intelligence-dashboard select[aria-label="Period"]`).count(), 0);
+  });
+
+  await check(`${bundle}: Reset to defaults removes the site's settings (US-1316)`, async (page) => {
+    const calls = await mockApi(page, base, { catalog: catalogResponse });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Settings").click();
+    const settings = page.locator("content-intelligence-dashboard content-intelligence-report-settings");
+    await settings.locator("button", { hasText: "Reset to defaults" }).click();
+    await until(page, () => calls.some((c) => c.startsWith("DELETE ")));
+  });
+
+  await check(`${bundle}: editors who open the settings URL see them read-only`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse, settings: { ...settingsResponse, canEdit: false } });
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Settings").click();
+    const settings = page.locator("content-intelligence-dashboard content-intelligence-report-settings");
+    await settings.locator("fieldset").first().waitFor();
+    assert.match(await settings.locator(".intro").textContent(), /Only administrators can change them/);
+    assert.equal(await settings.locator("input").first().isDisabled(), true);
   });
 }
 

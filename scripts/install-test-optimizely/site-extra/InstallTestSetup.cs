@@ -9,7 +9,7 @@ namespace InstallTest;
 
 /// <summary>
 /// Install test scaffolding (US-1238), not package setup: lets the CMS create its schema in the
-/// empty SQL Server database, and seeds an editor from INSTALL_TEST_USER / INSTALL_TEST_PASSWORD
+/// empty SQL Server database, and seeds an administrator and an editor from INSTALL_TEST_USER / INSTALL_TEST_PASSWORD
 /// so the test can log in (the template's /Util/Register only answers local requests).
 /// </summary>
 [InitializableModule]
@@ -44,18 +44,26 @@ internal sealed class SeedEditor(IHostApplicationLifetime lifetime, IServiceScop
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         var name = configuration["INSTALL_TEST_USER"]!;
+        // The administrator: WebAdmins maps to CmsEditors and CmsAdmins in the template's appsettings.json.
+        await SeedUserAsync(users, roles, name, "WebAdmins");
+        // An ordinary editor (Epic 1309): may see the dashboard but not change the report settings.
+        await SeedUserAsync(users, roles, $"{name}-editor", "WebEditors");
+    }
+
+    private async Task SeedUserAsync(UserManager<ApplicationUser> users, RoleManager<IdentityRole> roles, string name, string role)
+    {
         if (await users.FindByNameAsync(name) is not null)
         {
-            logger.LogInformation("Install test: editor exists.");
+            logger.LogInformation("Install test: {User} exists.", name);
             return;
         }
-        // WebAdmins maps to CmsEditors (the CmsEdit policy) in the template's appsettings.json.
-        if (!await roles.RoleExistsAsync("WebAdmins"))
-            await roles.CreateAsync(new IdentityRole("WebAdmins"));
+        if (!await roles.RoleExistsAsync(role))
+            await roles.CreateAsync(new IdentityRole(role));
         var user = new ApplicationUser { UserName = name, Email = $"{name}@example.com", IsApproved = true };
         var result = await users.CreateAsync(user, configuration["INSTALL_TEST_PASSWORD"]!);
         if (result.Succeeded)
-            result = await users.AddToRoleAsync(user, "WebAdmins");
-        logger.LogInformation("Install test: editor seeded: {Result}", result.Succeeded ? "yes" : string.Join("; ", result.Errors.Select(e => e.Description)));
+            result = await users.AddToRoleAsync(user, role);
+        logger.LogInformation("Install test: {User} seeded in {Role}: {Result}", name, role,
+            result.Succeeded ? "yes" : string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 }

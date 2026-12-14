@@ -27,6 +27,23 @@ import type { EventsResponse } from "./events.js";
 import type { SiteSearchResponse } from "./site-search.js";
 import type { AudienceResponse } from "./audience.js";
 import { type AttentionList, renderStatusBadge, statusStyles } from "./status.js";
+import type { ApiFetch, ReportCatalogJson } from "./reports.js";
+
+/** The dashboard's own parts (fetched by the dashboard itself), and the tab each belongs to (US-1313). */
+type Part = "analytics" | "attention" | "visits" | "audience" | "topPages" | "events" | "search" | "sources" | "goals";
+
+const PARTS_BY_TAB: Record<string, Part[]> = {
+  overview: ["analytics", "attention", "visits"],
+  visitors: ["audience"],
+  behaviour: ["topPages", "events", "search"],
+  acquisition: ["sources"],
+  goals: ["goals"],
+};
+
+const ALL_PARTS = Object.values(PARTS_BY_TAB).flat();
+
+/** The URL parameter that keeps the open tab, so a reload or a shared link opens it again. */
+const TAB_PARAM = "ci-tab";
 
 interface SiteSummary {
   visits: number;
@@ -98,6 +115,9 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     _attentionState: { state: true },
     _attention: { state: true },
     _attentionError: { state: true },
+    _catalog: { state: true },
+    _catalogState: { state: true },
+    _tab: { state: true },
   };
 
   declare _loadState: LoadState;
@@ -136,6 +156,11 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
   declare _attentionState: LoadState;
   declare _attention: AttentionList | null;
   declare _attentionError: string;
+  /** The site's report sections (ADR-017): one tab each. Null until loaded; without it, one long page. */
+  declare _catalog: ReportCatalogJson | null;
+  declare _catalogState: LoadState;
+  /** The open tab: "overview", a section id, or "settings". */
+  declare _tab: string;
 
   constructor() {
     super();
@@ -173,6 +198,9 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._attentionState = "loading";
     this._attention = null;
     this._attentionError = "";
+    this._catalog = null;
+    this._catalogState = "loading";
+    this._tab = initialTab();
   }
 
   static styles = [
@@ -297,6 +325,39 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
       font-size: 0.85rem;
       margin: 0 0 12px;
     }
+
+    /* Tabs (US-1313): Overview first, then Matomo's sections, Settings last for administrators. */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin: 8px 0 20px;
+      border-bottom: 1px solid var(--uui-color-border, #e0e0e0);
+    }
+
+    .tabs button {
+      padding: 8px 14px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .tabs button[aria-selected="true"] {
+      border-bottom-color: var(--uui-color-interactive, #3544b1);
+      font-weight: bold;
+    }
+
+    .tabs button:focus-visible {
+      outline: 2px solid var(--uui-color-focus, #3879ff);
+      outline-offset: -2px;
+    }
+
+    .tabs .settings-tab {
+      margin-left: auto;
+    }
   `,
   ];
 
@@ -304,16 +365,100 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     super.connectedCallback();
     this.checkSetup();
     this.#fetchLive();
-    this.#fetchAnalytics();
-    this.#fetchTopPages();
-    this.#fetchVisits();
-    this.#fetchSources();
-    this.#fetchGoals();
-    this.#fetchEvents();
-    this.#fetchSearch();
-    this.#fetchAudience();
-    this.#fetchAttention();
     this.#fetchSites();
+    this.#fetchCatalog();
+    this.#fetchParts();
+    this.addEventListener("content-intelligence-settings-saved", this.#onSettingsSaved);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener("content-intelligence-settings-saved", this.#onSettingsSaved);
+  }
+
+  #onSettingsSaved = () => {
+    this.#fetchCatalog();
+  };
+
+  /** Lets report blocks fetch with the CMS's authentication. */
+  #load: ApiFetch = (path, init) => this.apiGet(path, init);
+
+  #catalogRequest = 0;
+
+  async #fetchCatalog() {
+    const request = ++this.#catalogRequest;
+    try {
+      const res = await this.apiGetLatest("catalog", `/reports/catalog${this._site ? `?site=${encodeURIComponent(this._site)}` : ""}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const catalog = (await res.json()) as ReportCatalogJson;
+      if (request !== this.#catalogRequest) return;
+      this._catalog = catalog;
+      this._catalogState = "loaded";
+    } catch {
+      if (request !== this.#catalogRequest) return;
+      // Without sections the dashboard is one page, as before (ADR-017).
+      this._catalog = null;
+      this._catalogState = "error";
+    }
+    this.#fetchParts();
+  }
+
+  /** Whether the dashboard shows tabs: the site has report sections. */
+  get #tabbed() {
+    return !!this._catalog && this._catalog.sections.length > 0;
+  }
+
+  /** The parts fetched for the current period and site. */
+  #fetched = new Set<Part>();
+
+  /**
+   * Fetches the dashboard's own parts that the open tab shows (US-1313: Matomo is queried only for the
+   * open tab), or all of them on the one-page layout. Each part once per period and site.
+   */
+  #fetchParts() {
+    if (this._period === "Custom" && rangeError(this._range)) return;
+    const wanted = this._catalogState === "loading"
+      ? PARTS_BY_TAB.overview
+      : this.#tabbed ? PARTS_BY_TAB[this._tab] ?? [] : ALL_PARTS;
+    for (const part of wanted) {
+      if (this.#fetched.has(part)) continue;
+      this.#fetched.add(part);
+      this.#fetchPart(part);
+    }
+  }
+
+  #fetchPart(part: Part) {
+    switch (part) {
+      case "analytics": return this.#fetchAnalytics();
+      case "attention": return this.#fetchAttention();
+      case "visits": return this.#fetchVisits();
+      case "audience": return this.#fetchAudience();
+      case "topPages": return this.#fetchTopPages();
+      case "events": return this.#fetchEvents();
+      case "search": return this.#fetchSearch();
+      case "sources": return this.#fetchSources();
+      case "goals": return this.#fetchGoals();
+    }
+  }
+
+  #selectTab(tab: string) {
+    if (tab === this._tab) return;
+    this._tab = tab;
+    saveTab(tab);
+    this.#fetchParts();
+  }
+
+  #onTabKey(e: KeyboardEvent, tabs: string[]) {
+    const i = tabs.indexOf(this._tab);
+    const next = e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length]
+      : e.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length]
+      : e.key === "Home" ? tabs[0]
+      : e.key === "End" ? tabs[tabs.length - 1]
+      : undefined;
+    if (!next) return;
+    e.preventDefault();
+    this.#selectTab(next);
+    this.updateComplete.then(() => (this.renderRoot.querySelector(`[data-tab="${next}"]`) as HTMLElement | null)?.focus());
   }
 
   async #fetchSites() {
@@ -328,6 +473,9 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
   #onSiteChange(e: Event) {
     this._site = (e.target as HTMLSelectElement).value;
     this.#fetchLive();
+    this.#fetched.clear();
+    this._catalogState = "loading";
+    this.#fetchCatalog();
     this.#fetchPeriod();
   }
 
@@ -366,20 +514,16 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     return periodQuery(this._period, this._range) + this.#siteQuery;
   }
 
-  /** Refetches everything that depends on the period; nothing while a custom range is invalid (the picker says why). */
+  /**
+   * Refetches what depends on the period for the open tab; other tabs fetch when opened. Nothing while
+   * a custom range is invalid (the picker says why). Report blocks refetch themselves when the query changes.
+   */
   #fetchPeriod() {
     if (this._period === "Custom" && rangeError(this._range)) return;
     this._loadState = "loading";
     this._topPagesState = "loading";
-    this.#fetchAnalytics();
-    this.#fetchTopPages();
-    this.#fetchVisits();
-    this.#fetchSources();
-    this.#fetchGoals();
-    this.#fetchEvents();
-    this.#fetchSearch();
-    this.#fetchAudience();
-    this.#fetchAttention();
+    this.#fetched.clear();
+    this.#fetchParts();
   }
 
   #attentionRequest = 0;
@@ -630,94 +774,215 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     ];
   }
 
+  #renderSummary() {
+    return this._loadState === "loading"
+      ? html`<p class="muted">Loading analytics&hellip;</p>`
+      : this._loadState === "error"
+      ? html`<p class="error">Could not load analytics: ${this._errorMessage}</p>`
+      : html`
+          ${this._summary!.previous ? html`<p class="muted compare-note">${comparisonNote(this._period, this._range)}</p>` : ""}
+          ${renderStats(this.#stats(this._summary!))}
+        `;
+  }
+
+  #renderVisits() {
+    return this._visitsState === "error"
+      ? html`<p class="error">Could not load visits over time: ${this._visitsError}</p>`
+      : this._visits === null
+      ? html`<p class="muted">Loading visits over time&hellip;</p>`
+      : html`<content-intelligence-visits-chart .series=${this._visits}
+          ?loading=${this._visitsState === "loading"}></content-intelligence-visits-chart>`;
+  }
+
+  #renderSources() {
+    return this._sourcesState === "error"
+      ? html`<p class="error">Could not load traffic sources: ${this._sourcesError}</p>`
+      : this._sources === null
+      ? html`<p class="muted">Loading traffic sources&hellip;</p>`
+      : html`<content-intelligence-sources .sources=${this._sources}
+          ?loading=${this._sourcesState === "loading"}></content-intelligence-sources>`;
+  }
+
+  #renderGoals() {
+    return this._goalsState === "error"
+      ? html`<p class="error">Could not load goals: ${this._goalsError}</p>`
+      : this._goals === null
+      ? html`<p class="muted">Loading goals&hellip;</p>`
+      : html`<content-intelligence-goals .goals=${this._goals} ?loading=${this._goalsState === "loading"}></content-intelligence-goals>`;
+  }
+
+  #renderEvents() {
+    return this._eventsState === "error"
+      ? html`<p class="error">Could not load events: ${this._eventsError}</p>`
+      : this._events === null
+      ? html`<p class="muted">Loading events&hellip;</p>`
+      : html`<content-intelligence-events .events=${this._events} ?loading=${this._eventsState === "loading"}></content-intelligence-events>`;
+  }
+
+  #renderSearch() {
+    return this._searchState === "error"
+      ? html`<p class="error">Could not load site search: ${this._searchError}</p>`
+      : this._search === null
+      ? html`<p class="muted">Loading site search&hellip;</p>`
+      : html`<content-intelligence-site-search .search=${this._search} ?loading=${this._searchState === "loading"}></content-intelligence-site-search>`;
+  }
+
+  #renderAudience() {
+    return this._audienceState === "error"
+      ? html`<p class="error">Could not load devices and locations: ${this._audienceError}</p>`
+      : this._audience === null
+      ? html`<p class="muted">Loading devices and locations&hellip;</p>`
+      : html`<content-intelligence-audience .audience=${this._audience} ?loading=${this._audienceState === "loading"}></content-intelligence-audience>`;
+  }
+
+  #renderTopPages() {
+    return this._topPagesState === "loading"
+      ? html`<p class="muted">Loading top pages&hellip;</p>`
+      : this._topPagesState === "error"
+      ? html`<p class="error">Could not load top pages: ${this._topPagesError}</p>`
+      : this._topPages.length === 0
+      ? html`<p class="muted">No page traffic for this period.</p>`
+      : html`
+          <table class="top-pages">
+            <thead>
+              <tr>
+                <th>URL</th>
+                <th class="numeric">Page views</th>
+                <th class="numeric">Unique visitors</th>
+                <th class="numeric">Bounce rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${this._topPages.map(
+                (p) => html`
+                  <tr>
+                    <td>${p.url}</td>
+                    <td class="numeric">${p.pageViews.toLocaleString()}</td>
+                    <td class="numeric">${p.uniqueVisitors === null ? renderNotAvailable(NO_UNIQUE_VISITORS) : p.uniqueVisitors.toLocaleString()}</td>
+                    <td class="numeric">${p.bounceRate.toFixed(1)}%</td>
+                  </tr>
+                `
+              )}
+            </tbody>
+          </table>
+        `;
+  }
+
+  /** The dashboard's own parts a section's tab shows above Matomo's reports (US-1313). */
+  #renderOwnParts(tab: string) {
+    switch (tab) {
+      case "visitors":
+        return html`<h2>Devices and locations</h2>${this.#renderAudience()}`;
+      case "behaviour":
+        return html`<h2>Top pages</h2>${this.#renderTopPages()}
+          <h2>Events</h2>${this.#renderEvents()}
+          <h2>Site search</h2>${this.#renderSearch()}`;
+      case "acquisition":
+        return html`<h2>Traffic sources</h2>${this.#renderSources()}`;
+      case "goals":
+        return html`<h2>Goals</h2>${this.#renderGoals()}`;
+      default:
+        return "";
+    }
+  }
+
+  #renderOverview() {
+    return html`
+      ${this.#renderLive()}
+      ${this.#renderSummary()}
+      <h2>Needs attention</h2>
+      ${this.#renderAttention()}
+      <h2>Visits over time</h2>
+      ${this.#renderVisits()}
+    `;
+  }
+
+  #renderTabs() {
+    const catalog = this._catalog!;
+    const tabs = [
+      { id: "overview", name: "Overview" },
+      ...catalog.sections.map((s) => ({ id: s.id, name: s.name })),
+      ...(catalog.canEditSettings ? [{ id: "settings", name: "Settings" }] : []),
+    ];
+    const ids = tabs.map((t) => t.id);
+    const active = ids.includes(this._tab) ? this._tab : "overview";
+    const section = catalog.sections.find((s) => s.id === active);
+    return html`
+      <div class="tabs" role="tablist" aria-label="Report sections">
+        ${tabs.map((t) => html`<button role="tab" id="tab-${t.id}" data-tab=${t.id} class=${t.id === "settings" ? "settings-tab" : ""}
+          aria-selected=${t.id === active} aria-controls="panel" tabindex=${t.id === active ? 0 : -1}
+          @click=${() => this.#selectTab(t.id)} @keydown=${(e: KeyboardEvent) => this.#onTabKey(e, ids)}>${t.name}</button>`)}
+      </div>
+      <div role="tabpanel" id="panel" aria-labelledby="tab-${active}">
+        ${active === "overview"
+          ? this.#renderOverview()
+          : active === "settings"
+          ? html`<content-intelligence-report-settings .site=${this._site} .load=${this.#load}></content-intelligence-report-settings>`
+          : section
+          ? html`<content-intelligence-report-section .section=${section} .query=${this.#query} .load=${this.#load}>
+              ${this.#renderOwnParts(active)}
+            </content-intelligence-report-section>`
+          : ""}
+      </div>
+    `;
+  }
+
+  /** The one-page layout, when the site has no report sections (or they couldn't be loaded). */
+  #renderOnePage() {
+    return html`
+      ${this.#renderOverview()}
+      <h2>Traffic sources</h2>
+      ${this.#renderSources()}
+      <h2>Goals</h2>
+      ${this.#renderGoals()}
+      <h2>Events</h2>
+      ${this.#renderEvents()}
+      <h2>Site search</h2>
+      ${this.#renderSearch()}
+      <h2>Devices and locations</h2>
+      ${this.#renderAudience()}
+      <h2>Top pages</h2>
+      ${this.#renderTopPages()}
+    `;
+  }
+
   render() {
     if (this._setupProblems.length) return html`<h1>Content Intelligence</h1>${renderNotConfigured(this._setupProblems)}`;
     return html`
       <h1>Content Intelligence</h1>
       ${renderSetupWarnings(this._setupWarnings)}
       ${this.#renderSitePicker()}
-      ${this.#renderLive()}
-      ${renderPeriodPicker(this._period, this._range, (p) => this.#onPeriodChange(p), (r) => this.#onRangeChange(r))}
-      ${this._loadState === "loading"
-        ? html`<p class="muted">Loading analytics&hellip;</p>`
-        : this._loadState === "error"
-        ? html`<p class="error">Could not load analytics: ${this._errorMessage}</p>`
-        : html`
-            ${this._summary!.previous ? html`<p class="muted compare-note">${comparisonNote(this._period, this._range)}</p>` : ""}
-            ${renderStats(this.#stats(this._summary!))}
-          `}
-      <h2>Needs attention</h2>
-      ${this.#renderAttention()}
-      <h2>Visits over time</h2>
-      ${this._visitsState === "error"
-        ? html`<p class="error">Could not load visits over time: ${this._visitsError}</p>`
-        : this._visits === null
-        ? html`<p class="muted">Loading visits over time&hellip;</p>`
-        : html`<content-intelligence-visits-chart .series=${this._visits}
-            ?loading=${this._visitsState === "loading"}></content-intelligence-visits-chart>`}
-      <h2>Traffic sources</h2>
-      ${this._sourcesState === "error"
-        ? html`<p class="error">Could not load traffic sources: ${this._sourcesError}</p>`
-        : this._sources === null
-        ? html`<p class="muted">Loading traffic sources&hellip;</p>`
-        : html`<content-intelligence-sources .sources=${this._sources}
-            ?loading=${this._sourcesState === "loading"}></content-intelligence-sources>`}
-      <h2>Goals</h2>
-      ${this._goalsState === "error"
-        ? html`<p class="error">Could not load goals: ${this._goalsError}</p>`
-        : this._goals === null
-        ? html`<p class="muted">Loading goals&hellip;</p>`
-        : html`<content-intelligence-goals .goals=${this._goals} ?loading=${this._goalsState === "loading"}></content-intelligence-goals>`}
-      <h2>Events</h2>
-      ${this._eventsState === "error"
-        ? html`<p class="error">Could not load events: ${this._eventsError}</p>`
-        : this._events === null
-        ? html`<p class="muted">Loading events&hellip;</p>`
-        : html`<content-intelligence-events .events=${this._events} ?loading=${this._eventsState === "loading"}></content-intelligence-events>`}
-      <h2>Site search</h2>
-      ${this._searchState === "error"
-        ? html`<p class="error">Could not load site search: ${this._searchError}</p>`
-        : this._search === null
-        ? html`<p class="muted">Loading site search&hellip;</p>`
-        : html`<content-intelligence-site-search .search=${this._search} ?loading=${this._searchState === "loading"}></content-intelligence-site-search>`}
-      <h2>Devices and locations</h2>
-      ${this._audienceState === "error"
-        ? html`<p class="error">Could not load devices and locations: ${this._audienceError}</p>`
-        : this._audience === null
-        ? html`<p class="muted">Loading devices and locations&hellip;</p>`
-        : html`<content-intelligence-audience .audience=${this._audience} ?loading=${this._audienceState === "loading"}></content-intelligence-audience>`}
-      <h2>Top pages</h2>
-      ${this._topPagesState === "loading"
-        ? html`<p class="muted">Loading top pages&hellip;</p>`
-        : this._topPagesState === "error"
-        ? html`<p class="error">Could not load top pages: ${this._topPagesError}</p>`
-        : this._topPages.length === 0
-        ? html`<p class="muted">No page traffic for this period.</p>`
-        : html`
-            <table class="top-pages">
-              <thead>
-                <tr>
-                  <th>URL</th>
-                  <th class="numeric">Page views</th>
-                  <th class="numeric">Unique visitors</th>
-                  <th class="numeric">Bounce rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${this._topPages.map(
-                  (p) => html`
-                    <tr>
-                      <td>${p.url}</td>
-                      <td class="numeric">${p.pageViews.toLocaleString()}</td>
-                      <td class="numeric">${p.uniqueVisitors === null ? renderNotAvailable(NO_UNIQUE_VISITORS) : p.uniqueVisitors.toLocaleString()}</td>
-                      <td class="numeric">${p.bounceRate.toFixed(1)}%</td>
-                    </tr>
-                  `
-                )}
-              </tbody>
-            </table>
-          `}
+      ${this._tab === "settings" && this.#tabbed
+        ? ""
+        : renderPeriodPicker(this._period, this._range, (p) => this.#onPeriodChange(p), (r) => this.#onRangeChange(r))}
+      ${this._catalogState === "loading"
+        ? this.#renderOverview()
+        : this.#tabbed
+        ? this.#renderTabs()
+        : this.#renderOnePage()}
     `;
   }
 }
 
+
+
+/** The tab in the URL (US-1313), or Overview. */
+function initialTab(): string {
+  try {
+    return new URL(window.location.href).searchParams.get(TAB_PARAM) || "overview";
+  } catch {
+    return "overview";
+  }
+}
+
+/** Keeps the open tab in the URL without a navigation, so a reload or a link opens it again. */
+function saveTab(tab: string) {
+  try {
+    const url = new URL(window.location.href);
+    if (tab === "overview") url.searchParams.delete(TAB_PARAM);
+    else url.searchParams.set(TAB_PARAM, tab);
+    window.history.replaceState(window.history.state, "", url);
+  } catch {
+    // The tab still works; it just isn't kept in the URL.
+  }
+}

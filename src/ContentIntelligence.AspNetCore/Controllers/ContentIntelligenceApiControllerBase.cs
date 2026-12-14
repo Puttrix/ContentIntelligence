@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using ContentIntelligence.Application.Events;
+using ContentIntelligence.Application.Reports;
 using ContentIntelligence.Application.Status;
 using ContentIntelligence.Core;
 using ContentIntelligence.Core.Models;
@@ -751,6 +752,261 @@ public abstract class ContentIntelligenceApiControllerBase(
         {
             return default;
         }
+    }
+
+    /// <summary>
+    /// Whether the signed-in user may change the report settings (ADR-017: administrators). The CMS
+    /// adapters override this; nobody can by default.
+    /// </summary>
+    protected virtual bool CanEditReportSettings => false;
+
+    /// <summary>
+    /// The report sections the dashboard shows as tabs (ADR-017, US-1312/US-1313): the site's catalogue
+    /// with hidden sections and reports left out. <c>canEditSettings</c> tells the dashboard whether to
+    /// offer the settings screen. Empty <c>sections</c> when the analytics tool has no report catalogue.
+    /// </summary>
+    [HttpGet("reports/catalog")]
+    public async Task<IActionResult> GetReportCatalog([FromQuery] string? site = null, CancellationToken cancellationToken = default)
+    {
+        if (!TryReports(site, out var siteKey, out var reports, out var invalid))
+            return invalid;
+        try
+        {
+            var resolved = await ResolveVisibilityAsync(siteKey, reports, cancellationToken);
+            var visible = ReportVisibility.Visible(resolved);
+            return Ok(new
+            {
+                site = siteKey,
+                canEditSettings = CanEditReportSettings,
+                sections = visible.Sections.Select(section => new
+                {
+                    id = section.Id,
+                    name = section.Name,
+                    reports = section.Reports.Select(ReportJson),
+                }),
+            });
+        }
+        catch (Exception ex)
+        {
+            return Unavailable(ex);
+        }
+    }
+
+    /// <summary>Most rows <c>reports/report</c> returns (the dashboard's Show more).</summary>
+    public const int MaxReportRows = 100;
+
+    /// <summary>
+    /// One report's figures for the period (ADR-017, US-1334): <c>rows</c> (top <c>limit</c>, each with
+    /// its <c>share</c> of the main figure and, for page reports, <c>editUrl</c> to the CMS page),
+    /// <c>totals</c>, and with <c>compare=true</c> the comparable earlier window's <c>previousTotals</c>
+    /// (US-1145; null when it couldn't be fetched). Only visible reports of the site's catalogue can be
+    /// fetched: anything else is 404, so hidden reports are never requested from the analytics tool.
+    /// </summary>
+    [HttpGet("reports/report")]
+    public async Task<IActionResult> GetReport(
+        [FromQuery] string? id,
+        [FromQuery(Name = "period")] AnalyticsPeriod preset = AnalyticsPeriod.Today,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
+        [FromQuery] string? site = null,
+        [FromQuery] int limit = 10,
+        [FromQuery] bool compare = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryReadPeriod(preset, from, to, out var period, out var invalid)
+            || !TryReports(site, out var siteKey, out var reports, out invalid))
+            return invalid;
+        if (string.IsNullOrWhiteSpace(id) || id.Length > 300)
+            return BadRequest(new { error = "id is required" });
+        if (reports is null)
+            return NotFound(new { error = $"unknown report: {id}" });
+        var rows = Math.Clamp(limit, 1, MaxReportRows);
+        try
+        {
+            var resolved = await ResolveVisibilityAsync(siteKey, reports, cancellationToken);
+            if (!ReportVisibility.IsVisible(resolved, id))
+                return NotFound(new { error = $"unknown or hidden report: {id}" });
+
+            var previousTask = compare
+                ? OrNullOnFailure(() => reports.GetReportAsync(id, period, PeriodWindow.Previous, rows, cancellationToken))
+                : Task.FromResult<ReportData?>(null);
+            var data = await reports.GetReportAsync(id, period, PeriodWindow.Current, rows, cancellationToken);
+            var previous = await previousTask;
+            var links = data.Report.LinksToPages ? editLinks : null;
+            return Ok(new
+            {
+                report = ReportJson(data.Report),
+                currency = data.Currency,
+                hasMore = data.HasMore,
+                totals = data.Totals,
+                previousTotals = previous?.Totals,
+                rows = data.Rows.Select(r => new
+                {
+                    label = r.Label,
+                    values = r.Values,
+                    share = r.Share,
+                    editUrl = links is not null && r.Label.StartsWith('/') ? links.EditUrlFor(r.Label) : null,
+                }),
+            });
+        }
+        catch (Exception ex)
+        {
+            return Unavailable(ex);
+        }
+    }
+
+    /// <summary>
+    /// The settings screen (ADR-017, US-1316/US-1317): every section and report of the site's catalogue,
+    /// shown or not, and where that comes from (<c>default</c>, <c>config</c>, <c>siteConfig</c>,
+    /// <c>settings</c>). <c>canEdit</c> is false for users who aren't administrators, and when no store
+    /// for settings is registered.
+    /// </summary>
+    [HttpGet("reports/settings")]
+    public async Task<IActionResult> GetReportSettings([FromQuery] string? site = null, CancellationToken cancellationToken = default)
+    {
+        if (!TryReports(site, out var siteKey, out var reports, out var invalid))
+            return invalid;
+        try
+        {
+            return Ok(await SettingsJsonAsync(siteKey, reports, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            return Unavailable(ex);
+        }
+    }
+
+    /// <summary>The body of <c>PUT reports/settings</c>: section or report id to shown (true) or hidden (false).</summary>
+    public sealed record ReportSettingsRequest(Dictionary<string, bool>? Overrides);
+
+    /// <summary>
+    /// Saves the site's overrides (ADR-017), replacing earlier ones: administrators only (403 otherwise).
+    /// Ids that aren't in the site's catalogue are ignored. An empty set goes back to the defaults.
+    /// </summary>
+    [HttpPut("reports/settings")]
+    public async Task<IActionResult> PutReportSettings([FromBody] ReportSettingsRequest? body, [FromQuery] string? site = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryReports(site, out var siteKey, out var reports, out var invalid))
+            return invalid;
+        if (!CanEditReportSettings)
+            return StatusCode(403, new { error = "Only administrators can change the report settings" });
+        if (SettingsStore is not { } store)
+            return StatusCode(501, new { error = "No store for report settings is registered" });
+        try
+        {
+            var catalog = reports is null ? ReportCatalog.Empty : await reports.GetCatalogAsync(cancellationToken);
+            var known = catalog.Sections.Select(s => s.Id).Concat(catalog.Sections.SelectMany(s => s.Reports).Select(r => r.Id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var overrides = (body?.Overrides ?? []).Where(o => known.Contains(o.Key)).ToDictionary(o => o.Key, o => o.Value);
+            await store.SaveAsync(siteKey, overrides, cancellationToken);
+            return Ok(await SettingsJsonAsync(siteKey, reports, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            return Unavailable(ex);
+        }
+    }
+
+    /// <summary>Removes the site's overrides (ADR-017): back to the config and built-in defaults. Administrators only.</summary>
+    [HttpDelete("reports/settings")]
+    public async Task<IActionResult> DeleteReportSettings([FromQuery] string? site = null, CancellationToken cancellationToken = default)
+    {
+        if (!TryReports(site, out var siteKey, out var reports, out var invalid))
+            return invalid;
+        if (!CanEditReportSettings)
+            return StatusCode(403, new { error = "Only administrators can change the report settings" });
+        if (SettingsStore is not { } store)
+            return StatusCode(501, new { error = "No store for report settings is registered" });
+        try
+        {
+            await store.SaveAsync(siteKey, new Dictionary<string, bool>(), cancellationToken);
+            return Ok(await SettingsJsonAsync(siteKey, reports, cancellationToken));
+        }
+        catch (Exception ex)
+        {
+            return Unavailable(ex);
+        }
+    }
+
+    private IReportSettingsStore? SettingsStore =>
+        HttpContext?.RequestServices.GetService(typeof(IReportSettingsStore)) as IReportSettingsStore;
+
+    private ReportVisibilityOptions? VisibilityOptions =>
+        (HttpContext?.RequestServices.GetService(typeof(IOptions<ReportVisibilityOptions>)) as IOptions<ReportVisibilityOptions>)?.Value;
+
+    private async Task<IReadOnlyList<SectionVisibility>> ResolveVisibilityAsync(string siteKey, IAnalyticsReports? reports, CancellationToken cancellationToken)
+    {
+        if (reports is null)
+            return [];
+        var catalogTask = reports.GetCatalogAsync(cancellationToken);
+        var overrides = SettingsStore is { } store ? await store.GetAsync(siteKey, cancellationToken) : null;
+        return ReportVisibility.Resolve(await catalogTask, VisibilityOptions, siteKey, overrides);
+    }
+
+    private async Task<object> SettingsJsonAsync(string siteKey, IAnalyticsReports? reports, CancellationToken cancellationToken)
+    {
+        var resolved = await ResolveVisibilityAsync(siteKey, reports, cancellationToken);
+        static string Source(VisibilitySource source) => JsonNamingPolicy.CamelCase.ConvertName(source.ToString());
+        return new
+        {
+            site = siteKey,
+            canEdit = CanEditReportSettings && SettingsStore is not null,
+            sections = resolved.Select(s => new
+            {
+                id = s.Section.Id,
+                name = s.Section.Name,
+                visible = s.State.Visible,
+                source = Source(s.State.Source),
+                reports = s.Reports.Select(r => new
+                {
+                    id = r.Report.Id,
+                    name = r.Report.Name,
+                    originalName = r.Report.OriginalName,
+                    group = r.Report.Group,
+                    description = r.Report.Description,
+                    visible = r.State.Visible,
+                    source = Source(r.State.Source),
+                    hiddenByDefault = r.Report.HiddenByDefault,
+                    hiddenReason = r.Report.HiddenReason,
+                }),
+            }),
+        };
+    }
+
+    private static object ReportJson(ReportInfo r) => new
+    {
+        id = r.Id,
+        sectionId = r.SectionId,
+        group = r.Group,
+        name = r.Name,
+        originalName = r.OriginalName,
+        description = r.Description,
+        single = r.Single,
+        dimension = r.Dimension,
+        linksToPages = r.LinksToPages,
+        metrics = r.Metrics.Select(m => new { id = m.Id, name = m.Name, kind = m.Kind.ToString().ToLowerInvariant(), description = m.Description }),
+    };
+
+    /// <summary>
+    /// The site's key and its report sections; <paramref name="reports"/> is null when the analytics tool
+    /// has no report catalogue (or isn't configured). 400 for an unknown site key.
+    /// </summary>
+    private bool TryReports(string? site, out string siteKey, out IAnalyticsReports? reports, out IActionResult invalid)
+    {
+        invalid = null!;
+        reports = null;
+        var all = sites?.Sites ?? [];
+        var match = site is null ? all.FirstOrDefault() : all.FirstOrDefault(s => s.Key == site);
+        if (site is not null && match is null)
+        {
+            siteKey = site;
+            invalid = BadRequest(new { error = $"unknown site: {site}" });
+            return false;
+        }
+        siteKey = match?.Key ?? "default";
+        reports = match is null ? null : sites!.ReportsFor(match);
+        return true;
     }
 
     /// <summary>
