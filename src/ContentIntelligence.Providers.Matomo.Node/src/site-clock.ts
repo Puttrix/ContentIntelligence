@@ -105,6 +105,33 @@ function sameDaysLastMonth(today: PlainDate) {
   return range(start, end);
 }
 
+const firstOfMonth = (day: PlainDate): PlainDate => ({ ...day, day: 1 });
+
+/** The 1st of the month `months` before (or after, when positive) `day`'s month. */
+function addMonths(day: PlainDate, months: number): PlainDate {
+  const index = day.year * 12 + (day.month - 1) + months;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1, day: 1 };
+}
+
+/** Matomo's weeks run Monday to Sunday. */
+function mondayOf(day: PlainDate): PlainDate {
+  const weekday = new Date(Date.UTC(day.year, day.month - 1, day.day)).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/**
+ * Matomo's period/date for Last week and Last month (US-1381), given the site's today: a day in the
+ * week or month before. Not Matomo's "lastMonth", which is today minus a month with PHP's strtotime
+ * and lands in this month on the 29th-31st (31 March - 1 month = 3 March).
+ */
+export function calendarWindow(period: "LastWeek" | "LastMonth", today: PlainDate): { period: string; date: string } {
+  return period === "LastWeek"
+    ? { period: "week", date: formatDate(addDays(today, -7)) }
+    : { period: "month", date: formatDate(addMonths(today, -1)) };
+}
+
+export const isCalendar = (period: AnalyticsPeriod): period is "LastWeek" | "LastMonth" => period === "LastWeek" || period === "LastMonth";
+
 /** Matomo's period/date for the window before `period`, given the site's today. */
 export function previousWindow(period: AnalyticsPeriod, today: PlainDate): { period: string; date: string } {
   switch (period) {
@@ -118,10 +145,17 @@ export function previousWindow(period: AnalyticsPeriod, today: PlainDate): { per
       return range(addDays(today, -60), addDays(today, -31));
     case "ThisMonth":
       return sameDaysLastMonth(today);
+    case "LastWeek":
+      return { period: "week", date: formatDate(addDays(today, -14)) };
+    case "LastMonth":
+      return { period: "month", date: formatDate(addMonths(today, -2)) };
   }
 }
 
-/** The days a period covers (US-1148): Last 7/30 days end yesterday (US-1144), This month runs from the 1st to today. */
+/**
+ * The days a period covers (US-1148): Last 7/30 days end yesterday (US-1144), This month runs from
+ * the 1st to today, Last week and Last month are the previous calendar week and month (US-1381).
+ */
 export function periodDays(period: AnalyticsPeriod, today: PlainDate): { from: PlainDate; to: PlainDate } {
   switch (period) {
     case "Today":
@@ -133,6 +167,10 @@ export function periodDays(period: AnalyticsPeriod, today: PlainDate): { from: P
     case "Last30Days":
       return { from: addDays(today, -30), to: addDays(today, -1) };
     case "ThisMonth":
-      return { from: { ...today, day: 1 }, to: today };
+      return { from: firstOfMonth(today), to: today };
+    case "LastWeek":
+      return { from: addDays(mondayOf(today), -7), to: addDays(mondayOf(today), -1) };
+    case "LastMonth":
+      return { from: addMonths(today, -1), to: addDays(firstOfMonth(today), -1) };
   }
 }

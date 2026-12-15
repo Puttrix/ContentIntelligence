@@ -417,6 +417,21 @@ public class ContentIntelligenceApiControllerBaseTests
     }
 
     [Fact]
+    public async Task Matomos_time_limit_has_its_own_code_and_says_what_to_try()
+    {
+        var logs = new CapturingLoggerFactory();
+        var provider = new FakeAnalyticsProvider(fail: true, error: new AnalyticsTimeLimitException());
+
+        var result = await WithLogging(new TestController(provider), logs).GetAnalytics();
+
+        Assert.Equal(503, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(
+            """{"error":"Analytics unavailable","code":"matomoTimeLimit","detail":"Matomo took too long to build this report. Try a shorter period, or ask your Matomo administrator to process reports by cron."}""",
+            Json(result));
+        Assert.Empty(logs.Entries); // the provider has logged the report and period
+    }
+
+    [Fact]
     public async Task Settings_that_are_not_configured_still_list_their_problems()
     {
         var provider = new FakeAnalyticsProvider(fail: true, error: new AnalyticsNotConfiguredException(["ContentIntelligence:Matomo:BaseUrl is missing."]));
@@ -580,6 +595,17 @@ public class ContentIntelligenceApiControllerBaseTests
             .GetPage("/about/", AnalyticsPeriod.Today, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 10));
 
         Assert.Contains("""{"code":"visits-steady","level":"healthy","text":"Visits steady vs the previous 10 days (\u002B13%)."}""", Json(result));
+    }
+
+    [Theory]
+    [InlineData(AnalyticsPeriod.LastWeek, "the week before")]
+    [InlineData(AnalyticsPeriod.LastMonth, "the month before")]
+    public async Task GetPage_last_week_and_last_month_are_finished_periods(AnalyticsPeriod period, string window)
+    {
+        // US-1381: compared with the whole earlier week or month, with no allowance for today.
+        var result = await new TestController(new FakeAnalyticsProvider { SiteNow = SiteMorning }).GetPage("/about/", period);
+
+        Assert.Contains($$"""{"code":"visits-steady","level":"healthy","text":"Visits steady vs {{window}} (\u002B13%)."}""", Json(result));
     }
 
     [Fact]

@@ -16,6 +16,9 @@ await new Promise((r) => proxy.listen(8090, "127.0.0.1", r));
 proxy.unref();
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, ignoreHTTPSErrors: true });
+// Live Matomo builds a range the first time it is asked each day, which can take over 30 seconds,
+// so waits and API requests allow 120 seconds, as the slowest checks here already did.
+page.context().setDefaultTimeout(120000);
 const errors = [];
 const errorDetails = [];
 page.on("pageerror", (e) => { errors.push(e.message); errorDetails.push(`${e.message} at ${page.url()}\n${(e.stack ?? "").split("\n").slice(1, 4).join("\n")}`); });
@@ -23,16 +26,33 @@ page.on("pageerror", (e) => { errors.push(e.message); errorDetails.push(`${e.mes
 const failedCalls = [], consoleErrors = [];
 page.on("response", (r) => { if (/content-intelligence/.test(r.url()) && r.status() >= 400) failedCalls.push(`${r.status()} ${r.url()}`); });
 page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
-/** POSTs a Matomo Reporting API call (token in the body) for the last 30 days up to yesterday. */
+/**
+ * POSTs a Matomo Reporting API call (token in the body) for the last 30 days up to yesterday.
+ * While Matomo builds a range it can answer with its HTML error page instead of JSON (a proxy
+ * timeout), so that is tried again, up to three times.
+ */
 async function matomo(params) {
-  const res = await fetch(`${MATOMO_URL.replace(/\/$/, "")}/index.php`, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ module: "API", idSite: MATOMO_SITE_ID, period: "range", date: "previous30", format: "JSON",
-      token_auth: MATOMO_TOKEN, ...params }),
-  });
-  return res.json();
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`${MATOMO_URL.replace(/\/$/, "")}/index.php`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ module: "API", idSite: MATOMO_SITE_ID, period: "range", date: "previous30", format: "JSON",
+        token_auth: MATOMO_TOKEN, ...params }),
+    });
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      if (attempt === 3) throw new Error(`Matomo ${params.method}: no JSON after 3 tries (HTTP ${res.status})`);
+      await new Promise((r) => setTimeout(r, 10000));
+    }
+  }
 }
+// US-1381: the dashboard and the Insights tab open on Last month: Matomo's period=month for a day
+// in the previous calendar month. The 1st of last month in UTC, which is the site's last month
+// except in the first hours of a month.
+const now = new Date();
+const LAST_MONTH = { period: "month", date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 10) };
 
 try {
   // The backoffice loads the package manifests itself after login; keep those answers.
@@ -98,12 +118,13 @@ try {
     await values.first().waitFor({ timeout: 120000 });
     assert.equal(await values.count(), 6);
     const visits = Number((await values.first().textContent()).replace(/\D/g, ""));
-    const m = await matomo({ method: "VisitsSummary.get" });
-    assert.equal(visits, m.nb_visits, "Last 30 days visits");
+    assert.equal(await dashboard.locator("select").first().inputValue(), "LastMonth", "the dashboard opens on Last month (US-1381)");
+    const m = await matomo({ method: "VisitsSummary.get", ...LAST_MONTH });
+    assert.equal(visits, m.nb_visits, "Last month visits");
     // Top pages are on the Behaviour tab since Epic 1309 (the one-page layout when there are no tabs).
     const behaviour = dashboard.locator("[role=tab]", { hasText: "Behaviour" });
     if (await behaviour.count()) await behaviour.first().click();
-    await dashboard.locator("table.top-pages tbody tr").first().waitFor({ timeout: 60000 });
+    await dashboard.locator("table.top-pages tbody tr").first().waitFor({ timeout: 120000 });
     assert.equal(await dashboard.locator(".error, .not-configured").count(), 0, "no errors");
     // US-1231: a notice only when the token can do more than view (EXPECT_TOKEN_WARNING=1).
     if (process.env.EXPECT_TOKEN_WARNING === "1") {
@@ -114,7 +135,14 @@ try {
       assert.equal(await dashboard.locator(".setup-warning").count(), 0, "no token warning for a view-only token");
       console.log("ok   - no token warning on the dashboard (view-only token)");
     }
-    console.log(`ok   - with three settings, the dashboard shows live data: ${visits} visits in the last 30 days (Matomo agrees)`);
+    console.log(`ok   - with three settings, the dashboard opens on Last month and shows live data: ${visits} visits in ${LAST_MONTH.date.slice(0, 7)} (Matomo agrees)`);
+
+    // US-1381: Last week through the package's API is Matomo's previous Monday-Sunday week.
+    const week = await (await page.request.get(`${base}/umbraco/api/content-intelligence/analytics?period=LastWeek`, { headers: { Authorization: "Bearer [redacted]" } })).json();
+    const mWeek = await matomo({ method: "VisitsSummary.get", period: "week", date: "lastWeek" });
+    assert.equal(week.visits, mWeek.nb_visits, "Last week visits");
+    assert.equal(week.uniqueVisitors, mWeek.nb_uniq_visitors ?? null, "Last week unique visitors");
+    console.log(`ok   - Last week through the API: ${week.visits} visits, ${week.uniqueVisitors} unique visitors (Matomo agrees)`);
 
     // The Insights tab of the sample site's home page ("/"), with that page's live Matomo figures.
     const H = { Authorization: "Bearer [redacted]" };
@@ -128,15 +156,15 @@ try {
     // Matomo's own answer for the same page and period: a row labelled with the path, or none.
     const path = (await panel.locator(".page-url").textContent()).trim();
     const norm = (p) => (p.replace(/\/$/, "") || "/");
-    const rows = await matomo({ method: "Actions.getPageUrls", flat: "1", filter_limit: "-1" });
+    const rows = await matomo({ method: "Actions.getPageUrls", flat: "1", filter_limit: "-1", ...LAST_MONTH });
     const row = rows.find((r) => norm(r.label ?? "") === norm(path));
     if (row) {
       const shown = Number((await panel.locator(".stat .value").first().textContent()).replace(/\D/g, ""));
       assert.equal(shown, row.nb_hits, `page views of ${path}`);
-      console.log(`ok   - the Insights tab of ${path} shows its live figures: ${shown} page views in the last 30 days (Matomo agrees)`);
+      console.log(`ok   - the Insights tab of ${path} shows its live figures: ${shown} page views last month (Matomo agrees)`);
     } else {
       assert.equal(await panel.locator(".no-data").count(), 1, `Matomo has no row for ${path}, so the tab must say so`);
-      console.log(`ok   - the Insights tab of ${path} loads and says it has no analytics, as Matomo has no row for it in the last 30 days`);
+      console.log(`ok   - the Insights tab of ${path} loads and says it has no analytics, as Matomo has no row for it last month`);
     }
 
     // US-1233: top pages merges "/x", "/x/" and "/x/index" on one host; each row is the sum of its
@@ -153,7 +181,7 @@ try {
     const rows90 = (await matomo({ method: "Actions.getPageUrls", flat: "1", filter_limit: "-1", date: `${from90},${to90}` })).filter((r) => r.url);
     const groups90 = new Map();
     for (const r of rows90) groups90.set(formKey(r.url), (groups90.get(formKey(r.url)) ?? 0) + r.nb_hits);
-    const topPages = await (await page.request.get(`${base}/umbraco/api/content-intelligence/top-pages?from=${from90}&to=${to90}&count=50`, { headers: H })).json();
+    const topPages = await (await page.request.get(`${base}/umbraco/api/content-intelligence/top-pages?from=${from90}&to=${to90}&count=50`, { headers: H, timeout: 120000 })).json();
     for (const row of topPages) assert.equal(row.pageViews, groups90.get(formKey(row.url)), `top pages: ${row.url}`);
     assert.equal(new Set(topPages.map((r) => formKey(r.url))).size, topPages.length, "one row per page");
     console.log(`ok   - top pages ${from90}..${to90}: ${topPages.length} rows, each the sum of its URL forms in Matomo (${rows90.length - groups90.size} Matomo rows were extra forms of a page)`);
@@ -228,15 +256,22 @@ try {
     const savedAll = await (await page.request.get(`${R}/catalog`, { headers: H })).json();
     assert.equal(savedAll.sections.flatMap((x) => x.reports).length, all.length, "every report is shown after saving them all");
     console.log(`ok   - saving an override for each of the ${all.length} reports (${JSON.stringify(showAll).length} characters of settings) works and is read back`);
-    const failed = [], empty = [];
+    const failed = [], empty = [], timedOut = [];
     for (const id of all) {
       const res = await page.request.get(`${R}/report?id=${encodeURIComponent(id)}&period=Last30Days&compare=true`, { headers: H, timeout: 120000 }); // large sites: Matomo can take a while
+      // US-1382: Matomo's own time limit is the Matomo server's limit, not a package failure.
+      if (res.status() === 503 && (await res.json().catch(() => ({}))).code === "matomoTimeLimit") { timedOut.push(id); continue; }
       if (res.status() !== 200) { failed.push(`${id}: ${res.status()} ${(await res.text()).slice(0, 160)}`); continue; }
       const body = await res.json();
       if (!body.rows.length && !Object.keys(body.totals ?? {}).length) empty.push(id);
     }
+    // A slow Matomo can make the loop outlast the backoffice login; reloading the backoffice renews it.
+    await page.goto(`${base}/umbraco`);
+    await page.locator("umb-backoffice-header").waitFor();
     assert.equal((await page.request.delete(`${R}/settings`, { headers: H })).status(), 200);
     assert.deepEqual(failed, [], "every report loads");
+    if (timedOut.length)
+      console.log(`warn - Matomo ran out of time building ${timedOut.length} report(s) for the last 30 days: ${timedOut.join(", ")} (cron archiving avoids this; the dashboard says so)`);
     console.log(`ok   - all ${all.length} reports load from this Matomo (${empty.length} with no data in the last 30 days${empty.length ? `: ${empty.join(", ")}` : ""})`);
 
     // Screenshots of every tab (for the PR), with a tall window so each tab fits.

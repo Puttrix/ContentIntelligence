@@ -1,15 +1,18 @@
 // The Node counterparts of ContentIntelligence.Core's models (ADR-011). Names and meanings
 // match the .NET records; property names are camelCase, as in the API's JSON.
 
-/** Dashboard date range presets (US-696). Last 7/30 days end yesterday (US-1144). */
-export type AnalyticsPeriod = "Today" | "Yesterday" | "Last7Days" | "Last30Days" | "ThisMonth";
+/**
+ * Dashboard date range presets (US-696). Last 7/30 days end yesterday (US-1144); Last week and
+ * Last month are the previous calendar week (Monday-Sunday) and month (US-1381).
+ */
+export type AnalyticsPeriod = "Today" | "Yesterday" | "Last7Days" | "Last30Days" | "ThisMonth" | "LastWeek" | "LastMonth";
 
-export const ANALYTICS_PERIODS: readonly AnalyticsPeriod[] = ["Today", "Yesterday", "Last7Days", "Last30Days", "ThisMonth"];
+export const ANALYTICS_PERIODS: readonly AnalyticsPeriod[] = ["Today", "Yesterday", "Last7Days", "Last30Days", "ThisMonth", "LastWeek", "LastMonth"];
 
 /**
  * Which window of a period to report (US-1145): the period itself, or the comparable window
  * before it (Yesterday: the day before; Last 7/30 days: the 7/30 days before those; This month:
- * the same days last month; Today: the same weekday last week, as a full day).
+ * the same days last month; Last week/month: the calendar week/month before; Today: the same weekday last week, as a full day).
  */
 export type PeriodWindow = "Current" | "Previous";
 

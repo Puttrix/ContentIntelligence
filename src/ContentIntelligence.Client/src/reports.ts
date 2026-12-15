@@ -1,6 +1,6 @@
 // Plain "lit": the Umbraco build aliases this to Umbraco's own Lit; the standalone build bundles it.
 import { LitElement, html, css, type TemplateResult } from "lit";
-import { baseStyles, formatDuration } from "./shared.js";
+import { baseStyles, formatDuration, responseError } from "./shared.js";
 
 /** One figure of a report (ADR-017), as `reports/catalog` returns it. */
 export interface ReportMetricJson {
@@ -324,7 +324,7 @@ export class ContentIntelligenceReportBlockElement extends LitElement {
     const compare = this.report.single ? "&compare=true" : "";
     try {
       const res = await this.load(`/reports/report?id=${encodeURIComponent(this.report.id)}&limit=${limit}${compare}&${this.query}`);
-      if (!res.ok) throw new Error(res.status === 503 ? "Matomo didn't answer in time" : `HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res, res.status === 503 ? "Matomo didn't answer in time" : `HTTP ${res.status}`);
       const data = (await res.json()) as ReportDataJson;
       if (request !== this.#request) return;
       this._data = data;
@@ -642,7 +642,7 @@ export class ContentIntelligenceReportSettingsElement extends LitElement {
     this._changes = {};
     try {
       const res = await this.load(`/reports/settings${this.#siteQuery}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       this._settings = (await res.json()) as ReportSettingsJson;
       this._state = "loaded";
     } catch (e) {

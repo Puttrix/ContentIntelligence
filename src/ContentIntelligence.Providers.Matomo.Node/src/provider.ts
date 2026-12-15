@@ -14,7 +14,7 @@ import {
   type VisitsPoint,
 } from "./models.js";
 import { isPage, type MatomoPageRow, parsePercent, pathCandidates, toPath } from "./pages.js";
-import { addDays, compareDates, formatDate, periodDays, type PlainDate, previousWindow, SiteClock } from "./site-clock.js";
+import { addDays, calendarWindow, compareDates, formatDate, isCalendar, periodDays, type PlainDate, previousWindow, SiteClock } from "./site-clock.js";
 
 /** Minutes Matomo's Live.getCounters looks back for "live" visitors (US-698). */
 export const LIVE_WINDOW_MINUTES = 30;
@@ -89,7 +89,7 @@ export class MatomoAnalyticsProvider implements AnalyticsProvider {
   /** The top pages by page views (US-697), real pages only (US-1155). */
   async getTopPages(period: AnalyticsPeriod, count: number): Promise<PageTrafficSummary[]> {
     const rows = await this.#rows("Actions.getPageUrls", {
-      ...toMatomoPeriod(period),
+      ...(await this.#resolvePeriod(period, "Current")),
       flat: "1",
       // Real pages only (US-1155): Matomo folds low-traffic pages into "<path> - Others"
       // summary rows, which have no url and would otherwise top the list.
@@ -184,7 +184,7 @@ export class MatomoAnalyticsProvider implements AnalyticsProvider {
   async getPageTrafficSources(url: string, period: AnalyticsPeriod, top = 5): Promise<TrafficSources> {
     // The entryPageUrl segment compares whole tracked URLs, host included, while pages are
     // matched by path (ADR-009) - so look up the URL Matomo tracked for this path first.
-    const row = await this.#findPage(toPath(url), toMatomoPeriod(period));
+    const row = await this.#findPage(toPath(url), await this.#resolvePeriod(period, "Current"));
     if (!row?.url) return emptyTrafficSources();
 
     // Segment values are URL-encoded inside the segment definition (Matomo's segment syntax).
@@ -192,7 +192,8 @@ export class MatomoAnalyticsProvider implements AnalyticsProvider {
   }
 
   async #trafficSources(period: AnalyticsPeriod, segment: string | null, top: number): Promise<TrafficSources> {
-    const parameters = (limit: number) => ({ ...toMatomoPeriod(period), filter_limit: String(limit), ...(segment === null ? {} : { segment }) });
+    const matomoPeriod = await this.#resolvePeriod(period, "Current");
+    const parameters = (limit: number) => ({ ...matomoPeriod, filter_limit: String(limit), ...(segment === null ? {} : { segment }) });
 
     // Matomo sorts each report by visits, most first.
     const [types, websites, campaigns] = await Promise.all([
@@ -241,10 +242,14 @@ export class MatomoAnalyticsProvider implements AnalyticsProvider {
 
   /**
    * Matomo period/date for a window (US-1145): the current period uses Matomo's magic dates;
-   * earlier windows need explicit dates, computed from today in the site's time zone.
+   * earlier windows, Last week and Last month (US-1381) need explicit dates, computed from today
+   * in the site's time zone.
    */
   async #resolvePeriod(period: AnalyticsPeriod, window: PeriodWindow) {
-    return window === "Current" ? toMatomoPeriod(period) : previousWindow(period, await this.#clock.todayAsync());
+    if (window === "Current" && !isCalendar(period)) return toMatomoPeriod(period);
+    const today = await this.#clock.todayAsync();
+    if (window === "Previous") return previousWindow(period, today);
+    return isCalendar(period) ? calendarWindow(period, today) : toMatomoPeriod(period);
   }
 
   async #fetchSiteTimeZone(): Promise<string | null> {
@@ -269,6 +274,10 @@ export function toMatomoPeriod(period: AnalyticsPeriod): { period: string; date:
       return { period: "range", date: "previous30" };
     case "ThisMonth":
       return { period: "month", date: "today" };
+    case "LastWeek":
+    case "LastMonth":
+      // They need the site's today (US-1381): the provider resolves them with calendarWindow.
+      throw new Error(`${period} needs the site's today: use calendarWindow.`);
   }
 }
 

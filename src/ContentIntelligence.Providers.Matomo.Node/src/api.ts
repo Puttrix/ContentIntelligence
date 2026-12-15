@@ -1,5 +1,5 @@
 import { ANALYTICS_PERIODS, type AnalyticsPeriod, type VisitsOverTime } from "./models.js";
-import { MatomoApiError } from "./matomo-client.js";
+import { MatomoApiError, MatomoTimeLimitError } from "./matomo-client.js";
 import { type AnalyticsProvider, LIVE_WINDOW_MINUTES, roundHalfEven } from "./provider.js";
 
 /** An HTTP-like answer: what the .NET API would send, so the Lit client reads it unchanged (ADR-011). */
@@ -18,6 +18,9 @@ export const GENERIC_UNAVAILABLE_DETAIL =
 
 /** Only Matomo's own error message reaches the browser; anything else is logged and gets a generic text (US-1349). */
 const unavailable = (error: unknown): ApiResponse => {
+  // US-1382: the client has logged which report and period.
+  if (error instanceof MatomoTimeLimitError)
+    return { status: 503, body: { error: "Analytics unavailable", code: error.code, detail: error.message } };
   console.warn("Content Intelligence: an analytics request failed.", error);
   return {
     status: 503,

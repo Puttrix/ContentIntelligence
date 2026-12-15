@@ -19,7 +19,7 @@ Matomo analytics inside the Umbraco backoffice, so editors can see whether a pag
 - Where its visitors came from, its goals and events, and its devices and locations.
 - Its page flow: the pages visitors came from and went to next, shown when the editor asks for it.
 
-Periods: today, yesterday, the last 7 or 30 days, this month, or a custom range. Several sites can each have their own Matomo site or Matomo instance.
+Periods: last month (the default), last week, this month, the last 7 or 30 days, today, yesterday, or a custom range. Last week runs Monday to Sunday, and last week and last month are compared with the whole week or month before. Several sites can each have their own Matomo site or Matomo instance.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ No code is needed: the package registers the dashboard, the Insights tab, its AP
 
 ```xml
 <!-- Directory.Packages.props -->
-<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.4.5" />
+<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.4.6" />
 
 <!-- the Umbraco site's .csproj -->
 <PackageReference Include="ContentIntelligence.Umbraco" />
@@ -146,10 +146,11 @@ A token from a user with more access also works, but gives the site more rights 
 
 ## Known Matomo limits
 
-- **Unique visitors** show "n/a" for date ranges (the last 7 or 30 days, custom ranges), because Matomo doesn't compute them for ranges by default. Matomo can turn them on (`enable_processing_unique_visitors_range = 1` in its `config.ini.php`), at the cost of slower processing.
+- **Unique visitors** are left out, as in Matomo's own reports, for periods Matomo doesn't calculate them for. Self-hosted Matomo calculates them for days, weeks and months by default; for date ranges (the last 7 or 30 days, custom ranges) an administrator can turn them on (`enable_processing_unique_visitors_range = 1` in its `config.ini.php`), at the cost of slower processing. Matomo Cloud calculates them for days and weeks; monthly figures are available from Matomo on request.
 - **Low-traffic pages:** in reports over several days, Matomo folds its least visited pages into "Others", so such a page can show "No analytics" in its Insights tab.
 - **A page's first load can be slow:** the figures for one page use Matomo segments, which Matomo processes the first time they're asked for, sometimes for up to a minute. After that they're cached.
 - **Page flow** is built from raw visit data on every request, so it can take around 20 seconds for 30 days on a busy site. If Matomo gives up, a shorter period usually works.
+- **Large sites:** unless reports are processed in advance, Matomo builds a report over a date range when it's first asked for, and on a busy site that can pass PHP's time limit. The report then says "Matomo took too long to build this report", and a shorter period usually works. Matomo's own fix is to turn off browser-triggered archiving and process reports by cron (see Matomo's guide "How to set up auto-archiving of your reports").
 - **Regions** need a location database in Matomo (Administration → System → Geolocation); without one they're left out.
 
 ## More

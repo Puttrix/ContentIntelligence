@@ -116,6 +116,8 @@ public static class PageStatusRules
         AnalyticsPeriod.Last7Days => "the previous 7 days",
         AnalyticsPeriod.Last30Days => "the previous 30 days",
         AnalyticsPeriod.ThisMonth => "the same days last month",
+        AnalyticsPeriod.LastWeek => "the week before",
+        AnalyticsPeriod.LastMonth => "the month before",
         _ => "the previous period",
     };
 

@@ -2,7 +2,7 @@
 // summary (US-1183), against the same Matomo responses.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MatomoAnalyticsProvider, MatomoApiError, type AnalyticsPeriod } from "../src/index.js";
+import { MatomoAnalyticsProvider, MatomoApiError, MatomoTimeLimitError, TIME_LIMIT_MESSAGE, type AnalyticsPeriod } from "../src/index.js";
 import { FakeMatomo, fixture, lateEvening, options } from "./fake-matomo.js";
 
 const stockholmSite = fixture("SitesManager.getSiteFromId/stockholm.json");
@@ -17,6 +17,8 @@ for (const [period, period_, date] of [
   ["Last7Days", "range", "2026-10-22,2026-10-28"],
   ["Last30Days", "range", "2026-09-06,2026-10-05"],
   ["ThisMonth", "range", "2026-10-01,2026-10-05"],
+  ["LastWeek", "week", "2026-10-22"], // the week of 19-25 Oct
+  ["LastMonth", "month", "2026-09-01"],
 ] as const) {
   test(`previous window for ${period} uses dates in the site's time zone`, async () => {
     const matomo = new FakeMatomo([stockholmSite, summaryRow]);
@@ -66,6 +68,21 @@ for (const [period, period_, date] of [
 
     assert.equal(matomo.requests[0].body.get("period"), period_);
     assert.equal(matomo.requests[0].body.get("date"), date);
+  });
+}
+
+for (const [period, period_, date] of [
+  ["LastWeek", "week", "2026-10-29"], // the week of 26 Oct-1 Nov
+  ["LastMonth", "month", "2026-10-01"],
+] as [AnalyticsPeriod, string, string][]) {
+  test(`${period} is Matomo's period=${period_} for a date in the site's time zone (US-1381)`, async () => {
+    const matomo = new FakeMatomo([stockholmSite, summaryRow]);
+
+    await provider(matomo).getSiteSummary(period);
+
+    assert.equal(matomo.requests[0].body.get("method"), "SitesManager.getSiteFromId");
+    assert.equal(matomo.requests[1].body.get("period"), period_);
+    assert.equal(matomo.requests[1].body.get("date"), date);
   });
 }
 
@@ -147,4 +164,24 @@ test("a client error is not retried", async () => {
 
   await assert.rejects(provider(matomo).getSiteSummary("Today"), /HTTP 403/);
   assert.equal(matomo.requests.length, 1);
+});
+
+// US-1382: what PHP sends when Matomo passes its time limit (seen on the Demo Matomo).
+const timeLimitPage = "<html><body><h1>Matomo encountered an error</h1><p>Maximum execution time of 30 seconds exceeded</p></body></html>";
+
+for (const status of [500, 200]) {
+  test(`Matomo's time limit (HTTP ${status}) is a time-limit error and isn't retried`, async (t) => {
+    t.mock.method(console, "warn", () => {});
+    const matomo = new FakeMatomo([{ status, body: timeLimitPage }]);
+
+    await assert.rejects(provider(matomo).getTopPages("Today", 5), (e: unknown) => e instanceof MatomoTimeLimitError && (e as Error).message === TIME_LIMIT_MESSAGE);
+    assert.equal(matomo.requests.length, 1);
+  });
+}
+
+test("other server errors are still retried", async () => {
+  const matomo = new FakeMatomo([{ status: 500, body: "<html>Internal error</html>" }, "[]"]);
+
+  assert.deepEqual(await provider(matomo).getTopPages("Today", 5), []);
+  assert.equal(matomo.requests.length, 2);
 });

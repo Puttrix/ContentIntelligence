@@ -1,6 +1,6 @@
 // Plain "lit": the Umbraco build aliases this to Umbraco's own Lit
 // (@umbraco-cms/backoffice/external/lit); the standalone build bundles it.
-import { html, css } from "lit";
+import { html, css, nothing } from "lit";
 import {
   type CustomRange,
   type LoadState,
@@ -19,6 +19,7 @@ import {
   renderNotAvailable,
   renderNotConfigured,
   renderSetupWarnings,
+  responseError,
 } from "./shared.js";
 import type { VisitsOverTime } from "./visits-chart.js";
 import type { TrafficSources } from "./sources.js";
@@ -394,7 +395,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     const request = ++this.#catalogRequest;
     try {
       const res = await this.apiGetLatest("catalog", `/reports/catalog${this._site ? `?site=${encodeURIComponent(this._site)}` : ""}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const catalog = (await res.json()) as ReportCatalogJson;
       if (request !== this.#catalogRequest) return;
       this._catalog = catalog;
@@ -557,7 +558,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._attentionState = "loading";
     try {
       const res = await this.apiGetLatest("attention", `/attention?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const attention = (await res.json()) as AttentionList;
       if (request !== this.#attentionRequest) return;
       this._attention = attention;
@@ -605,7 +606,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._visitsState = "loading";
     try {
       const res = await this.apiGetLatest("visits-over-time", `/visits-over-time?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const visits = (await res.json()) as VisitsOverTime;
       if (request !== this.#visitsRequest) return;
       this._visits = visits;
@@ -624,7 +625,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._sourcesState = "loading";
     try {
       const res = await this.apiGetLatest("sources", `/sources?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const sources = (await res.json()) as TrafficSources;
       if (request !== this.#sourcesRequest) return;
       this._sources = sources;
@@ -643,7 +644,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._goalsState = "loading";
     try {
       const res = await this.apiGetLatest("goals", `/goals?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const goals = (await res.json()) as GoalsResponse;
       if (request !== this.#goalsRequest) return;
       this._goals = goals;
@@ -662,7 +663,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._eventsState = "loading";
     try {
       const res = await this.apiGetLatest("events", `/events?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const events = (await res.json()) as EventsResponse;
       if (request !== this.#eventsRequest) return;
       this._events = events;
@@ -681,7 +682,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._searchState = "loading";
     try {
       const res = await this.apiGetLatest("site-search", `/site-search?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const search = (await res.json()) as SiteSearchResponse;
       if (request !== this.#searchRequest) return;
       this._search = search;
@@ -700,7 +701,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     this._audienceState = "loading";
     try {
       const res = await this.apiGetLatest("audience", `/audience?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const audience = (await res.json()) as AudienceResponse;
       if (request !== this.#audienceRequest) return;
       this._audience = audience;
@@ -718,7 +719,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     const request = ++this.#analyticsRequest;
     try {
       const res = await this.apiGetLatest("analytics", `/analytics?${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const summary = (await res.json()) as SiteSummary;
       if (request !== this.#analyticsRequest) return;
       this._summary = summary;
@@ -739,7 +740,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     try {
       // no-store: the live count must always be fresh (the API also sends Cache-Control: no-store).
       const res = await this.apiGet(`/live${this._site ? `?site=${encodeURIComponent(this._site)}` : ""}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const live = (await res.json()) as LiveVisitors;
       if (request !== this.#liveRequest) return;
       this._live = live;
@@ -757,7 +758,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     const request = ++this.#topPagesRequest;
     try {
       const res = await this.apiGetLatest("top-pages", `/top-pages?${this.#query}&count=10`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const pages = (await res.json()) as PageTrafficSummary[];
       if (request !== this.#topPagesRequest) return;
       this._topPages = pages;
@@ -791,7 +792,8 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
     return [
       { label: "Visits", value: s.visits, previous: p?.visits, kind: "count" },
       { label: "Page views", value: s.pageViews, previous: p?.pageViews, kind: "count" },
-      { label: "Unique visitors", value: s.uniqueVisitors, previous: p?.uniqueVisitors, kind: "count", missing: NO_UNIQUE_VISITORS },
+      // Left out, as in Matomo's own reports, for periods Matomo doesn't calculate it for (US-1380).
+      ...(s.uniqueVisitors === null ? [] : [{ label: "Unique visitors", value: s.uniqueVisitors, previous: p?.uniqueVisitors, kind: "count" } satisfies Stat]),
       { label: "Bounce rate", value: s.bounceRate, previous: p?.bounceRate, kind: "rate" },
       { label: "Avg. time on site", value: s.avgTimeOnSiteSeconds, previous: p?.avgTimeOnSiteSeconds, kind: "duration" },
       { label: "Goals converted", value: s.goalsConverted, previous: p?.goalsConverted, kind: "count" },
@@ -866,30 +868,38 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
       ? html`<p class="error">Could not load top pages: ${this._topPagesError}</p>`
       : this._topPages.length === 0
       ? html`<p class="muted">No page traffic for this period.</p>`
-      : html`
-          <table class="top-pages">
-            <thead>
+      : this.#renderTopPagesTable();
+  }
+
+  /** The unique visitors column only when Matomo has the figure for the period, as in its own reports (US-1380). */
+  #renderTopPagesTable() {
+    const uniques = this._topPages.some((p) => p.uniqueVisitors !== null);
+    return html`
+      <table class="top-pages">
+        <thead>
+          <tr>
+            <th>URL</th>
+            <th class="numeric">Page views</th>
+            ${uniques ? html`<th class="numeric">Unique visitors</th>` : nothing}
+            <th class="numeric">Bounce rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${this._topPages.map(
+            (p) => html`
               <tr>
-                <th>URL</th>
-                <th class="numeric">Page views</th>
-                <th class="numeric">Unique visitors</th>
-                <th class="numeric">Bounce rate</th>
+                <td>${p.url}</td>
+                <td class="numeric">${p.pageViews.toLocaleString()}</td>
+                ${uniques
+                  ? html`<td class="numeric">${p.uniqueVisitors === null ? renderNotAvailable(NO_UNIQUE_VISITORS) : p.uniqueVisitors.toLocaleString()}</td>`
+                  : nothing}
+                <td class="numeric">${p.bounceRate.toFixed(1)}%</td>
               </tr>
-            </thead>
-            <tbody>
-              ${this._topPages.map(
-                (p) => html`
-                  <tr>
-                    <td>${p.url}</td>
-                    <td class="numeric">${p.pageViews.toLocaleString()}</td>
-                    <td class="numeric">${p.uniqueVisitors === null ? renderNotAvailable(NO_UNIQUE_VISITORS) : p.uniqueVisitors.toLocaleString()}</td>
-                    <td class="numeric">${p.bounceRate.toFixed(1)}%</td>
-                  </tr>
-                `
-              )}
-            </tbody>
-          </table>
-        `;
+            `
+          )}
+        </tbody>
+      </table>
+    `;
   }
 
   /** The dashboard's own parts a section's tab shows above Matomo's reports (US-1313). */

@@ -192,6 +192,8 @@ public class MatomoAnalyticsProviderTests
     [InlineData(AnalyticsPeriod.Last7Days, "period=range&date=2026-10-22%2C2026-10-28")]
     [InlineData(AnalyticsPeriod.Last30Days, "period=range&date=2026-09-06%2C2026-10-05")]
     [InlineData(AnalyticsPeriod.ThisMonth, "period=range&date=2026-10-01%2C2026-10-05")]
+    [InlineData(AnalyticsPeriod.LastWeek, "period=week&date=2026-10-22")] // the week of 19-25 Oct
+    [InlineData(AnalyticsPeriod.LastMonth, "period=month&date=2026-09-01")]
     public async Task GetSiteSummary_previous_window_uses_dates_in_the_sites_time_zone(AnalyticsPeriod period, string expected)
     {
         var handler = new FakeHttpMessageHandler(
@@ -281,6 +283,39 @@ public class MatomoAnalyticsProviderTests
         await provider.GetSiteSummary(AnalyticsPeriod.Last7Days);
 
         Assert.Contains("period=range&date=previous7", Assert.Single(handler.Requests).Body);
+    }
+
+    [Theory]
+    [InlineData(AnalyticsPeriod.LastWeek, "period=week&date=2026-10-29")] // the week of 26 Oct-1 Nov
+    [InlineData(AnalyticsPeriod.LastMonth, "period=month&date=2026-10-01")]
+    public async Task Last_week_and_last_month_are_Matomo_calendar_periods_in_the_sites_time_zone(AnalyticsPeriod period, string expected)
+    {
+        var handler = new FakeHttpMessageHandler(
+            JsonResponse(HttpStatusCode.OK, StockholmSite),
+            JsonResponse(HttpStatusCode.OK, SummaryRow));
+        var provider = BuildServices(handler, LateEvening).GetRequiredService<IAnalyticsProvider>();
+
+        await provider.GetSiteSummary(period);
+
+        Assert.Contains("method=SitesManager.getSiteFromId", handler.Requests[0].Body);
+        Assert.Contains(expected, handler.Requests[1].Body);
+    }
+
+    [Theory]
+    [InlineData("2027-01-05", AnalyticsPeriod.LastWeek, "2026-12-29", "2026-12-22", "2026-12-28", "2027-01-03")] // a week across new year
+    [InlineData("2027-01-04", AnalyticsPeriod.LastWeek, "2026-12-28", "2026-12-21", "2026-12-28", "2027-01-03")] // on a Monday
+    [InlineData("2027-01-10", AnalyticsPeriod.LastWeek, "2027-01-03", "2026-12-27", "2026-12-28", "2027-01-03")] // on a Sunday
+    [InlineData("2027-01-05", AnalyticsPeriod.LastMonth, "2026-12-01", "2026-11-01", "2026-12-01", "2026-12-31")]
+    [InlineData("2027-03-31", AnalyticsPeriod.LastMonth, "2027-02-01", "2027-01-01", "2027-02-01", "2027-02-28")] // not Matomo's "lastMonth" (3 March)
+    [InlineData("2027-02-15", AnalyticsPeriod.LastMonth, "2027-01-01", "2026-12-01", "2027-01-01", "2027-01-31")]
+    public void Calendar_periods_and_the_one_before(string today, AnalyticsPeriod period, string current, string previous, string from, string to)
+    {
+        var day = DateOnly.Parse(today);
+        var kind = period == AnalyticsPeriod.LastWeek ? "week" : "month";
+
+        Assert.Equal((kind, current), MatomoSiteClock.CalendarWindow(period, day));
+        Assert.Equal((kind, previous), MatomoSiteClock.PreviousWindow(period, day));
+        Assert.Equal((DateOnly.Parse(from), DateOnly.Parse(to)), MatomoSiteClock.Days(period, day));
     }
 
     [Theory]
@@ -1102,8 +1137,47 @@ public class MatomoAnalyticsProviderTests
         var provider = BuildServices(FlowMatomo("Matomo encountered an error: Maximum execution time of 30 seconds exceeded"))
             .GetRequiredService<IAnalyticsProvider>();
 
-        var ex = await Assert.ThrowsAsync<MatomoApiException>(() => provider.GetPageFlow("/company/contact/contact-174/", AnalyticsPeriod.Last30Days));
-        Assert.Contains("a shorter period may work", ex.Message);
+        var ex = await Assert.ThrowsAsync<AnalyticsTimeLimitException>(() => provider.GetPageFlow("/company/contact/contact-174/", AnalyticsPeriod.Last30Days));
+        Assert.Contains("Try a shorter period", ex.Message);
+    }
+
+    /// <summary>What PHP sends when Matomo passes its time limit (seen on the Demo Matomo, US-1382).</summary>
+    private const string TimeLimitPage =
+        "<html><body><h1>Matomo encountered an error</h1><p>Maximum execution time of 30 seconds exceeded</p></body></html>";
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)] // PHP's error page
+    [InlineData(HttpStatusCode.OK)]                  // the same text where JSON should be
+    public async Task Matomos_time_limit_is_a_time_limit_error_and_is_not_retried(HttpStatusCode status)
+    {
+        foreach (var call in new Func<IAnalyticsProvider, Task>[]
+        {
+            p => p.GetSiteSummary(AnalyticsPeriod.Last30Days),
+            p => p.GetTopPages(AnalyticsPeriod.Last30Days, 5),
+        })
+        {
+            var handler = new FakeHttpMessageHandler(new HttpResponseMessage(status)
+            {
+                Content = new StringContent(TimeLimitPage, Encoding.UTF8, "text/html"),
+            });
+            var provider = BuildServices(handler).GetRequiredService<IAnalyticsProvider>();
+
+            var ex = await Assert.ThrowsAsync<AnalyticsTimeLimitException>(() => call(provider));
+
+            Assert.Equal(AnalyticsTimeLimitException.UserMessage, ex.Message);
+            Assert.Single(handler.Requests);
+        }
+    }
+
+    [Fact]
+    public async Task Other_server_errors_are_still_retried()
+    {
+        HttpResponseMessage Error() => new(HttpStatusCode.InternalServerError) { Content = new StringContent("<html>Internal error</html>") };
+        var handler = new FakeHttpMessageHandler(Error(), JsonResponse(HttpStatusCode.OK, PageRow));
+        var provider = BuildServices(handler).GetRequiredService<IAnalyticsProvider>();
+
+        Assert.Equal(90, (await provider.GetPageAnalytics("/about", AnalyticsPeriod.Today))?.Visits);
+        Assert.Equal(2, handler.Requests.Count);
     }
 
     [Fact]
@@ -1202,6 +1276,8 @@ public class MatomoAnalyticsProviderTests
     [InlineData(AnalyticsPeriod.Last7Days, "2026-10-29", "2026-11-04", 7)]
     [InlineData(AnalyticsPeriod.Last30Days, "2026-10-06", "2026-11-04", 30)]
     [InlineData(AnalyticsPeriod.ThisMonth, "2026-11-01", "2026-11-05", 5)]
+    [InlineData(AnalyticsPeriod.LastWeek, "2026-10-26", "2026-11-01", 7)]
+    [InlineData(AnalyticsPeriod.LastMonth, "2026-10-01", "2026-10-31", 31)]
     public async Task GetSiteVisitsOverTime_multi_day_periods_are_daily(AnalyticsPeriod period, string from, string to, int days)
     {
         var handler = new FakeHttpMessageHandler(

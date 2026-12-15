@@ -1,6 +1,6 @@
 // Browser test for both bundles (US-1104): the dashboard and the page Insights panel (US-671).
 // Loads the real built files in Chromium against a mocked API and checks the
-// 6 stat cards, the top pages table, the period picker (opens on Last 30 days, US-1176; and its
+// 6 stat cards, the top pages table, the period picker (opens on Last month, US-1381; and its
 // "Today" lag note and custom range, US-1211), page status and the "needs attention" list (US-1215), the live visitor card (US-698), the visits-over-time chart (US-1148), traffic sources
 // (US-1151) and the error states.
 //
@@ -278,6 +278,12 @@ async function until(page, done) {
 }
 
 // `auth`, if given, collects the Authorization header of every API call, keyed by path.
+/** The API's answer when Matomo runs out of time building a report (US-1382). */
+const TIME_LIMIT_MESSAGE =
+  "Matomo took too long to build this report. Try a shorter period, or ask your Matomo administrator to process reports by cron.";
+const timeLimit = (route) =>
+  route.fulfill({ status: 503, json: { error: "Analytics unavailable", code: "matomoTimeLimit", detail: TIME_LIMIT_MESSAGE } });
+
 async function mockApi(page, base, { analyticsStatus = 200, analyticsDelayMs = 0, liveStatus = 200, liveDelayMs = 0, auth, analytics = summary,
   visits = visitsOverTime, visitsStatus = 200, topPages: pages = topPages, sources = trafficSources, sourcesStatus = 200,
   attention = attentionList, attentionStatus = 200, sites = [], goals = goalsResponse, goalsStatus = 200,
@@ -386,8 +392,8 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.locator("content-intelligence-dashboard .attention li").first().waitFor();
     await until(page, () => calls.includes(`${base}/sites`));
     assert.ok(calls.includes(`${base}/reports/catalog`), "the report sections are asked for");
-    assert.deepEqual(calls.filter((c) => !c.includes("/reports/")).sort(), [`${base}/analytics?period=Last30Days`, `${base}/attention?period=Last30Days`, `${base}/audience?period=Last30Days`, `${base}/events?period=Last30Days`, `${base}/goals?period=Last30Days`, `${base}/live`, `${base}/site-search?period=Last30Days`, `${base}/sites`, `${base}/sources?period=Last30Days`,
-      `${base}/top-pages?period=Last30Days&count=10`, `${base}/visits-over-time?period=Last30Days`]);
+    assert.deepEqual(calls.filter((c) => !c.includes("/reports/")).sort(), [`${base}/analytics?period=LastMonth`, `${base}/attention?period=LastMonth`, `${base}/audience?period=LastMonth`, `${base}/events?period=LastMonth`, `${base}/goals?period=LastMonth`, `${base}/live`, `${base}/site-search?period=LastMonth`, `${base}/sites`, `${base}/sources?period=LastMonth`,
+      `${base}/top-pages?period=LastMonth&count=10`, `${base}/visits-over-time?period=LastMonth`]);
 
     if (process.env.SCREENSHOT_DIR) {
       mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
@@ -449,12 +455,14 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
       `${base}/top-pages?period=Last7Days&count=10`, `${base}/visits-over-time?period=Last7Days`]);
   });
 
-  await check(`${bundle}: opens on Last 30 days (US-1176)`, async (page) => {
+  await check(`${bundle}: opens on Last month (US-1381)`, async (page) => {
     await mockApi(page, base);
     await page.goto(`${origin}/${bundle}.html`);
     await page.locator("content-intelligence-dashboard .stat").first().waitFor();
-    assert.equal(await page.locator("content-intelligence-dashboard select").inputValue(), "Last30Days");
-    assert.equal(await page.locator("content-intelligence-dashboard .period-note").textContent(), "Up to and including yesterday.");
+    assert.equal(await page.locator("content-intelligence-dashboard select").inputValue(), "LastMonth");
+    assert.equal(await page.locator("content-intelligence-dashboard .period-note").count(), 0);
+    assert.deepEqual(await page.locator("content-intelligence-dashboard select option").allTextContents(),
+      ["Today", "Yesterday", "Last 7 days", "Last 30 days", "Last week", "This month", "Last month", "Custom range"]);
   });
 
   await check(`${bundle}: explains that Today lags, only while Today is selected`, async (page) => {
@@ -470,7 +478,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await note.waitFor({ state: "detached" });
   });
 
-  await check(`${bundle}: Last 7/30 days say they end yesterday; Yesterday and This month have no note`, async (page) => {
+  await check(`${bundle}: Last 7/30 days say they end yesterday, Last week that it runs Monday to Sunday; Yesterday and the months have no note`, async (page) => {
     await mockApi(page, base);
     await page.goto(`${origin}/${bundle}.html`);
     const select = page.locator("content-intelligence-dashboard select");
@@ -480,7 +488,10 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
       await page.waitForFunction(() => document.querySelector("content-intelligence-dashboard")
         ?.shadowRoot?.querySelector(".period-note")?.textContent === "Up to and including yesterday.");
     }
-    for (const period of ["Yesterday", "ThisMonth"]) {
+    await select.selectOption("LastWeek");
+    await page.waitForFunction(() => document.querySelector("content-intelligence-dashboard")
+      ?.shadowRoot?.querySelector(".period-note")?.textContent === "Monday to Sunday.");
+    for (const period of ["Yesterday", "ThisMonth", "LastMonth"]) {
       await select.selectOption(period);
       await note.waitFor({ state: "detached" });
     }
@@ -496,7 +507,10 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     assert.deepEqual((await trends.allTextContents()).map((t) => t.trim()), ["\u25b2 8.8%", "\u00b10%", "\u25bc 5.6%", "\u25bc 3.5 pp", "\u25bc 11%", "\u2013"]);
     assert.deepEqual(await trends.evaluateAll((els) => els.map((e) => e.classList[1])), ["good", "flat", "bad", "good", "bad", "flat"]);
     assert.equal(await trends.first().getAttribute("title"), "Before: 1,700");
-    assert.match(await page.locator("content-intelligence-dashboard .compare-note").textContent(), /30 days before/);
+    assert.equal(await page.locator("content-intelligence-dashboard .compare-note").textContent(), "Trends compare with the month before.");
+    await page.locator("content-intelligence-dashboard select").selectOption("LastWeek");
+    await page.waitForFunction(() => document.querySelector("content-intelligence-dashboard")
+      ?.shadowRoot?.querySelector(".compare-note")?.textContent === "Trends compare with the week before.");
   });
 
   await check(`${bundle}: no trend badges or note when the comparison is missing`, async (page) => {
@@ -507,21 +521,33 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     assert.equal(await page.locator("content-intelligence-dashboard .compare-note").count(), 0);
   });
 
-  await check(`${bundle}: unique visitors Matomo has no figure for show "n/a", without a trend (US-1154)`, async (page) => {
+  await check(`${bundle}: unique visitors are left out where Matomo has no figure, as in Matomo (US-1380)`, async (page) => {
     const previous = { ...summary, uniqueVisitors: null };
-    await mockApi(page, base, { analytics: { ...summary, uniqueVisitors: null, previous }, topPages: [{ ...topPages[0], uniqueVisitors: null }, topPages[1]] });
+    await mockApi(page, base, { analytics: { ...summary, uniqueVisitors: null, previous },
+      topPages: topPages.map((p) => ({ ...p, uniqueVisitors: null })) });
+    await page.goto(`${origin}/${bundle}.html`);
+    const labels = page.locator("content-intelligence-dashboard .stats .stat .label");
+    await labels.first().waitFor();
+    assert.deepEqual(await labels.allTextContents(), expectedLabels.filter((l) => l !== "Unique visitors"));
+    assert.equal(await page.locator("content-intelligence-dashboard .stats .na").count(), 0, "no n/a");
+    assert.equal(await page.locator("content-intelligence-dashboard .stat .trend").count(), 5, "the other cards keep their trends");
+
+    const headers = page.locator("content-intelligence-dashboard table.top-pages thead th");
+    await headers.first().waitFor();
+    assert.deepEqual(await headers.allTextContents(), ["URL", "Page views", "Bounce rate"]);
+    assert.equal(await page.locator("content-intelligence-dashboard table.top-pages .na").count(), 0);
+  });
+
+  await check(`${bundle}: with Matomo's figure, the unique visitors card and column show (US-1380)`, async (page) => {
+    await mockApi(page, base);
     await page.goto(`${origin}/${bundle}.html`);
     const card = page.locator("content-intelligence-dashboard .stat").nth(2);
     await card.waitFor();
     assert.equal(await card.locator(".label").textContent(), "Unique visitors");
-    assert.equal(await card.locator(".value").textContent(), "n/a");
-    assert.equal(await card.locator(".na").getAttribute("title"), "Matomo doesn't calculate unique visitors for this period.");
-    assert.equal(await card.locator(".trend").count(), 0);
-    assert.equal(await page.locator("content-intelligence-dashboard .stat .trend").count(), 5, "the other cards keep their trends");
-
-    const cells = page.locator("content-intelligence-dashboard table.top-pages tbody tr td:nth-child(3)");
-    await cells.first().waitFor();
-    assert.deepEqual(await cells.allTextContents(), ["n/a", "250"]);
+    assert.equal(await card.locator(".value").textContent(), "1,700");
+    const headers = page.locator("content-intelligence-dashboard table.top-pages thead th");
+    await headers.first().waitFor();
+    assert.deepEqual(await headers.allTextContents(), ["URL", "Page views", "Unique visitors", "Bounce rate"]);
   });
 
   await check(`${bundle}: Refresh refetches only /live, with a loading state`, async (page) => {
@@ -615,6 +641,15 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.locator("content-intelligence-dashboard p.error").waitFor();
     assert.equal((await page.locator("content-intelligence-dashboard p.error").textContent()).trim(), "Could not load visits over time: HTTP 503");
     await page.locator("content-intelligence-dashboard .stats .stat").first().waitFor();
+  });
+
+  await check(`${bundle}: Matomo's time limit says what to try, not "HTTP 503" (US-1382)`, async (page) => {
+    await mockApi(page, base);
+    await page.route(`**${base}/visits-over-time?*`, timeLimit);
+    await page.goto(`${origin}/${bundle}.html`);
+    const error = page.locator("content-intelligence-dashboard p.error");
+    await error.waitFor();
+    assert.equal((await error.textContent()).trim(), `Could not load visits over time: ${TIME_LIMIT_MESSAGE}`);
   });
 
   await check(`${bundle}: traffic sources show channel bars by visits, top websites, and no campaigns (US-1151)`, async (page) => {
@@ -839,10 +874,10 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     const figures = () => calls.filter((c) => !c.includes("/reports/"));
     await until(page, () => figures().length === 10);
     assert.ok(calls.includes(`${base}/reports/catalog?site=shop`), "the shop's report sections are asked for");
-    assert.deepEqual(figures().sort(), [`${base}/analytics?period=Last30Days&site=shop`, `${base}/attention?period=Last30Days&site=shop`, `${base}/audience?period=Last30Days&site=shop`,
-      `${base}/events?period=Last30Days&site=shop`, `${base}/goals?period=Last30Days&site=shop`,
-      `${base}/live?site=shop`, `${base}/site-search?period=Last30Days&site=shop`, `${base}/sources?period=Last30Days&site=shop`, `${base}/top-pages?period=Last30Days&site=shop&count=10`,
-      `${base}/visits-over-time?period=Last30Days&site=shop`]);
+    assert.deepEqual(figures().sort(), [`${base}/analytics?period=LastMonth&site=shop`, `${base}/attention?period=LastMonth&site=shop`, `${base}/audience?period=LastMonth&site=shop`,
+      `${base}/events?period=LastMonth&site=shop`, `${base}/goals?period=LastMonth&site=shop`,
+      `${base}/live?site=shop`, `${base}/site-search?period=LastMonth&site=shop`, `${base}/sources?period=LastMonth&site=shop`, `${base}/top-pages?period=LastMonth&site=shop&count=10`,
+      `${base}/visits-over-time?period=LastMonth&site=shop`]);
     await page.waitForFunction(() => document.querySelector("content-intelligence-dashboard")?.shadowRoot?.querySelector(".live .value")?.textContent === "5");
 
     calls.length = 0;
@@ -951,10 +986,10 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.locator("content-intelligence-dashboard .stat").first().waitFor();
 
     await page.locator("content-intelligence-dashboard select").selectOption("Last7Days");
-    await until(page, () => cancelled.includes(`${base}/site-search?period=Last30Days`));
+    await until(page, () => cancelled.includes(`${base}/site-search?period=LastMonth`));
     const search = page.locator("content-intelligence-dashboard content-intelligence-site-search");
     await search.locator("table.keywords tbody tr").first().waitFor();
-    assert.deepEqual(cancelled.filter((c) => !c.includes("/reports/")), [`${base}/site-search?period=Last30Days`], "only the slow, stale request");
+    assert.deepEqual(cancelled.filter((c) => !c.includes("/reports/")), [`${base}/site-search?period=LastMonth`], "only the slow, stale request");
   });
 
   await check(`${bundle}: site search tracking that is off says where to turn it on, not zeros (US-1219)`, async (page) => {
@@ -1103,19 +1138,19 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     assert.deepEqual(await page.locator(`${panel} .stat .label`).allTextContents(), expectedPageLabels);
     assert.deepEqual(await page.locator(`${panel} .stat .value`).allTextContents(), ["120", "90", "35.0%", "1m 4s", "41.5%"]);
     assert.equal(await page.locator(`${panel} .page-url`).textContent(), "/about/");
-    assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fabout%2F&period=LastMonth"]);
     assert.equal(calls[0].auth, bundle === "umbraco" ? "Bearer [redacted]" : null);
 
     assert.equal(await page.locator(`${panel} [role="tablist"], ${panel} [role="tab"]`).count(), 0);
     assert.doesNotMatch(await page.locator(panel).evaluate((el) => el.shadowRoot.textContent), /SEO|Accessibility|\bAI\b|soon/);
   });
 
-  await check(`${bundle} panel: opens on Last 30 days (US-1176)`, async (page) => {
+  await check(`${bundle} panel: opens on Last month (US-1381)`, async (page) => {
     await mockPage(page, base);
     await openPanel(page, bundle, "/about/");
     await page.locator(`${panel} .stat`).first().waitFor();
-    assert.equal(await page.locator(`${panel} select`).inputValue(), "Last30Days");
-    assert.equal(await page.locator(`${panel} .period-note`).textContent(), "Up to and including yesterday.");
+    assert.equal(await page.locator(`${panel} select`).inputValue(), "LastMonth");
+    assert.equal(await page.locator(`${panel} .period-note`).count(), 0);
   });
 
   await check(`${bundle} panel: period picker refetches the page for that period`, async (page) => {
@@ -1126,7 +1161,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await page.locator(`${panel} select`).selectOption("Yesterday");
     await page.locator(`${panel} .period-note`).waitFor({ state: "detached" });
     await until(page, () => calls.length === 2);
-    assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fabout%2F&period=Last30Days", "?url=%2Fabout%2F&period=Yesterday"]);
+    assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fabout%2F&period=LastMonth", "?url=%2Fabout%2F&period=Yesterday"]);
   });
 
   await check(`${bundle} panel: page figures show trends; exit rate up is bad (US-1145)`, async (page) => {
@@ -1148,7 +1183,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     const chart = page.locator(`${panel} content-intelligence-visits-chart`);
     await chart.locator("svg").waitFor();
     assert.deepEqual(await chart.locator(".x-label").allTextContents(), ["3 Nov", "4 Nov"]);
-    assert.deepEqual(calls.visits, ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.visits, ["?url=%2Fabout%2F&period=LastMonth"]);
 
     await page.locator(`${panel} select`).selectOption("Yesterday");
     await chart.waitFor({ state: "detached" });
@@ -1156,7 +1191,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
 
     await page.locator(`${panel} select`).selectOption("Last7Days");
     await chart.locator("svg").waitFor();
-    assert.deepEqual(calls.visits, ["?url=%2Fabout%2F&period=Last30Days", "?url=%2Fabout%2F&period=Last7Days"]);
+    assert.deepEqual(calls.visits, ["?url=%2Fabout%2F&period=LastMonth", "?url=%2Fabout%2F&period=Last7Days"]);
   });
 
   await check(`${bundle} panel: shows where the visits that started on the page came from (US-1151)`, async (page) => {
@@ -1166,12 +1201,12 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await sources.locator(".channel").first().waitFor();
     assert.equal(await sources.locator(".total").textContent(), "200 visits started on this page.");
     assert.equal(await sources.locator(".channel .name").first().textContent(), "Direct");
-    assert.deepEqual(calls.sources, ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.sources, ["?url=%2Fabout%2F&period=LastMonth"]);
 
     await page.locator(`${panel} select`).selectOption("Last7Days");
     await until(page, () => calls.sources.length === 2);
     await sources.locator(".channel").first().waitFor();
-    assert.deepEqual(calls.sources, ["?url=%2Fabout%2F&period=Last30Days", "?url=%2Fabout%2F&period=Last7Days"]);
+    assert.deepEqual(calls.sources, ["?url=%2Fabout%2F&period=LastMonth", "?url=%2Fabout%2F&period=Last7Days"]);
   });
 
   await check(`${bundle} panel: a slow first sources request shows loading, then the figures (US-1151)`, async (page) => {
@@ -1271,7 +1306,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     const goals = page.locator(`${panel} content-intelligence-goals`);
     await goals.locator("tbody tr").first().waitFor();
     assert.match(await goals.locator(".attribution").textContent(), /visits that viewed this page/);
-    assert.deepEqual(calls.goals, ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.goals, ["?url=%2Fabout%2F&period=LastMonth"]);
   });
 
   await check(`${bundle} panel: a slow first goals request shows a loading note, then no conversions honestly (US-1217)`, async (page) => {
@@ -1291,7 +1326,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     const events = page.locator(`${panel} content-intelligence-events`);
     await events.locator("table.events tbody tr").first().waitFor();
     assert.equal(await events.locator(".attribution").textContent(), "Events sent from this page.");
-    assert.deepEqual(calls.events, ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.events, ["?url=%2Fabout%2F&period=LastMonth"]);
   });
 
   await check(`${bundle} panel: a slow first events request shows a loading note, then no events honestly (US-1218)`, async (page) => {
@@ -1316,7 +1351,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await button.click();
     const flow = page.locator(`${panel} content-intelligence-page-flow`);
     await flow.locator("table.came-from tbody tr").first().waitFor();
-    assert.deepEqual(calls.flow, ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.flow, ["?url=%2Fabout%2F&period=LastMonth"]);
     assert.equal((await flow.locator(".summary").textContent()).replace(/\s+/g, " ").trim(), "10 views: 4 started the visit here, 2 ended it here, 1 reload.");
     const rows = (table) => flow.locator(`table.${table} tbody tr`).evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((td) => td.textContent.trim())));
     assert.deepEqual(await rows("came-from"), [
@@ -1336,7 +1371,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     const el = page.locator(`${panel} content-intelligence-audience`);
     await el.locator(".device-types li").first().waitFor();
     assert.equal((await el.locator(".total").textContent()).replace(/\s+/g, " ").trim(), "Share of 4 visits that viewed this page.");
-    assert.deepEqual(calls.audience, ["?url=%2Fabout%2F&period=Last30Days"]);
+    assert.deepEqual(calls.audience, ["?url=%2Fabout%2F&period=LastMonth"]);
   });
 
   await check(`${bundle} panel: no visits to the page says so, not zeros (US-1221)`, async (page) => {
@@ -1387,6 +1422,15 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     await error.waitFor();
     assert.equal((await error.textContent()).trim(), "Could not load analytics: HTTP 503");
   });
+
+  await check(`${bundle} panel: Matomo's time limit says what to try (US-1382)`, async (page) => {
+    await mockPage(page, base);
+    await page.route(`**${base}/page?*`, timeLimit);
+    await openPanel(page, bundle, "/about/");
+    const error = page.locator(`${panel} p.error`);
+    await error.waitFor();
+    assert.equal((await error.textContent()).trim(), `Could not load analytics: ${TIME_LIMIT_MESSAGE}`);
+  });
 }
 
 await check("umbraco panel: with several sites, asks the document's site and uses it for every request (US-1213)", async (page) => {
@@ -1400,9 +1444,9 @@ await check("umbraco panel: with several sites, asks the document's site and use
 
   assert.deepEqual(calls.documentSite, ["?key=doc-1"]);
   assert.equal(await page.locator(`${panel} .site-name`).textContent(), "Site: Careers");
-  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fjobs%2F&period=Last30Days&site=careers"], "one page request, for the right site");
-  assert.deepEqual(calls.visits, ["?url=%2Fjobs%2F&period=Last30Days&site=careers"]);
-  assert.deepEqual(calls.sources, ["?url=%2Fjobs%2F&period=Last30Days&site=careers"]);
+  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fjobs%2F&period=LastMonth&site=careers"], "one page request, for the right site");
+  assert.deepEqual(calls.visits, ["?url=%2Fjobs%2F&period=LastMonth&site=careers"]);
+  assert.deepEqual(calls.sources, ["?url=%2Fjobs%2F&period=LastMonth&site=careers"]);
 });
 
 await check("umbraco panel: with a single site, no site lookup and no site parameter (US-1213)", async (page) => {
@@ -1412,7 +1456,7 @@ await check("umbraco panel: with a single site, no site lookup and no site param
 
   assert.deepEqual(calls.documentSite, []);
   assert.equal(await page.locator(`${panel} .site-name`).count(), 0);
-  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fabout%2F&period=Last30Days"]);
+  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fabout%2F&period=LastMonth"]);
 });
 
 await check("umbraco panel: uses the URL for the culture being edited, else the first URL", async (page) => {
@@ -1420,7 +1464,7 @@ await check("umbraco panel: uses the URL for the culture being edited, else the 
   await openPanel(page, "umbraco", null, { urls: [{ culture: "en-US", url: "/en/about/" }, { culture: "sv", url: "/sv/om-oss/" }] });
   await page.locator(`${panel} .stat`).first().waitFor();
   assert.equal(await page.locator(`${panel} .page-url`).textContent(), "/sv/om-oss/");
-  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fsv%2Fom-oss%2F&period=Last30Days"]);
+  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fsv%2Fom-oss%2F&period=LastMonth"]);
 });
 
 await check("umbraco panel: re-resolves the URL after the document is published", async (page) => {
@@ -1434,7 +1478,7 @@ await check("umbraco panel: re-resolves the URL after the document is published"
     window.__ci.events.dispatchEvent(new UmbRequestReloadStructureForEntityEvent("doc-1"));
   });
   await page.locator(`${panel} .stat`).first().waitFor();
-  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fnew-page%2F&period=Last30Days"]);
+  assert.deepEqual(calls.map((c) => c.query), ["?url=%2Fnew-page%2F&period=LastMonth"]);
 });
 
 // US-1222: without Matomo settings, one setup message names what to set, instead of an error per section.
@@ -1550,6 +1594,20 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
     assert.match(await tiles.nth(1).textContent(), /Bounce Rate\s+38%\s+-7 pts vs previous period/);
   });
 
+  await check(`${bundle}: a report tab shows Matomo's time limit; other 503s keep their text (US-1382)`, async (page) => {
+    await mockApi(page, base, { catalog: catalogResponse });
+    await page.route(`**${base}/reports/report?*`, (route) =>
+      new URL(route.request().url()).searchParams.get("id") === "UserCountry.getCity"
+        ? timeLimit(route)
+        : route.fulfill({ status: 503, json: { error: "Analytics unavailable" } }));
+    await page.goto(`${origin}/${bundle}.html`);
+    await tab(page, "Visitors").click();
+    const blocks = page.locator("content-intelligence-dashboard content-intelligence-report-section content-intelligence-report-block");
+    await blocks.nth(1).locator("p.error").waitFor();
+    assert.equal((await blocks.nth(1).locator("p.error").textContent()).trim(), `Could not load this report: ${TIME_LIMIT_MESSAGE}`);
+    assert.equal((await blocks.first().locator("p.error").textContent()).trim(), "Could not load this report: Matomo didn't answer in time");
+  });
+
   await check(`${bundle}: Show more asks for up to 100 rows (US-1334)`, async (page) => {
     const calls = await mockApi(page, base, { catalog: catalogResponse });
     await page.goto(`${origin}/${bundle}.html`);
@@ -1600,7 +1658,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
   await check(`${bundle}: moved while loading, the dashboard loads again instead of showing errors (US-1357)`, async (page) => {
     const calls = await mockApi(page, base, { analyticsDelayMs: 1500 });
     await page.goto(`${origin}/${bundle}.html`);
-    await until(page, () => calls.includes(`${base}/analytics?period=Last30Days`));
+    await until(page, () => calls.includes(`${base}/analytics?period=LastMonth`));
     // A host re-attaching the same element: the disconnect cancels the requests under way.
     await page.evaluate(() => {
       const el = document.querySelector("content-intelligence-dashboard");
@@ -1608,7 +1666,7 @@ for (const [bundle, base] of [["umbraco", "/umbraco/api/content-intelligence"], 
       parent.removeChild(el);
       parent.appendChild(el);
     });
-    await until(page, () => calls.filter((c) => c === `${base}/analytics?period=Last30Days`).length === 2);
+    await until(page, () => calls.filter((c) => c === `${base}/analytics?period=LastMonth`).length === 2);
     await page.locator("content-intelligence-dashboard .stat .value").first().waitFor();
     assert.equal(await page.locator("content-intelligence-dashboard .stat .value").first().textContent(), "1,850");
     assert.doesNotMatch(await page.locator("content-intelligence-dashboard").textContent(), /Could not load|aborted/i);

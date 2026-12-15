@@ -13,10 +13,26 @@ export class MatomoApiError extends Error {
   }
 }
 
+/** Shown to editors when Matomo runs out of time building a report (US-1382), as in the .NET provider. */
+export const TIME_LIMIT_MESSAGE =
+  "Matomo took too long to build this report. Try a shorter period, or ask your Matomo administrator to process reports by cron.";
+
+/** Matomo passed PHP's time limit ("Maximum execution time ... exceeded"); retrying doesn't help (US-1382). */
+export class MatomoTimeLimitError extends MatomoApiError {
+  readonly code = "matomoTimeLimit";
+  constructor() {
+    super(TIME_LIMIT_MESSAGE);
+    this.name = "MatomoTimeLimitError";
+  }
+}
+
+/** Whether a Matomo answer is PHP's time-limit error: an HTML page, or text where JSON should be. */
+export const isTimeLimit = (body: string) => /maximum execution time/i.test(body);
+
 export type FetchLike = (url: string, init: { method: "POST"; headers: Record<string, string>; body: string }) => Promise<{
   ok: boolean;
   status: number;
-  json(): Promise<unknown>;
+  text(): Promise<string>;
 }>;
 
 /** As the .NET provider's Polly policy: network errors, 408 and 5xx are retried 3 times, after 2, 4 and 8 s. */
@@ -66,6 +82,8 @@ export class MatomoClient {
         }
         throw error;
       }
+      const text = await response.text();
+      if (isTimeLimit(text) && (!response.ok || !looksLikeJson(text))) throw this.#timeLimit(method, parameters);
       if (!response.ok) {
         if (isTransient(response.status) && attempt < ATTEMPTS) {
           await this.#wait(attempt);
@@ -74,15 +92,28 @@ export class MatomoClient {
         throw new Error(`Matomo ${method} failed: HTTP ${response.status}`);
       }
 
-      const json = await response.json();
+      const json: unknown = JSON.parse(text);
       if (isErrorObject(json)) throw new MatomoApiError(`Matomo API error: ${json.message ?? ""}`);
       return json as T;
     }
   }
 
+  #timeLimit(method: string, parameters: Record<string, string>) {
+    console.warn(
+      `Content Intelligence: Matomo ran out of time building ${method} for site ${this.#options.siteId}, ` +
+        `period ${parameters.period ?? "-"}/${parameters.date ?? "-"}; processing reports by cron avoids this.`,
+    );
+    return new MatomoTimeLimitError();
+  }
+
   #wait(attempt: number) {
     return new Promise((resolve) => setTimeout(resolve, this.#retryBaseMs * 2 ** attempt));
   }
+}
+
+function looksLikeJson(text: string) {
+  const first = text.trimStart()[0];
+  return first === "{" || first === "[" || first === '"';
 }
 
 function isErrorObject(json: unknown): json is { result: "error"; message?: string } {

@@ -2,6 +2,14 @@
 
 Both packages, `ContentIntelligence.Umbraco` and `ContentIntelligence.Optimizely`, share one version number.
 
+## 0.4.6
+
+New Last week and Last month periods, with Last month as the default; unique visitors shown only where Matomo calculates them; and a clear message when Matomo runs out of time building a report. No settings need changing.
+
+- **Both:** unique visitors are left out, as in Matomo's own reports, for periods Matomo doesn't calculate them for (date ranges such as the last 30 days; on Matomo Cloud also months), instead of showing "n/a". The dashboard then has no Unique visitors card, and Top pages no Unique visitors column.
+- **Both:** new periods **Last week** (Monday to Sunday) and **Last month**, compared with the whole week or month before, in the site's time zone. The dashboard and the Insights panel now open on **Last month** instead of Last 30 days. A self-hosted Matomo has unique visitors for both by default; Matomo Cloud has them for weeks, and for months on request.
+- **Both:** when Matomo runs out of time building a report (PHP's time limit, common for long periods on busy sites without cron archiving), the dashboard says "Matomo took too long to build this report. Try a shorter period, or ask your Matomo administrator to process reports by cron." instead of "Analytics unavailable" or "HTTP 503". The request is no longer retried three times first, so the message appears after one attempt. The API answers 503 with `"code": "matomoTimeLimit"`. The Node package's `FetchLike` now needs `text()` instead of `json()`; the built-in `fetch` has both.
+
 ## 0.4.5
 
 Fixes from a code review of the whole repository. No new features, and no settings need changing.

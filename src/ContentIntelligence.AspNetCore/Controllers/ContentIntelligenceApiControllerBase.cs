@@ -713,6 +713,9 @@ public abstract class ContentIntelligenceApiControllerBase(
     {
         if (ex is AnalyticsNotConfiguredException notConfigured)
             return StatusCode(503, new { error = "Analytics is not configured", notConfigured = true, problems = notConfigured.Problems });
+        // US-1382: the provider has logged which report and period; no stack trace needed.
+        if (ex is AnalyticsTimeLimitException)
+            return StatusCode(503, new { error = "Analytics unavailable", code = AnalyticsTimeLimitException.Code, detail = ex.Message });
         (HttpContext?.RequestServices.GetService(typeof(ILoggerFactory)) as ILoggerFactory)
             ?.CreateLogger(GetType())
             .LogWarning(ex, "Content Intelligence: an analytics request failed.");

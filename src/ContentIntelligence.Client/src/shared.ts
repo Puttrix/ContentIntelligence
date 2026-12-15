@@ -4,7 +4,8 @@ import { LitElement, css, html, type TemplateResult } from "lit";
 
 export type LoadState = "loading" | "loaded" | "error";
 
-export type AnalyticsPeriod = "Today" | "Yesterday" | "Last7Days" | "Last30Days" | "ThisMonth";
+/** Last week and Last month are the previous calendar week (Monday-Sunday) and month (US-1381). */
+export type AnalyticsPeriod = "Today" | "Yesterday" | "Last7Days" | "Last30Days" | "LastWeek" | "ThisMonth" | "LastMonth";
 
 /** A preset, or "Custom" for a range of days picked with two dates (US-1211, ADR-012). */
 export type PeriodChoice = AnalyticsPeriod | "Custom";
@@ -20,7 +21,9 @@ export const PERIOD_OPTIONS: { value: PeriodChoice; label: string }[] = [
   { value: "Yesterday", label: "Yesterday" },
   { value: "Last7Days", label: "Last 7 days" },
   { value: "Last30Days", label: "Last 30 days" },
+  { value: "LastWeek", label: "Last week" },
   { value: "ThisMonth", label: "This month" },
+  { value: "LastMonth", label: "Last month" },
   { value: "Custom", label: "Custom range" },
 ];
 
@@ -99,8 +102,12 @@ export function renderPeriodPicker(
   `;
 }
 
-/** The period both elements open on (US-1176, Putte 2026-11-12). */
-export const DEFAULT_PERIOD: AnalyticsPeriod = "Last30Days";
+/**
+ * The period both elements open on: Last month (US-1381, Putte 2026-12-14; it was Last 30 days,
+ * US-1176). A whole calendar month, which Matomo reports with unique visitors on a self-hosted
+ * Matomo (US-1380), compared with the whole month before.
+ */
+export const DEFAULT_PERIOD: AnalyticsPeriod = "LastMonth";
 
 export const TODAY_LAG_NOTE = "Matomo processes today's figures periodically, so they can lag behind the live count.";
 
@@ -114,6 +121,8 @@ export function periodNote(period: PeriodChoice): string {
     case "Last7Days":
     case "Last30Days":
       return "Up to and including yesterday.";
+    case "LastWeek":
+      return "Monday to Sunday.";
     default:
       return "";
   }
@@ -139,6 +148,10 @@ export function comparisonNote(period: PeriodChoice, range?: CustomRange): strin
       return "Trends compare with the 30 days before.";
     case "ThisMonth":
       return "Trends compare with the same days last month.";
+    case "LastWeek":
+      return "Trends compare with the week before.";
+    case "LastMonth":
+      return "Trends compare with the month before.";
   }
 }
 
@@ -514,3 +527,20 @@ export const baseStyles = css`
     overflow-x: auto;
   }
 `;
+
+/**
+ * The error for a failed API response (US-1382). When Matomo ran out of time building a report the
+ * API says so with code "matomoTimeLimit", and its message (what to try) is shown; anything else
+ * keeps `fallback`, by default "HTTP <status>".
+ */
+export async function responseError(res: Response, fallback = `HTTP ${res.status}`): Promise<Error> {
+  if (res.status === 503) {
+    try {
+      const body = (await res.json()) as { code?: string; detail?: string } | null;
+      if (body?.code === "matomoTimeLimit" && body.detail) return new Error(body.detail);
+    } catch {
+      // Not JSON: the fallback.
+    }
+  }
+  return new Error(fallback);
+}

@@ -25,7 +25,7 @@ Matomo analytics inside Optimizely CMS, so editors can see whether a page is wor
 
 *The screenshots use a sample site with made-up figures.*
 
-Periods: today, yesterday, the last 7 or 30 days, this month, or a custom range. Several sites can each have their own Matomo site or Matomo instance.
+Periods: last month (the default), last week, this month, the last 7 or 30 days, today, yesterday, or a custom range. Last week runs Monday to Sunday, and last week and last month are compared with the whole week or month before. Several sites can each have their own Matomo site or Matomo instance.
 
 ## Requirements
 
@@ -115,10 +115,11 @@ Use a token that can only read: create a Matomo user with **view** access to the
 
 ## Known Matomo limits
 
-- **Unique visitors** show "n/a" for date ranges, because Matomo doesn't compute them for ranges by default (`enable_processing_unique_visitors_range = 1` in Matomo's `config.ini.php` turns them on).
+- **Unique visitors** are left out, as in Matomo's own reports, for periods Matomo doesn't calculate them for. Self-hosted Matomo calculates them for days, weeks and months by default; for date ranges (the last 7 or 30 days, custom ranges) an administrator can turn them on (`enable_processing_unique_visitors_range = 1` in its `config.ini.php`), at the cost of slower processing. Matomo Cloud calculates them for days and weeks; monthly figures are available from Matomo on request.
 - **Low-traffic pages:** in reports over several days, Matomo folds its least visited pages into "Others", so such a page can show "No analytics".
 - **A page's first load can be slow:** page figures use Matomo segments, which Matomo processes the first time they're asked for.
 - **Page flow** is built from raw visit data on every request and can take around 20 seconds for 30 days on a busy site.
+- **Large sites:** unless reports are processed in advance, Matomo builds a report over a date range when it's first asked for, and on a busy site that can pass PHP's time limit. The report then says "Matomo took too long to build this report", and a shorter period usually works. Matomo's own fix is to turn off browser-triggered archiving and process reports by cron (see Matomo's guide "How to set up auto-archiving of your reports").
 
 ## More
 

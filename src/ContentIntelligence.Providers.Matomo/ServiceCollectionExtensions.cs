@@ -1,3 +1,4 @@
+using System.Net;
 using ContentIntelligence.Core;
 using ContentIntelligence.Infrastructure.Caching;
 using Microsoft.Extensions.Configuration;
@@ -81,6 +82,17 @@ public static class ServiceCollectionExtensions
                 BackoffType = DelayBackoffType.Exponential,
                 Delay = TimeSpan.FromSeconds(2),
                 UseJitter = false,
+                // US-1382: not Matomo's time limit (HTTP 500 saying "Maximum execution time"). Each
+                // attempt would take as long again and fail the same way; the editor gets the message now.
+                ShouldHandle = async args =>
+                {
+                    if (!HttpClientResiliencePredicates.IsTransient(args.Outcome))
+                        return false;
+                    if (args.Outcome.Result is not { StatusCode: >= HttpStatusCode.InternalServerError } response)
+                        return true;
+                    await response.Content.LoadIntoBufferAsync(args.Context.CancellationToken);
+                    return !MatomoAnalyticsProvider.IsTimeLimit(await response.Content.ReadAsStringAsync(args.Context.CancellationToken));
+                },
             }));
 
         // US-1230: a check client without retries, the startup check and the health check.

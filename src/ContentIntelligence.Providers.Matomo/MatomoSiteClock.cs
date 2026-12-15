@@ -37,12 +37,15 @@ public sealed class MatomoSiteClock(TimeProvider time)
         AnalyticsPeriod.Last7Days => Range(today.AddDays(-14), today.AddDays(-8)),
         AnalyticsPeriod.Last30Days => Range(today.AddDays(-60), today.AddDays(-31)),
         AnalyticsPeriod.ThisMonth => SameDaysLastMonth(today),
+        AnalyticsPeriod.LastWeek => ("week", Format(today.AddDays(-14))),
+        AnalyticsPeriod.LastMonth => ("month", Format(FirstOfMonth(today).AddMonths(-2))),
         _ => throw new ArgumentOutOfRangeException(nameof(period), period, "Unknown AnalyticsPeriod."),
     };
 
     /// <summary>
     /// The days a period covers (US-1148), matching <c>ToMatomoPeriod</c>: Last 7/30 days end
-    /// yesterday (US-1144), This month runs from the 1st to today, a custom range is its own days (US-1211).
+    /// yesterday (US-1144), This month runs from the 1st to today, Last week and Last month are the
+    /// previous calendar week (Monday-Sunday) and month (US-1381), a custom range is its own days (US-1211).
     /// </summary>
     public static (DateOnly From, DateOnly To) Days(ReportPeriod period, DateOnly today) => period.PresetPeriod switch
     {
@@ -51,9 +54,32 @@ public sealed class MatomoSiteClock(TimeProvider time)
         AnalyticsPeriod.Yesterday => (today.AddDays(-1), today.AddDays(-1)),
         AnalyticsPeriod.Last7Days => (today.AddDays(-7), today.AddDays(-1)),
         AnalyticsPeriod.Last30Days => (today.AddDays(-30), today.AddDays(-1)),
-        AnalyticsPeriod.ThisMonth => (new DateOnly(today.Year, today.Month, 1), today),
+        AnalyticsPeriod.ThisMonth => (FirstOfMonth(today), today),
+        AnalyticsPeriod.LastWeek => (MondayOf(today).AddDays(-7), MondayOf(today).AddDays(-1)),
+        AnalyticsPeriod.LastMonth => (FirstOfMonth(today).AddMonths(-1), FirstOfMonth(today).AddDays(-1)),
         _ => throw new ArgumentOutOfRangeException(nameof(period), period, "Unknown AnalyticsPeriod."),
     };
+
+    /// <summary>
+    /// Matomo's period/date for the calendar presets (US-1381), given the site's today: a day in the
+    /// week or month before. Not Matomo's "lastMonth", which is today minus a month with PHP's
+    /// strtotime and lands in this month on the 29th-31st (31 March - 1 month = 3 March).
+    /// </summary>
+    public static (string Period, string Date) CalendarWindow(AnalyticsPeriod period, DateOnly today) => period switch
+    {
+        AnalyticsPeriod.LastWeek => ("week", Format(today.AddDays(-7))),
+        AnalyticsPeriod.LastMonth => ("month", Format(FirstOfMonth(today).AddMonths(-1))),
+        _ => throw new ArgumentOutOfRangeException(nameof(period), period, "Not a calendar preset."),
+    };
+
+    /// <summary>Last week and Last month: they need the site's today to name a date (US-1381).</summary>
+    public static bool IsCalendar(ReportPeriod period) =>
+        period.PresetPeriod is AnalyticsPeriod.LastWeek or AnalyticsPeriod.LastMonth;
+
+    private static DateOnly FirstOfMonth(DateOnly day) => new(day.Year, day.Month, 1);
+
+    /// <summary>Matomo's weeks run Monday to Sunday.</summary>
+    private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
     public static string Format(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

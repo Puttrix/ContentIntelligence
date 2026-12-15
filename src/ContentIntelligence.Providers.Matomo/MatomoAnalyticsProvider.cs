@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using System.Text.Json;
 using ContentIntelligence.Core;
 using ContentIntelligence.Core.Models;
@@ -137,9 +136,7 @@ public sealed class MatomoAnalyticsProvider(
             matomoOptions.SiteId, matomoPeriod, matomoDate, path);
 
         using var response = await httpClient.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+        using var document = await ReadMatomoJsonAsync(response, "Actions.getPageUrl", matomoPeriod, matomoDate);
 
         // An array (empty when Matomo has no row for the page); errors come back as a
         // {"result":"error","message":...} object instead.
@@ -283,7 +280,7 @@ public sealed class MatomoAnalyticsProvider(
     {
         // The entryPageUrl segment compares whole tracked URLs, host included, while pages are
         // matched by path (ADR-009) - so look up the URL Matomo tracked for this path first.
-        var (matomoPeriod, matomoDate) = ToMatomoPeriod(period);
+        var (matomoPeriod, matomoDate) = await ResolvePeriodAsync(period, PeriodWindow.Current);
         var segment = SegmentFor("entryPageUrl", await FindPageFormsAsync(ToPath(url), matomoPeriod, matomoDate));
         if (segment is null)
             return TrafficSources.Empty;
@@ -294,7 +291,7 @@ public sealed class MatomoAnalyticsProvider(
 
     private async Task<TrafficSources> FetchTrafficSourcesAsync(ReportPeriod period, string? segment, int top)
     {
-        var (matomoPeriod, matomoDate) = ToMatomoPeriod(period);
+        var (matomoPeriod, matomoDate) = await ResolvePeriodAsync(period, PeriodWindow.Current);
         Dictionary<string, string> Parameters(int limit)
         {
             var parameters = new Dictionary<string, string>
@@ -395,6 +392,45 @@ public sealed class MatomoAnalyticsProvider(
         : value.ValueKind == JsonValueKind.String ? int.Parse(value.GetString()!, CultureInfo.InvariantCulture)
         : value.GetInt32();
 
+    /// <summary>
+    /// Whether a Matomo answer is PHP's time-limit error (US-1382): HTTP 500 with an HTML page, or
+    /// text where JSON should be, saying "Maximum execution time of N seconds exceeded".
+    /// </summary>
+    internal static bool IsTimeLimit(string body) => body.Contains("Maximum execution time", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Matomo's JSON answer. Matomo's time limit becomes <see cref="AnalyticsTimeLimitException"/>,
+    /// with a warning naming the method and period (never the token); any other HTTP error throws
+    /// as before. The client buffers responses, so the body can be read again after a failed parse.
+    /// </summary>
+    private async Task<JsonDocument> ReadMatomoJsonAsync(HttpResponseMessage response, string method, string? period, string? date)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            if (IsTimeLimit(await response.Content.ReadAsStringAsync()))
+                throw TimeLimit(method, period, date, null);
+            response.EnsureSuccessStatusCode();
+        }
+        try
+        {
+            return JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+        }
+        catch (JsonException ex)
+        {
+            if (IsTimeLimit(await response.Content.ReadAsStringAsync()))
+                throw TimeLimit(method, period, date, ex);
+            throw;
+        }
+    }
+
+    private AnalyticsTimeLimitException TimeLimit(string method, string? period, string? date, Exception? inner)
+    {
+        logger.LogWarning(
+            "Matomo ran out of time building {Method} for site {SiteId}, period {Period}/{Date}; processing reports by cron avoids this",
+            method, options.Value.SiteId, period ?? "-", date ?? "-");
+        return new AnalyticsTimeLimitException(inner);
+    }
+
     /// <summary>POSTs a Reporting API call (token kept out of URLs) and throws on Matomo's error object.</summary>
     internal async Task<JsonDocument> FetchReportAsync(string method, Dictionary<string, string> parameters)
     {
@@ -411,9 +447,7 @@ public sealed class MatomoAnalyticsProvider(
         parameters["token_auth"] = matomoOptions.ApiToken;
         using var request = new HttpRequestMessage(HttpMethod.Post, "index.php") { Content = new FormUrlEncodedContent(parameters) };
         using var response = await httpClient.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-
-        var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+        var document = await ReadMatomoJsonAsync(response, method, parameters.GetValueOrDefault("period"), parameters.GetValueOrDefault("date"));
         if (document.RootElement.ValueKind == JsonValueKind.Object
             && document.RootElement.TryGetProperty("result", out var result) && result.GetString() == "error")
         {
@@ -427,7 +461,7 @@ public sealed class MatomoAnalyticsProvider(
     public async Task<IReadOnlyList<PageTrafficSummary>> GetTopPages(ReportPeriod period, int count)
     {
         var matomoOptions = options.Value;
-        var (matomoPeriod, matomoDate) = ToMatomoPeriod(period);
+        var (matomoPeriod, matomoDate) = await ResolvePeriodAsync(period, PeriodWindow.Current);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "index.php")
         {
@@ -457,9 +491,7 @@ public sealed class MatomoAnalyticsProvider(
             matomoOptions.SiteId, matomoPeriod, matomoDate, count);
 
         using var response = await httpClient.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+        using var document = await ReadMatomoJsonAsync(response, "Actions.getPageUrls", matomoPeriod, matomoDate);
 
         // Matomo returns a JSON array on success; an error comes back as a
         // {"result":"error","message":...} object instead of an array.
@@ -798,8 +830,7 @@ public sealed class MatomoAnalyticsProvider(
         }
         catch (JsonException ex)
         {
-            // Transitions reads raw visit data on every call; a long period can pass Matomo's time limit,
-            // and then PHP answers with text, not JSON.
+            // Other text where JSON should be (Matomo's time limit is AnalyticsTimeLimitException, US-1382).
             throw new MatomoApiException("Matomo couldn't build the page flow for this period in time; a shorter period may work.", ex);
         }
 
@@ -910,7 +941,7 @@ public sealed class MatomoAnalyticsProvider(
                 .OrderByDescending(p => p.Visits)
                 .ToList();
         }
-        catch (Exception ex) when (ex is MatomoApiException or JsonException) // an error object, or PHP's text on a timeout
+        catch (Exception ex) when (ex is MatomoApiException or AnalyticsTimeLimitException or JsonException) // an error object, or Matomo's time limit
         {
             logger.LogWarning(ex, "Matomo couldn't report the pages opened after a site search");
             return null;
@@ -955,9 +986,7 @@ public sealed class MatomoAnalyticsProvider(
             matomoOptions.SiteId, LiveWindowMinutes);
 
         using var response = await httpClient.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+        using var document = await ReadMatomoJsonAsync(response, "Live.getCounters", null, null);
 
         // Success is a one-element array: [{"visits":42,"actions":165,"visitors":36,"visitsConverted":1}];
         // an error comes back as a {"result":"error","message":...} object instead.
@@ -1023,9 +1052,8 @@ public sealed class MatomoAnalyticsProvider(
             matomoOptions.SiteId, matomoPeriod, matomoDate);
 
         using var response = await httpClient.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-
-        var summary = await response.Content.ReadFromJsonAsync<MatomoVisitsSummaryResponse>()
+        using var document = await ReadMatomoJsonAsync(response, "VisitsSummary.get", matomoPeriod, matomoDate);
+        var summary = document.RootElement.Deserialize<MatomoVisitsSummaryResponse>(JsonSerializerOptions.Web)
             ?? throw new MatomoApiException("Matomo returned an empty response body.");
 
         if (summary.Result == "error")
@@ -1036,12 +1064,18 @@ public sealed class MatomoAnalyticsProvider(
 
     /// <summary>
     /// Matomo period/date for a window (US-1145): the current period uses Matomo's magic dates;
-    /// earlier windows need explicit dates, computed from today in the site's time zone.
+    /// earlier windows, Last week and Last month (US-1381) need explicit dates, computed from today
+    /// in the site's time zone.
     /// </summary>
-    internal async Task<(string Period, string Date)> ResolvePeriodAsync(ReportPeriod period, PeriodWindow window) =>
-        window == PeriodWindow.Current
-            ? ToMatomoPeriod(period)
-            : MatomoSiteClock.PreviousWindow(period, await siteClock.TodayAsync(FetchSiteTimeZoneAsync));
+    internal async Task<(string Period, string Date)> ResolvePeriodAsync(ReportPeriod period, PeriodWindow window)
+    {
+        if (window == PeriodWindow.Current && !MatomoSiteClock.IsCalendar(period))
+            return ToMatomoPeriod(period);
+        var today = await siteClock.TodayAsync(FetchSiteTimeZoneAsync);
+        return window == PeriodWindow.Current
+            ? MatomoSiteClock.CalendarWindow(period.PresetPeriod!.Value, today)
+            : MatomoSiteClock.PreviousWindow(period, today);
+    }
 
     /// <summary>
     /// The site's time zone, or null when Matomo has none set. Throws (MatomoApiException) on
@@ -1062,6 +1096,7 @@ public sealed class MatomoAnalyticsProvider(
     /// row instead of per-day rows, with Matomo's "previousN" magic date: the N days
     /// ending yesterday ("lastN" would include today - Putte, 2026-11-04, US-1144).
     /// A custom range (US-1211, ADR-012) is a day, or a range of explicit dates.
+    /// Last week and Last month need the site's today, so <see cref="ResolvePeriodAsync"/> handles them.
     /// </summary>
     private static (string Period, string Date) ToMatomoPeriod(ReportPeriod period) => period.PresetPeriod switch
     {

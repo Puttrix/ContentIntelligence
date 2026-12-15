@@ -13,7 +13,7 @@ public sealed class ProviderCacheOptions
     /// <summary>
     /// How long a response counts as fresh, per period. Defaults agreed with Putte on
     /// 2026-11-04: 10 minutes while the period is still filling up (it includes today), an
-    /// hour for periods that end yesterday (Last 7/30 days do, US-1144).
+    /// hour for periods that end yesterday (Last 7/30 days do, US-1144; Last week/month too, US-1381).
     /// Periods missing here use <see cref="DefaultTtl"/>.
     /// </summary>
     public Dictionary<AnalyticsPeriod, TimeSpan> Ttl { get; set; } = new()
@@ -23,6 +23,8 @@ public sealed class ProviderCacheOptions
         [AnalyticsPeriod.Yesterday] = TimeSpan.FromMinutes(60),
         [AnalyticsPeriod.Last7Days] = TimeSpan.FromMinutes(60),
         [AnalyticsPeriod.Last30Days] = TimeSpan.FromMinutes(60),
+        [AnalyticsPeriod.LastWeek] = TimeSpan.FromMinutes(60),
+        [AnalyticsPeriod.LastMonth] = TimeSpan.FromMinutes(60),
     };
 
     public TimeSpan DefaultTtl { get; set; } = TimeSpan.FromMinutes(10);

@@ -1,7 +1,7 @@
 // Ports of the .NET MatomoSiteClock tests (US-1183).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseZone, periodDays, previousWindow, type PlainDate } from "../src/index.js";
+import { calendarWindow, parseZone, periodDays, previousWindow, type PlainDate } from "../src/index.js";
 import { wallClock } from "../src/site-clock.js";
 
 const date = (s: string): PlainDate => {
@@ -49,3 +49,19 @@ test("period days: Last 7/30 days end yesterday; This month runs from the 1st", 
   assert.deepEqual(periodDays("ThisMonth", today), { from: date("2026-11-01"), to: today });
   assert.deepEqual(periodDays("Yesterday", today), { from: date("2026-11-04"), to: date("2026-11-04") });
 });
+
+for (const [today, period, current, previous, from, to] of [
+  ["2027-01-05", "LastWeek", "2026-12-29", "2026-12-22", "2026-12-28", "2027-01-03"], // a week across new year
+  ["2027-01-04", "LastWeek", "2026-12-28", "2026-12-21", "2026-12-28", "2027-01-03"], // on a Monday
+  ["2027-01-10", "LastWeek", "2027-01-03", "2026-12-27", "2026-12-28", "2027-01-03"], // on a Sunday
+  ["2027-01-05", "LastMonth", "2026-12-01", "2026-11-01", "2026-12-01", "2026-12-31"],
+  ["2027-03-31", "LastMonth", "2027-02-01", "2027-01-01", "2027-02-01", "2027-02-28"], // not Matomo's "lastMonth" (3 March)
+  ["2027-02-15", "LastMonth", "2027-01-01", "2026-12-01", "2027-01-01", "2027-01-31"],
+] as const) {
+  test(`${period} on ${today} is ${from}..${to}, compared with the one before (US-1381)`, () => {
+    const kind = period === "LastWeek" ? "week" : "month";
+    assert.deepEqual(calendarWindow(period, date(today)), { period: kind, date: current });
+    assert.deepEqual(previousWindow(period, date(today)), { period: kind, date: previous });
+    assert.deepEqual(periodDays(period, date(today)), { from: date(from), to: date(to) });
+  });
+}

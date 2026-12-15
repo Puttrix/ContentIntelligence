@@ -2,7 +2,7 @@
 // exact JSON and status codes the Lit client already relies on (US-1185, ADR-011).
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { type AnalyticsProvider, emptyTrafficSources, GENERIC_UNAVAILABLE_DETAIL, handleApiRequest, MatomoApiError, type AnalyticsPeriod, type PeriodWindow } from "../src/index.js";
+import { type AnalyticsProvider, emptyTrafficSources, GENERIC_UNAVAILABLE_DETAIL, handleApiRequest, MatomoApiError, MatomoTimeLimitError, TIME_LIMIT_MESSAGE, type AnalyticsPeriod, type PeriodWindow } from "../src/index.js";
 
 /** `fail`: every call throws. `failPrevious`: only the comparison window throws. */
 class FakeAnalyticsProvider implements AnalyticsProvider {
@@ -309,4 +309,12 @@ test("Matomo's own error message reaches the browser (US-1349)", async () => {
   const result = await handleApiRequest(provider, "analytics", { period: "Today" });
 
   assert.deepEqual(result, { status: 503, body: { error: "Analytics unavailable", detail: "Matomo API error: token_auth is invalid." } });
+});
+
+test("Matomo's time limit has its own code and says what to try (US-1382)", async () => {
+  const provider = new FakeAnalyticsProvider(true, false, new MatomoTimeLimitError());
+
+  const result = await handleApiRequest(provider, "analytics", { period: "Last30Days" });
+
+  assert.deepEqual(result, { status: 503, body: { error: "Analytics unavailable", code: "matomoTimeLimit", detail: TIME_LIMIT_MESSAGE } });
 });

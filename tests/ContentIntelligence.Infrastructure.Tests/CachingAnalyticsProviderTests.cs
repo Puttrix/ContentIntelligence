@@ -373,6 +373,17 @@ public class CachingAnalyticsProviderTests
     }
 
     [Fact]
+    public async Task Matomos_time_limit_is_not_cached()
+    {
+        _inner.FailWith = new AnalyticsTimeLimitException();
+        await Assert.ThrowsAsync<AnalyticsTimeLimitException>(() => _provider.GetSiteSummary(AnalyticsPeriod.Last30Days));
+
+        _inner.FailWith = null;
+        Assert.Equal(2, (await _provider.GetSiteSummary(AnalyticsPeriod.Last30Days)).Visits);
+        Assert.Equal(2, _inner.Calls);
+    }
+
+    [Fact]
     public async Task Failures_are_not_cached()
     {
         _inner.FailWith = new HttpRequestException("Matomo down");

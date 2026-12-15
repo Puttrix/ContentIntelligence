@@ -66,6 +66,8 @@ public class PageStatusRulesTests
     [InlineData(AnalyticsPeriod.Yesterday, "Visits down 50% vs the day before.")]
     [InlineData(AnalyticsPeriod.Last7Days, "Visits down 50% vs the previous 7 days.")]
     [InlineData(AnalyticsPeriod.ThisMonth, "Visits down 50% vs the same days last month.")]
+    [InlineData(AnalyticsPeriod.LastWeek, "Visits down 50% vs the week before.")]
+    [InlineData(AnalyticsPeriod.LastMonth, "Visits down 50% vs the month before.")]
     public void The_comparison_is_named_as_the_trend_notes_name_it(AnalyticsPeriod period, string text)
     {
         Assert.Equal(text, Evaluate(Page(visits: 50), previous: Page(visits: 100), period: period).Reasons[0].Text);

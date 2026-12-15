@@ -10,4 +10,8 @@ public enum AnalyticsPeriod
     /// <summary>The 30 days ending yesterday (today is not included, US-1144).</summary>
     Last30Days,
     ThisMonth,
+    /// <summary>Monday to Sunday of the previous calendar week (US-1381): Matomo's period=week.</summary>
+    LastWeek,
+    /// <summary>The previous calendar month (US-1381): Matomo's period=month.</summary>
+    LastMonth,
 }

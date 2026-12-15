@@ -16,6 +16,7 @@ import {
   renderStats,
   type Stat,
   renderNotConfigured,
+  responseError,
 } from "./shared.js";
 import type { VisitsOverTime } from "./visits-chart.js";
 import type { TrafficSources } from "./sources.js";
@@ -40,7 +41,7 @@ interface PageAnalytics {
 }
 
 /** Per-page figures are daily only (per-hour would need slow Matomo segments), so single days get no chart (US-1148). */
-const CHART_PERIODS: AnalyticsPeriod[] = ["Last7Days", "Last30Days", "ThisMonth"];
+const CHART_PERIODS: AnalyticsPeriod[] = ["Last7Days", "Last30Days", "LastWeek", "ThisMonth", "LastMonth"];
 
 /**
  * CMS-neutral Insights panel for one page (US-671, US-1136). Shows the page's
@@ -224,7 +225,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     this._loadState = "loading";
     try {
       const res = await this.apiGetLatest("page", `/page?url=${encodeURIComponent(this.pageUrl)}&${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const page = (await res.json()) as PageAnalytics;
       if (request !== this.#request) return;
       this._page = page;
@@ -246,7 +247,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     this._visitsLoading = true;
     try {
       const res = await this.apiGetLatest("visits-over-time", `/visits-over-time?url=${encodeURIComponent(this.pageUrl)}&${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const visits = (await res.json()) as VisitsOverTime;
       if (request !== this.#visitsRequest) return;
       this._visits = visits;
@@ -269,7 +270,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     this._sourcesLoading = true;
     try {
       const res = await this.apiGetLatest("sources", `/sources?url=${encodeURIComponent(this.pageUrl)}&${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const sources = (await res.json()) as TrafficSources;
       if (request !== this.#sourcesRequest) return;
       this._sources = sources;
@@ -294,7 +295,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     this._goalsLoading = true;
     try {
       const res = await this.apiGetLatest("goals", `/goals?url=${encodeURIComponent(this.pageUrl)}&${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const goals = (await res.json()) as GoalsResponse;
       if (request !== this.#goalsRequest) return;
       this._goals = goals;
@@ -327,7 +328,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     this._eventsLoading = true;
     try {
       const res = await this.apiGetLatest("events", `/events?url=${encodeURIComponent(this.pageUrl)}&${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const events = (await res.json()) as EventsResponse;
       if (request !== this.#eventsRequest) return;
       this._events = events;
@@ -360,7 +361,7 @@ export class ContentIntelligencePageInsightsElement extends ContentIntelligenceA
     this._audienceLoading = true;
     try {
       const res = await this.apiGetLatest("audience", `/audience?url=${encodeURIComponent(this.pageUrl)}&${this.#query}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw await responseError(res);
       const audience = (await res.json()) as AudienceResponse;
       if (request !== this.#audienceRequest) return;
       this._audience = audience;

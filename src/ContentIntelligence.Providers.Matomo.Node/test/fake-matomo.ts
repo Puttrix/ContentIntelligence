@@ -35,7 +35,7 @@ export class FakeMatomo {
     const reply = this.respond ? this.respond(body) : this.replies[Math.min(this.#calls++, this.replies.length - 1)];
     if (reply instanceof Error) throw reply;
     const { status, body: text } = typeof reply === "string" ? { status: 200, body: reply } : reply;
-    return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(text ?? "null") };
+    return { ok: status >= 200 && status < 300, status, text: async () => text ?? "null" };
   };
 
   /** The request bodies whose method is `method`. */
