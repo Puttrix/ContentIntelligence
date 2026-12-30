@@ -94,6 +94,10 @@ await page.waitForFunction(() => ![...document.querySelectorAll(".dijitContentPa
 await page.waitForTimeout(8000);
 await shot("insights-gadget.png");
 assert.equal(await gadget.locator(".error, .not-configured").count(), 0, "no error messages in the gadget");
+// US-1487: the pane's heading for the gadget is the short title.
+const shellText = await page.locator("body").innerText();
+assert.ok(!shellText.includes("Content Intelligence Insights"), "the old gadget title is gone from the shell");
+assert.ok(await page.getByText("Insights", { exact: true }).first().isVisible(), "the gadget is headed Insights");
 
 // A close-up of the gadget: its own page at the assets pane's width.
 const gadgetUrl = gadget.url();

@@ -5,7 +5,8 @@ using EPiServer.Shell.ViewComposition;
 namespace ContentIntelligence.Cms.Optimizely.Gadgets;
 
 /// <summary>
-/// "Content Intelligence Insights" gadget in the edit UI's assets pane (US-1136).
+/// "Insights" gadget in the edit UI's assets pane (US-1136; titled "Insights" since US-1487, with the
+/// product named in its description, which the "Add Gadgets" list shows).
 /// CMS 13.5's edit UI is still Dojo-based, so this is the CMS 12-style iframe component:
 /// the edit UI loads <see cref="InsightsPageController"/> with <c>?id=</c> of the content
 /// being edited and reloads it when the editor moves to another item. Found by the CMS's
@@ -14,8 +15,8 @@ namespace ContentIntelligence.Cms.Optimizely.Gadgets;
 /// </summary>
 [SiteIFrameComponent(
     Url = "/" + InsightsPageController.Path,
-    Title = "Content Intelligence Insights",
-    Description = "Analytics for the page being edited",
+    Title = "Insights",
+    Description = "Content Intelligence: analytics for the page being edited",
     Categories = "content",
     PlugInAreas = PlugInArea.AssetsDefaultGroup,
     MinHeight = 300,

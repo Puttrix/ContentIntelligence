@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\ContentIntelligence.Application\ContentIntelligence.Application.csproj" />
     <ProjectReference Include="..\..\src\ContentIntelligence.Infrastructure\ContentIntelligence.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ContentIntelligence.AspNetCore\ContentIntelligence.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\ContentIntelligence.Assistant\ContentIntelligence.Assistant.csproj" />
   </ItemGroup>
 
 </Project>

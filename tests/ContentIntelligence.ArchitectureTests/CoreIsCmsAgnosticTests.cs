@@ -15,6 +15,7 @@ public class CoreIsCmsAgnosticTests
         "Umbraco",
         "Optimizely",
         "EPiServer", // legacy Optimizely CMS assembly prefix
+        "Microsoft.Extensions.AI", // ADR-018: the assistant tool layer stays free of any AI framework
     };
 
     private static readonly Type[] CoreLayerMarkerTypes =
@@ -24,6 +25,7 @@ public class CoreIsCmsAgnosticTests
         typeof(Application.AssemblyMarker),
         typeof(Infrastructure.AssemblyMarker),
         typeof(AspNetCore.AssemblyMarker),
+        typeof(Assistant.AssemblyMarker), // ADR-018: the assistant tools, bundled into the CMS add-ons
     };
 
     [Fact]

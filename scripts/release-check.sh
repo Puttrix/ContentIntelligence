@@ -35,10 +35,11 @@ awk -v v="$version" '
 [[ "$NOTES" == /dev/null ]] || grep -q '[^[:space:]]' "$NOTES" \
   || { echo "ERROR: the '## $version' section in CHANGELOG.md is empty." >&2; exit 1; }
 
-marketplace="$REPO_ROOT/umbraco-marketplace.json"
-if [[ -f "$marketplace" ]]; then
-  stale="$(grep -o 'raw.githubusercontent.com/[^"]*/docs/package/screenshots/[^"]*' "$marketplace" | grep -v "/v$version/docs/" || true)"
-  [[ -z "$stale" ]] || { echo "ERROR: umbraco-marketplace.json has screenshot links that don't use the v$version tag:" >&2; echo "$stale" >&2; exit 1; }
-fi
+# Every listing file: umbraco-marketplace.json and the add-on's umbraco-marketplace-<package id>.json.
+for marketplace in "$REPO_ROOT"/umbraco-marketplace*.json; do
+  [[ -f "$marketplace" ]] || continue
+  stale="$(grep -o 'raw.githubusercontent.com/[^"]*/docs/package/[^"]*screenshots/[^"]*' "$marketplace" | grep -v "/v$version/docs/" || true)"
+  [[ -z "$stale" ]] || { echo "ERROR: $(basename "$marketplace") has screenshot links that don't use the v$version tag:" >&2; echo "$stale" >&2; exit 1; }
+done
 
 echo "$version"

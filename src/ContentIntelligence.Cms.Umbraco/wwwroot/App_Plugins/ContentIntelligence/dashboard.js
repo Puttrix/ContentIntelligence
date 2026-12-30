@@ -2,7 +2,7 @@ var ze = (r) => {
   throw TypeError(r);
 };
 var ie = (r, a, t) => a.has(r) || ze("Cannot " + t);
-var c = (r, a, t) => (ie(r, a, "read from private field"), t ? t.call(r) : a.get(r)), g = (r, a, t) => a.has(r) ? ze("Cannot add the same private member more than once") : a instanceof WeakSet ? a.add(r) : a.set(r, t), U = (r, a, t, e) => (ie(r, a, "write to private field"), e ? e.call(r, t) : a.set(r, t), t), l = (r, a, t) => (ie(r, a, "access private method"), t);
+var c = (r, a, t) => (ie(r, a, "read from private field"), t ? t.call(r) : a.get(r)), g = (r, a, t) => a.has(r) ? ze("Cannot add the same private member more than once") : a instanceof WeakSet ? a.add(r) : a.set(r, t), U = (r, a, t, e) => (ie(r, a, "write to private field"), e ? e.call(r, t) : a.set(r, t), t), n = (r, a, t) => (ie(r, a, "access private method"), t);
 var $ = (r, a, t, e) => ({
   set _(i) {
     U(r, a, i, t);
@@ -17,7 +17,7 @@ import { UmbDocumentUrlRepository as ci, UMB_DOCUMENT_WORKSPACE_CONTEXT as hi } 
 import { UmbElementMixin as ui } from "@umbraco-cms/backoffice/element-api";
 import { UmbRequestReloadStructureForEntityEvent as di } from "@umbraco-cms/backoffice/entity-action";
 import { UMB_PROPERTY_DATASET_CONTEXT as pi } from "@umbraco-cms/backoffice/property";
-import { LitElement as T, css as y, html as s, nothing as De, svg as Q } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as T, css as w, html as s, nothing as Oe, svg as Q } from "@umbraco-cms/backoffice/external/lit";
 const gi = [
   { value: "Today", label: "Today" },
   { value: "Yesterday", label: "Yesterday" },
@@ -27,7 +27,7 @@ const gi = [
   { value: "ThisMonth", label: "This month" },
   { value: "LastMonth", label: "Last month" },
   { value: "Custom", label: "Custom range" }
-], Oe = 366;
+], De = 366;
 function ee(r) {
   const a = (t) => String(t).padStart(2, "0");
   return `${r.getFullYear()}-${a(r.getMonth() + 1)}-${a(r.getDate())}`;
@@ -43,13 +43,13 @@ function Pe(r) {
   return Math.round((Date.parse(`${r.to}T12:00:00Z`) - Date.parse(`${r.from}T12:00:00Z`)) / 864e5) + 1;
 }
 function bt(r, a = ee(/* @__PURE__ */ new Date())) {
-  return !r.from || !r.to ? "Choose a start and an end date." : r.from > r.to ? "The start date is after the end date." : r.to > a ? "The end date is in the future." : Pe(r) > Oe ? `A custom range covers at most ${Oe} days.` : "";
+  return !r.from || !r.to ? "Choose a start and an end date." : r.from > r.to ? "The start date is after the end date." : r.to > a ? "The end date is in the future." : Pe(r) > De ? `A custom range covers at most ${De} days.` : "";
 }
 function Ie(r, a) {
   return r === "Custom" ? `from=${a.from}&to=${a.to}` : `period=${r}`;
 }
 function He(r, a, t, e) {
-  const i = ee(/* @__PURE__ */ new Date()), n = r === "Custom" ? bt(a, i) : "", u = mi(r);
+  const i = ee(/* @__PURE__ */ new Date()), l = r === "Custom" ? bt(a, i) : "", u = mi(r);
   return s`
     <div class="toolbar">
       <select aria-label="Period" .value=${r} @change=${(h) => t(h.target.value)}>
@@ -62,7 +62,7 @@ function He(r, a, t, e) {
             <input type="date" aria-label="To" class="range-to" .value=${a.to} max=${i}
               @change=${(h) => e({ ...a, to: h.target.value })} />
           </span>` : ""}
-      ${n ? s`<span class="error range-error" role="alert">${n}</span>` : u ? s`<span class="muted period-note">${u}</span>` : ""}
+      ${l ? s`<span class="error range-error" role="alert">${l}</span>` : u ? s`<span class="muted period-note">${u}</span>` : ""}
     </div>
   `;
 }
@@ -117,9 +117,9 @@ function z(r) {
   const i = `Before: ${Qe(t, e)}`;
   if (e !== "rate" && t === 0)
     return s`<span class="trend flat" title=${i}>\u2013</span>`;
-  const n = e === "rate" ? a - t : (a - t) / t * 100, u = Math.abs(n) < 10 ? Math.round(Math.abs(n) * 10) / 10 : Math.round(Math.abs(n));
+  const l = e === "rate" ? a - t : (a - t) / t * 100, u = Math.abs(l) < 10 ? Math.round(Math.abs(l) * 10) / 10 : Math.round(Math.abs(l));
   if (u === 0) return s`<span class="trend flat" title=${i}>\u00b10${e === "rate" ? " pp" : "%"}</span>`;
-  const h = n > 0, m = e === "rate" || r.lowerIsBetter ? !h : h, v = `${u}${e === "rate" ? " pp" : "%"}`;
+  const h = l > 0, m = e === "rate" || r.lowerIsBetter ? !h : h, v = `${u}${e === "rate" ? " pp" : "%"}`;
   return s`<span class="trend ${m ? "good" : "bad"}" title=${i}
     aria-label="${h ? "up" : "down"} ${v}">${h ? "▲" : "▼"} ${v}</span>`;
 }
@@ -189,21 +189,21 @@ const Ce = class Ce extends T {
   async apiGetLatest(t, e, i = {}) {
     var v;
     (v = c(this, R).get(t)) == null || v.abort();
-    const n = new AbortController();
-    c(this, R).set(t, n);
+    const l = new AbortController();
+    c(this, R).set(t, l);
     const u = () => new Promise(() => {
     });
     let h;
     try {
-      h = await this.apiGet(e, { ...i, signal: n.signal });
+      h = await this.apiGet(e, { ...i, signal: l.signal });
     } catch (f) {
-      if (n.signal.aborted) return u();
+      if (l.signal.aborted) return u();
       throw f;
     } finally {
-      c(this, R).get(t) === n && c(this, R).delete(t);
+      c(this, R).get(t) === l && c(this, R).delete(t);
     }
     const m = h.json.bind(h);
-    return h.json = () => m().catch((f) => n.signal.aborted ? u() : Promise.reject(f)), h;
+    return h.json = () => m().catch((f) => l.signal.aborted ? u() : Promise.reject(f)), h;
   }
   /**
    * Called on reconnect when the last disconnect cancelled requests (US-1357): their sections are
@@ -252,7 +252,7 @@ function $i(r) {
     </section>
   ` : "";
 }
-const Tt = y`
+const Tt = w`
   :host {
     display: block;
     padding: var(--uui-size-layout-1, 24px);
@@ -426,7 +426,7 @@ function es(r) {
   const { icon: a, label: t } = bi[r];
   return s`<span class="status-badge ${r}" data-level=${r}><span class="status-icon" aria-hidden="true">${a}</span>${t}</span>`;
 }
-const ss = y`
+const ss = w`
   .status-badge {
     display: inline-flex;
     align-items: center;
@@ -484,16 +484,16 @@ const ss = y`
   acquisition: ["sources"],
   goals: ["goals"]
 }, _i = Object.values(ae).flat(), re = "ci-tab";
-var _t, wt, tt, o, Rt, qt, ne, mt, C, vt, is, le, as, rs, os, ns, ls, cs, hs, us, L, Pt, et, ds, ps, st, gs, it, fs, at, ms, rt, vs, ot, $s, nt, bs, lt, _s, G, Ct, ct, ws, ys, xs, ks, Ss, ce, he, ue, de, pe, ge, Ls, Es, At, Ts, Ms;
+var _t, yt, tt, o, Rt, qt, ne, mt, C, vt, is, le, as, rs, os, ns, ls, cs, hs, us, L, Pt, et, ds, ps, st, gs, it, fs, at, ms, rt, vs, ot, $s, nt, bs, lt, _s, G, Ct, ct, ys, ws, xs, ks, Ss, ce, he, ue, de, pe, ge, Ls, Es, At, Ts, Ms;
 const Bt = class Bt extends gt {
   constructor() {
     super();
     g(this, o);
     g(this, _t, () => {
-      l(this, o, Rt).call(this);
+      n(this, o, Rt).call(this);
     });
     /** Lets report blocks fetch with the CMS's authentication. */
-    g(this, wt, (t, e) => this.apiGet(t, e));
+    g(this, yt, (t, e) => this.apiGet(t, e));
     g(this, tt, 0);
     /** The parts fetched for the current period and site. */
     g(this, C, /* @__PURE__ */ new Set());
@@ -508,10 +508,10 @@ const Bt = class Bt extends gt {
     g(this, lt, 0);
     g(this, G, 0);
     g(this, ct, 0);
-    this._loadState = "loading", this._summary = null, this._errorMessage = "", this._period = Ke, this._range = We(), this._sites = [], this._site = "", this._topPagesState = "loading", this._topPages = [], this._topPagesError = "", this._live = null, this._visitsState = "loading", this._visits = null, this._visitsError = "", this._sourcesState = "loading", this._sources = null, this._goalsState = "loading", this._goals = null, this._goalsError = "", this._eventsState = "loading", this._events = null, this._eventsError = "", this._searchState = "loading", this._search = null, this._searchError = "", this._audienceState = "loading", this._audience = null, this._audienceError = "", this._sourcesError = "", this._liveLoading = !0, this._liveError = "", this._attentionState = "loading", this._attention = null, this._attentionError = "", this._catalog = null, this._catalogState = "loading", this._tab = wi();
+    this._loadState = "loading", this._summary = null, this._errorMessage = "", this._period = Ke, this._range = We(), this._sites = [], this._site = "", this._topPagesState = "loading", this._topPages = [], this._topPagesError = "", this._live = null, this._visitsState = "loading", this._visits = null, this._visitsError = "", this._sourcesState = "loading", this._sources = null, this._goalsState = "loading", this._goals = null, this._goalsError = "", this._eventsState = "loading", this._events = null, this._eventsError = "", this._searchState = "loading", this._search = null, this._searchError = "", this._audienceState = "loading", this._audience = null, this._audienceError = "", this._sourcesError = "", this._liveLoading = !0, this._liveError = "", this._attentionState = "loading", this._attention = null, this._attentionError = "", this._catalog = null, this._catalogState = "loading", this._tab = yi();
   }
   connectedCallback() {
-    super.connectedCallback(), this.checkSetup(), l(this, o, Ct).call(this), l(this, o, rs).call(this), l(this, o, Rt).call(this), l(this, o, vt).call(this), this.addEventListener("content-intelligence-settings-saved", c(this, _t));
+    super.connectedCallback(), this.checkSetup(), n(this, o, Ct).call(this), n(this, o, rs).call(this), n(this, o, Rt).call(this), n(this, o, vt).call(this), this.addEventListener("content-intelligence-settings-saved", c(this, _t));
   }
   disconnectedCallback() {
     super.disconnectedCallback(), this.removeEventListener("content-intelligence-settings-saved", c(this, _t));
@@ -524,13 +524,13 @@ const Bt = class Bt extends gt {
     return this._setupProblems.length ? s`<h1>Content Intelligence</h1>${ts(this._setupProblems)}` : s`
       <h1>Content Intelligence</h1>
       ${$i(this._setupWarnings)}
-      ${l(this, o, ls).call(this)}
-      ${c(this, o, mt) === "settings" ? "" : He(this._period, this._range, (t) => l(this, o, hs).call(this, t), (t) => l(this, o, us).call(this, t))}
-      ${this._catalogState === "loading" ? l(this, o, At).call(this) : c(this, o, qt) ? l(this, o, Ts).call(this) : l(this, o, Ms).call(this)}
+      ${n(this, o, ls).call(this)}
+      ${c(this, o, mt) === "settings" ? "" : He(this._period, this._range, (t) => n(this, o, hs).call(this, t), (t) => n(this, o, us).call(this, t))}
+      ${this._catalogState === "loading" ? n(this, o, At).call(this) : c(this, o, qt) ? n(this, o, Ts).call(this) : n(this, o, Ms).call(this)}
     `;
   }
 };
-_t = new WeakMap(), wt = new WeakMap(), tt = new WeakMap(), o = new WeakSet(), Rt = async function() {
+_t = new WeakMap(), yt = new WeakMap(), tt = new WeakMap(), o = new WeakSet(), Rt = async function() {
   const t = ++$(this, tt)._;
   try {
     const e = await this.apiGetLatest("catalog", `/reports/catalog${this._site ? `?site=${encodeURIComponent(this._site)}` : ""}`);
@@ -542,7 +542,7 @@ _t = new WeakMap(), wt = new WeakMap(), tt = new WeakMap(), o = new WeakSet(), R
     if (t !== c(this, tt)) return;
     this._catalog = null, this._catalogState = "error";
   }
-  l(this, o, vt).call(this);
+  n(this, o, vt).call(this);
 }, qt = function() {
   return !!this._catalog && this._catalog.sections.length > 0;
 }, ne = function() {
@@ -562,35 +562,35 @@ vt = function() {
   if (this._period === "Custom" && bt(this._range)) return;
   const t = this._catalogState === "loading" ? ae.overview : c(this, o, qt) ? ae[c(this, o, mt)] ?? [] : _i;
   for (const e of t)
-    c(this, C).has(e) || (c(this, C).add(e), l(this, o, is).call(this, e));
+    c(this, C).has(e) || (c(this, C).add(e), n(this, o, is).call(this, e));
 }, is = function(t) {
   switch (t) {
     case "analytics":
-      return l(this, o, _s).call(this);
+      return n(this, o, _s).call(this);
     case "attention":
-      return l(this, o, ds).call(this);
+      return n(this, o, ds).call(this);
     case "visits":
-      return l(this, o, gs).call(this);
+      return n(this, o, gs).call(this);
     case "audience":
-      return l(this, o, bs).call(this);
+      return n(this, o, bs).call(this);
     case "topPages":
-      return l(this, o, ws).call(this);
+      return n(this, o, ys).call(this);
     case "events":
-      return l(this, o, vs).call(this);
+      return n(this, o, vs).call(this);
     case "search":
-      return l(this, o, $s).call(this);
+      return n(this, o, $s).call(this);
     case "sources":
-      return l(this, o, fs).call(this);
+      return n(this, o, fs).call(this);
     case "goals":
-      return l(this, o, ms).call(this);
+      return n(this, o, ms).call(this);
   }
 }, le = function(t) {
-  t !== this._tab && (this._tab = t, yi(t), l(this, o, vt).call(this));
+  t !== this._tab && (this._tab = t, wi(t), n(this, o, vt).call(this));
 }, as = function(t, e) {
-  const i = e.indexOf(c(this, o, mt)), n = t.key === "ArrowRight" ? e[(i + 1) % e.length] : t.key === "ArrowLeft" ? e[(i - 1 + e.length) % e.length] : t.key === "Home" ? e[0] : t.key === "End" ? e[e.length - 1] : void 0;
-  n && (t.preventDefault(), l(this, o, le).call(this, n), this.updateComplete.then(() => {
+  const i = e.indexOf(c(this, o, mt)), l = t.key === "ArrowRight" ? e[(i + 1) % e.length] : t.key === "ArrowLeft" ? e[(i - 1 + e.length) % e.length] : t.key === "Home" ? e[0] : t.key === "End" ? e[e.length - 1] : void 0;
+  l && (t.preventDefault(), n(this, o, le).call(this, l), this.updateComplete.then(() => {
     var u;
-    return (u = this.renderRoot.querySelector(`[data-tab="${n}"]`)) == null ? void 0 : u.focus();
+    return (u = this.renderRoot.querySelector(`[data-tab="${l}"]`)) == null ? void 0 : u.focus();
   }));
 }, rs = async function() {
   try {
@@ -599,23 +599,23 @@ vt = function() {
   } catch {
   }
 }, os = function(t) {
-  this._site = t.target.value, l(this, o, Ct).call(this), c(this, C).clear(), this._catalogState = "loading", l(this, o, Rt).call(this), l(this, o, Pt).call(this);
+  this._site = t.target.value, n(this, o, Ct).call(this), c(this, C).clear(), this._catalogState = "loading", n(this, o, Rt).call(this), n(this, o, Pt).call(this);
 }, ns = function() {
   return this._site ? `&site=${encodeURIComponent(this._site)}` : "";
 }, ls = function() {
   return this._sites.length < 2 ? "" : s`
       <div class="toolbar">
-        <select aria-label="Site" class="site-select" .value=${this._site} @change=${l(this, o, os)}>
+        <select aria-label="Site" class="site-select" .value=${this._site} @change=${n(this, o, os)}>
           ${this._sites.map((t) => s`<option value=${t.isDefault ? "" : t.key} ?selected=${(t.isDefault ? "" : t.key) === this._site}>${t.name}</option>`)}
         </select>
       </div>
     `;
 }, cs = function() {
-  l(this, o, Ct).call(this);
+  n(this, o, Ct).call(this);
 }, hs = function(t) {
-  this._period = t, l(this, o, Pt).call(this);
+  this._period = t, n(this, o, Pt).call(this);
 }, us = function(t) {
-  this._range = t, l(this, o, Pt).call(this);
+  this._range = t, n(this, o, Pt).call(this);
 }, L = function() {
   return Ie(this._period, this._range) + c(this, o, ns);
 }, /**
@@ -623,7 +623,7 @@ vt = function() {
  * a custom range is invalid (the picker says why). Report blocks refetch themselves when the query changes.
  */
 Pt = function() {
-  this._period === "Custom" && bt(this._range) || (this._loadState = "loading", this._topPagesState = "loading", c(this, C).clear(), l(this, o, vt).call(this));
+  this._period === "Custom" && bt(this._range) || (this._loadState = "loading", this._topPagesState = "loading", c(this, C).clear(), n(this, o, vt).call(this));
 }, et = new WeakMap(), ds = async function() {
   const t = ++$(this, et)._;
   this._attentionState = "loading";
@@ -640,20 +640,24 @@ Pt = function() {
 }, ps = function() {
   if (this._attentionState === "error") return s`<p class="error">Could not load pages that need attention: ${this._attentionError}</p>`;
   if (this._attention === null) return s`<p class="muted">Judging pages&hellip;</p>`;
-  const { covered: t, pages: e } = this._attention, i = t === 1 ? "page" : "pages";
+  const { covered: t, pages: e, leftOut: i = 0 } = this._attention, l = t === 1 ? "page" : "pages";
   return t === 0 ? s`<p class="muted attention-empty">No page traffic to judge in this period.</p>` : s`
       <p class="muted attention-note">
-        ${e.length === 0 ? `None of the ${t.toLocaleString()} most visited ${i} in this period and the one before needs attention.` : `Based on the ${t.toLocaleString()} most visited ${i} in this period and the one before.`}
+        ${e.length === 0 ? `None of the ${t.toLocaleString()} most visited ${l} in this period and the one before needs attention.` : `Based on the ${t.toLocaleString()} most visited ${l} in this period and the one before.`}
+        ${i > 0 ? s`<span class="attention-left-out">
+              ${i.toLocaleString()} of them ${i === 1 ? "wasn't" : "weren't"} judged: the analytics tool took too long for
+              their day-by-day visits. Reload later to include more.
+            </span>` : ""}
       </p>
       ${e.length === 0 ? "" : s`<ul class="attention" aria-busy=${this._attentionState === "loading"}>
             ${e.map(
-    (n) => {
-      var u;
+    (u) => {
+      var h;
       return s`
-                <li data-level=${n.status.level}>
-                  ${es(n.status.level)}
-                  <span class="page">${n.editUrl ? s`<a href=${n.editUrl}>${n.url}</a>` : n.url}</span>
-                  <span class="muted reason">${((u = n.status.reasons[0]) == null ? void 0 : u.text) ?? ""}</span>
+                <li data-level=${u.status.level}>
+                  ${es(u.status.level)}
+                  <span class="page">${u.editUrl ? s`<a href=${u.editUrl}>${u.url}</a>` : u.url}</span>
+                  <span class="muted reason">${((h = u.status.reasons[0]) == null ? void 0 : h.text) ?? ""}</span>
                 </li>
               `;
     }
@@ -765,7 +769,7 @@ Pt = function() {
   } finally {
     t === c(this, G) && (this._liveLoading = !1);
   }
-}, ct = new WeakMap(), ws = async function() {
+}, ct = new WeakMap(), ys = async function() {
   const t = ++$(this, ct)._;
   try {
     const e = await this.apiGetLatest("top-pages", `/top-pages?${c(this, o, L)}&count=10`);
@@ -777,7 +781,7 @@ Pt = function() {
     if (t !== c(this, ct)) return;
     this._topPagesError = e instanceof Error ? e.message : "Unknown error", this._topPagesState = "error";
   }
-}, ys = function() {
+}, ws = function() {
   var t;
   return s`
       <div class="live ${this._liveLoading ? "is-loading" : ""}" aria-live="polite" aria-busy=${this._liveLoading}>
@@ -786,7 +790,7 @@ Pt = function() {
           ${this._liveError ? s`<span class="error">Live count unavailable: ${this._liveError}</span>` : s`<span class="value">${this._live ? this._live.visitors.toLocaleString() : "–"}</span>`}
           <span class="label">Visitors right now &middot; last ${((t = this._live) == null ? void 0 : t.lastMinutes) ?? 30} min</span>
         </div>
-        <button @click=${l(this, o, cs)} ?disabled=${this._liveLoading}>
+        <button @click=${n(this, o, cs)} ?disabled=${this._liveLoading}>
           ${this._liveLoading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
@@ -805,7 +809,7 @@ Pt = function() {
 }, ks = function() {
   return this._loadState === "loading" ? s`<p class="muted">Loading analytics&hellip;</p>` : this._loadState === "error" ? s`<p class="error">Could not load analytics: ${this._errorMessage}</p>` : s`
           ${this._summary.previous ? s`<p class="muted compare-note">${Ye(this._period, this._range)}</p>` : ""}
-          ${Je(l(this, o, xs).call(this, this._summary))}
+          ${Je(n(this, o, xs).call(this, this._summary))}
         `;
 }, Ss = function() {
   return this._visitsState === "error" ? s`<p class="error">Could not load visits over time: ${this._visitsError}</p>` : this._visits === null ? s`<p class="muted">Loading visits over time&hellip;</p>` : s`<content-intelligence-visits-chart .series=${this._visits}
@@ -822,7 +826,7 @@ Pt = function() {
 }, pe = function() {
   return this._audienceState === "error" ? s`<p class="error">Could not load devices and locations: ${this._audienceError}</p>` : this._audience === null ? s`<p class="muted">Loading devices and locations&hellip;</p>` : s`<content-intelligence-audience .audience=${this._audience} ?loading=${this._audienceState === "loading"}></content-intelligence-audience>`;
 }, ge = function() {
-  return this._topPagesState === "loading" ? s`<p class="muted">Loading top pages&hellip;</p>` : this._topPagesState === "error" ? s`<p class="error">Could not load top pages: ${this._topPagesError}</p>` : this._topPages.length === 0 ? s`<p class="muted">No page traffic for this period.</p>` : l(this, o, Ls).call(this);
+  return this._topPagesState === "loading" ? s`<p class="muted">Loading top pages&hellip;</p>` : this._topPagesState === "error" ? s`<p class="error">Could not load top pages: ${this._topPagesError}</p>` : this._topPages.length === 0 ? s`<p class="muted">No page traffic for this period.</p>` : n(this, o, Ls).call(this);
 }, /** The unique visitors column only when Matomo has the figure for the period, as in its own reports (US-1380). */
 Ls = function() {
   const t = this._topPages.some((e) => e.uniqueVisitors !== null);
@@ -832,7 +836,7 @@ Ls = function() {
           <tr>
             <th>URL</th>
             <th class="numeric">Page views</th>
-            ${t ? s`<th class="numeric">Unique visitors</th>` : De}
+            ${t ? s`<th class="numeric">Unique visitors</th>` : Oe}
             <th class="numeric">Bounce rate</th>
           </tr>
         </thead>
@@ -842,7 +846,7 @@ Ls = function() {
               <tr>
                 <td>${e.url}</td>
                 <td class="numeric">${e.pageViews.toLocaleString()}</td>
-                ${t ? s`<td class="numeric">${e.uniqueVisitors === null ? Xe(vi) : e.uniqueVisitors.toLocaleString()}</td>` : De}
+                ${t ? s`<td class="numeric">${e.uniqueVisitors === null ? Xe(vi) : e.uniqueVisitors.toLocaleString()}</td>` : Oe}
                 <td class="numeric">${e.bounceRate.toFixed(1)}%</td>
               </tr>
             `
@@ -854,57 +858,57 @@ Ls = function() {
 Es = function(t) {
   switch (t) {
     case "visitors":
-      return s`<h2>Devices and locations</h2>${l(this, o, pe).call(this)}`;
+      return s`<h2>Devices and locations</h2>${n(this, o, pe).call(this)}`;
     case "behaviour":
-      return s`<h2>Top pages</h2>${l(this, o, ge).call(this)}
-          <h2>Events</h2>${l(this, o, ue).call(this)}
-          <h2>Site search</h2>${l(this, o, de).call(this)}`;
+      return s`<h2>Top pages</h2>${n(this, o, ge).call(this)}
+          <h2>Events</h2>${n(this, o, ue).call(this)}
+          <h2>Site search</h2>${n(this, o, de).call(this)}`;
     case "acquisition":
-      return s`<h2>Traffic sources</h2>${l(this, o, ce).call(this)}`;
+      return s`<h2>Traffic sources</h2>${n(this, o, ce).call(this)}`;
     case "goals":
-      return s`<h2>Goals</h2>${l(this, o, he).call(this)}`;
+      return s`<h2>Goals</h2>${n(this, o, he).call(this)}`;
     default:
       return "";
   }
 }, At = function() {
   return s`
-      ${l(this, o, ys).call(this)}
-      ${l(this, o, ks).call(this)}
+      ${n(this, o, ws).call(this)}
+      ${n(this, o, ks).call(this)}
       <h2>Needs attention</h2>
-      ${l(this, o, ps).call(this)}
+      ${n(this, o, ps).call(this)}
       <h2>Visits over time</h2>
-      ${l(this, o, Ss).call(this)}
+      ${n(this, o, Ss).call(this)}
     `;
 }, Ts = function() {
-  const t = c(this, o, ne), e = t.map((u) => u.id), i = c(this, o, mt), n = this._catalog.sections.find((u) => u.id === i);
+  const t = c(this, o, ne), e = t.map((u) => u.id), i = c(this, o, mt), l = this._catalog.sections.find((u) => u.id === i);
   return s`
       <div class="tabs" role="tablist" aria-label="Report sections">
         ${t.map((u) => s`<button role="tab" id="tab-${u.id}" data-tab=${u.id} class=${u.id === "settings" ? "settings-tab" : ""}
           aria-selected=${u.id === i} aria-controls="panel" tabindex=${u.id === i ? 0 : -1}
-          @click=${() => l(this, o, le).call(this, u.id)} @keydown=${(h) => l(this, o, as).call(this, h, e)}>${u.name}</button>`)}
+          @click=${() => n(this, o, le).call(this, u.id)} @keydown=${(h) => n(this, o, as).call(this, h, e)}>${u.name}</button>`)}
       </div>
       <div role="tabpanel" id="panel" aria-labelledby="tab-${i}">
-        ${i === "overview" ? l(this, o, At).call(this) : i === "settings" ? s`<content-intelligence-report-settings .site=${this._site} .load=${c(this, wt)}></content-intelligence-report-settings>` : n ? s`<content-intelligence-report-section .section=${n} .query=${c(this, o, L)} .load=${c(this, wt)}>
-              ${l(this, o, Es).call(this, i)}
+        ${i === "overview" ? n(this, o, At).call(this) : i === "settings" ? s`<content-intelligence-report-settings .site=${this._site} .load=${c(this, yt)}></content-intelligence-report-settings>` : l ? s`<content-intelligence-report-section .section=${l} .query=${c(this, o, L)} .load=${c(this, yt)}>
+              ${n(this, o, Es).call(this, i)}
             </content-intelligence-report-section>` : ""}
       </div>
     `;
 }, /** The one-page layout, when the site has no report sections (or they couldn't be loaded). */
 Ms = function() {
   return s`
-      ${l(this, o, At).call(this)}
+      ${n(this, o, At).call(this)}
       <h2>Traffic sources</h2>
-      ${l(this, o, ce).call(this)}
+      ${n(this, o, ce).call(this)}
       <h2>Goals</h2>
-      ${l(this, o, he).call(this)}
+      ${n(this, o, he).call(this)}
       <h2>Events</h2>
-      ${l(this, o, ue).call(this)}
+      ${n(this, o, ue).call(this)}
       <h2>Site search</h2>
-      ${l(this, o, de).call(this)}
+      ${n(this, o, de).call(this)}
       <h2>Devices and locations</h2>
-      ${l(this, o, pe).call(this)}
+      ${n(this, o, pe).call(this)}
       <h2>Top pages</h2>
-      ${l(this, o, ge).call(this)}
+      ${n(this, o, ge).call(this)}
     `;
 }, Bt.properties = {
   ...gt.properties,
@@ -948,7 +952,7 @@ Ms = function() {
 }, Bt.styles = [
   Tt,
   ss,
-  y`
+  w`
     h1 {
       margin: 0 0 16px;
     }
@@ -1103,14 +1107,14 @@ Ms = function() {
   `
 ];
 let oe = Bt;
-function wi() {
+function yi() {
   try {
     return new URL(window.location.href).searchParams.get(re) || "overview";
   } catch {
     return "overview";
   }
 }
-function yi(r) {
+function wi(r) {
   try {
     const a = new URL(window.location.href);
     r === "overview" ? a.searchParams.delete(re) : a.searchParams.set(re, r), window.history.replaceState(window.history.state, "", a);
@@ -1118,7 +1122,7 @@ function yi(r) {
   }
 }
 const xi = ["Last7Days", "Last30Days", "LastWeek", "ThisMonth", "LastMonth"];
-var ht, V, F, p, me, P, ve, Us, Rs, qs, W, Ps, Cs, I, As, Ns, H, zs, Ds, A, Nt, Os, js, Bs, $e, Gs, Vs;
+var ht, V, F, p, me, P, ve, Us, Rs, qs, W, Ps, Cs, I, As, Ns, H, zs, Os, A, Nt, Ds, js, Bs, $e, Gs, Vs;
 const Gt = class Gt extends gt {
   constructor() {
     super();
@@ -1136,20 +1140,20 @@ const Gt = class Gt extends gt {
   updated(t) {
     if (t.has("apiBase") && this.checkSetup(), t.has("pageUrl") || t.has("site") || t.has("_period") || t.has("_range") || t.has("apiBase")) {
       if (this._period === "Custom" && bt(this._range)) return;
-      l(this, p, me).call(this), t.has("pageUrl") ? ($(this, A)._++, this._flowRequested = !1, this._flow = null, this._flowError = "", this._flowLoading = !1) : this._flowRequested && l(this, p, Nt).call(this);
+      n(this, p, me).call(this), t.has("pageUrl") ? ($(this, A)._++, this._flowRequested = !1, this._flow = null, this._flowError = "", this._flowLoading = !1) : this._flowRequested && n(this, p, Nt).call(this);
     }
   }
   /** The figures (and the page flow, if asked for) again after a disconnect cancelled them (US-1357). */
   refetchAfterReconnect() {
-    this._period === "Custom" && bt(this._range) || (l(this, p, me).call(this), this._flowRequested && l(this, p, Nt).call(this));
+    this._period === "Custom" && bt(this._range) || (n(this, p, me).call(this), this._flowRequested && n(this, p, Nt).call(this));
   }
   /** Performance only: the SEO, Accessibility and AI tabs return if and when those features are built (US-1177). */
   render() {
-    return this._setupProblems.length ? ts(this._setupProblems) : l(this, p, Vs).call(this);
+    return this._setupProblems.length ? ts(this._setupProblems) : n(this, p, Vs).call(this);
   }
 };
 ht = new WeakMap(), V = new WeakMap(), F = new WeakMap(), p = new WeakSet(), me = function() {
-  l(this, p, Us).call(this), l(this, p, Rs).call(this), l(this, p, qs).call(this), l(this, p, Ps).call(this), l(this, p, As).call(this), l(this, p, zs).call(this);
+  n(this, p, Us).call(this), n(this, p, Rs).call(this), n(this, p, qs).call(this), n(this, p, Ps).call(this), n(this, p, As).call(this), n(this, p, zs).call(this);
 }, P = function() {
   return Ie(this._period, this._range) + (this.site ? `&site=${encodeURIComponent(this.site)}` : "");
 }, ve = function() {
@@ -1270,7 +1274,7 @@ ht = new WeakMap(), V = new WeakMap(), F = new WeakMap(), p = new WeakSet(), me 
   } finally {
     t === c(this, H) && (this._audienceLoading = !1);
   }
-}, Ds = function() {
+}, Os = function() {
   const t = s`<h3>Devices and locations</h3>`;
   return this._audienceError ? s`${t}<p class="error">Could not load devices and locations: ${this._audienceError}</p>` : this._audience ? s`${t}<content-intelligence-audience page .audience=${this._audience} ?loading=${this._audienceLoading}></content-intelligence-audience>` : s`${t}<p class="muted audience-loading">Loading devices and locations&hellip; the first time for a page can take a while as Matomo processes it.</p>`;
 }, A = new WeakMap(), Nt = async function() {
@@ -1280,8 +1284,8 @@ ht = new WeakMap(), V = new WeakMap(), F = new WeakMap(), p = new WeakSet(), me 
     try {
       const e = await this.apiGetLatest("page-flow", `/page-flow?url=${encodeURIComponent(this.pageUrl)}&${c(this, p, P)}`);
       if (!e.ok) {
-        const n = await e.json().catch(() => null);
-        throw new Error((n == null ? void 0 : n.detail) ?? `HTTP ${e.status}`);
+        const l = await e.json().catch(() => null);
+        throw new Error((l == null ? void 0 : l.detail) ?? `HTTP ${e.status}`);
       }
       const i = await e.json();
       if (t !== c(this, A)) return;
@@ -1293,11 +1297,11 @@ ht = new WeakMap(), V = new WeakMap(), F = new WeakMap(), p = new WeakSet(), me 
       t === c(this, A) && (this._flowLoading = !1);
     }
   }
-}, Os = function() {
+}, Ds = function() {
   const t = s`<h3>Page flow</h3>`;
   return this._flowRequested ? this._flowError ? s`${t}<p class="error flow-error">Could not load the page flow: ${this._flowError}</p>` : this._flow ? s`${t}<content-intelligence-page-flow .flow=${this._flow} ?loading=${this._flowLoading}></content-intelligence-page-flow>` : s`${t}<p class="muted flow-loading">Loading the page flow&hellip; this can take up to half a minute.</p>` : s`${t}
         <p class="muted flow-intro">Where visitors came from and went next. Matomo works this out from raw visit data, which can take up to half a minute for a long period.</p>
-        <button class="show-flow" @click=${() => l(this, p, Nt).call(this)}>Show page flow</button>`;
+        <button class="show-flow" @click=${() => n(this, p, Nt).call(this)}>Show page flow</button>`;
 }, js = function() {
   const t = s`<h3>Where visitors came from</h3>`;
   return this._sourcesError ? s`${t}<p class="error">Could not load traffic sources: ${this._sourcesError}</p>` : this._sources ? s`${t}
@@ -1330,16 +1334,16 @@ $e = function(t) {
       ${this.siteName ? s`<p class="muted site-name">Site: ${this.siteName}</p>` : ""}
       ${He(this._period, this._range, (t) => this._period = t, (t) => this._range = t)}
       ${this._loadState === "loading" ? s`<p class="muted">Loading analytics&hellip;</p>` : this._loadState === "error" ? s`<p class="error">Could not load analytics: ${this._errorMessage}</p>` : this._page.hasData ? s`
-            ${l(this, p, $e).call(this, this._page.status)}
+            ${n(this, p, $e).call(this, this._page.status)}
             ${this._page.previous ? s`<p class="muted compare-note">${Ye(this._period, this._range)}</p>` : ""}
-            ${Je(l(this, p, Gs).call(this, this._page))}
-            ${l(this, p, Bs).call(this)}
-            ${l(this, p, js).call(this)}
-            ${l(this, p, Cs).call(this)}
-            ${l(this, p, Ns).call(this)}
-            ${l(this, p, Ds).call(this)}
-            ${l(this, p, Os).call(this)}
-          ` : s`${l(this, p, $e).call(this, this._page.status)}<p class="muted no-data">No analytics for this page in this period.</p>`}
+            ${Je(n(this, p, Gs).call(this, this._page))}
+            ${n(this, p, Bs).call(this)}
+            ${n(this, p, js).call(this)}
+            ${n(this, p, Cs).call(this)}
+            ${n(this, p, Ns).call(this)}
+            ${n(this, p, Os).call(this)}
+            ${n(this, p, Ds).call(this)}
+          ` : s`${n(this, p, $e).call(this, this._page.status)}<p class="muted no-data">No analytics for this page in this period.</p>`}
     `;
 }, Gt.properties = {
   ...gt.properties,
@@ -1373,7 +1377,7 @@ $e = function(t) {
 }, Gt.styles = [
   Tt,
   ss,
-  y`
+  w`
       h3 {
         margin: 24px 0 8px;
         font-size: 1rem;
@@ -1398,10 +1402,10 @@ let fe = Gt;
 const B = [
   { key: "visits", label: "Visits", color: "var(--ci-series-1, #2a78d6)" },
   { key: "pageViews", label: "Page views", color: "var(--ci-series-2, #eb6834)" }
-], Ut = 220, w = { top: 12, right: 56, bottom: 28, left: 48 }, ki = 14;
+], Ut = 220, y = { top: 12, right: 56, bottom: 28, left: 48 }, ki = 14;
 function Si(r) {
-  const [a, t, e, i, n] = r.split(/[-T:]/).map(Number);
-  return new Date(a, t - 1, e, i, n);
+  const [a, t, e, i, l] = r.split(/[-T:]/).map(Number);
+  return new Date(a, t - 1, e, i, l);
 }
 function ft(r, a) {
   const t = Si(r);
@@ -1415,19 +1419,19 @@ function Li(r) {
 function Ei(r, a) {
   return a >= 1e4 && r > 0 ? `${Math.round(r / 1e3)}K` : r.toLocaleString();
 }
-var yt, O, Fs, Ws, Is;
+var wt, D, Fs, Ws, Is;
 const Vt = class Vt extends T {
   constructor() {
     super();
-    g(this, O);
-    g(this, yt, new ResizeObserver(([t]) => this._width = Math.round(t.contentRect.width)));
+    g(this, D);
+    g(this, wt, new ResizeObserver(([t]) => this._width = Math.round(t.contentRect.width)));
     this.series = null, this.loading = !1, this._width = 0, this._active = null;
   }
   connectedCallback() {
-    super.connectedCallback(), c(this, yt).observe(this);
+    super.connectedCallback(), c(this, wt).observe(this);
   }
   disconnectedCallback() {
-    super.disconnectedCallback(), c(this, yt).disconnect();
+    super.disconnectedCallback(), c(this, wt).disconnect();
   }
   willUpdate(t) {
     t.has("series") && (this._active = null);
@@ -1438,20 +1442,20 @@ const Vt = class Vt extends T {
     const e = t.points;
     if (e.every((d) => d.visits === 0 && d.pageViews === 0))
       return s`<p class="muted no-visits">No visits in this period.</p>`;
-    const i = Math.max(this._width, 280), n = i - w.left - w.right, u = Ut - w.top - w.bottom, { top: h, step: m } = Li(Math.max(...e.map((d) => Math.max(d.visits, d.pageViews)))), v = (d) => w.top + u - d / h * u, f = (d) => l(this, O, Fs).call(this, d, e.length, n), q = Array.from({ length: Math.round(h / m) + 1 }, (d, S) => S * m), k = Math.max(1, Math.ceil(e.length / Math.max(2, Math.floor(n / 64)))), M = e.map((d, S) => ({ i: S, text: ft(d.start, t.interval) })).filter(({ i: d }) => d % k === 0), j = e[e.length - 1], X = B.map((d) => ({ ...d, value: j[d.key], y: v(j[d.key]) })), Mt = Math.abs(X[0].y - X[1].y) >= ki, x = this._active, Ae = t.interval === "hour" ? "hour" : "day", Ne = (d) => e.reduce((S, se) => S + se[d], 0).toLocaleString(), ri = `Visits and page views per ${Ae}, ${ft(e[0].start, t.interval)} to ${ft(j.start, t.interval)}: ${Ne("visits")} visits and ${Ne("pageViews")} page views in total. Use the arrow keys to read each ${Ae}.`, oi = x === null ? 0 : Math.min(Math.max(f(x) + 12, 0), i - 150);
+    const i = Math.max(this._width, 280), l = i - y.left - y.right, u = Ut - y.top - y.bottom, { top: h, step: m } = Li(Math.max(...e.map((d) => Math.max(d.visits, d.pageViews)))), v = (d) => y.top + u - d / h * u, f = (d) => n(this, D, Fs).call(this, d, e.length, l), q = Array.from({ length: Math.round(h / m) + 1 }, (d, S) => S * m), k = Math.max(1, Math.ceil(e.length / Math.max(2, Math.floor(l / 64)))), M = e.map((d, S) => ({ i: S, text: ft(d.start, t.interval) })).filter(({ i: d }) => d % k === 0), j = e[e.length - 1], X = B.map((d) => ({ ...d, value: j[d.key], y: v(j[d.key]) })), Mt = Math.abs(X[0].y - X[1].y) >= ki, x = this._active, Ae = t.interval === "hour" ? "hour" : "day", Ne = (d) => e.reduce((S, se) => S + se[d], 0).toLocaleString(), ri = `Visits and page views per ${Ae}, ${ft(e[0].start, t.interval)} to ${ft(j.start, t.interval)}: ${Ne("visits")} visits and ${Ne("pageViews")} page views in total. Use the arrow keys to read each ${Ae}.`, oi = x === null ? 0 : Math.min(Math.max(f(x) + 12, 0), i - 150);
     return s`
       <div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>
         <div class="legend">
           ${B.map((d) => s`<span><span class="key" style="background:${d.color}"></span>${d.label}</span>`)}
         </div>
         <svg width=${i} height=${Ut} role="img" tabindex="0" aria-label=${ri}
-          @pointermove=${(d) => l(this, O, Ws).call(this, d, e.length, n)}
+          @pointermove=${(d) => n(this, D, Ws).call(this, d, e.length, l)}
           @pointerleave=${() => this._active = null}
-          @keydown=${(d) => l(this, O, Is).call(this, d, e.length)}
+          @keydown=${(d) => n(this, D, Is).call(this, d, e.length)}
           @blur=${() => this._active = null}>
           ${q.map((d) => Q`
-            <line class="grid" x1=${w.left} x2=${w.left + n} y1=${v(d)} y2=${v(d)}></line>
-            <text class="axis-text" x=${w.left - 8} y=${v(d)} text-anchor="end" dominant-baseline="middle">${Ei(d, h)}</text>
+            <line class="grid" x1=${y.left} x2=${y.left + l} y1=${v(d)} y2=${v(d)}></line>
+            <text class="axis-text" x=${y.left - 8} y=${v(d)} text-anchor="end" dominant-baseline="middle">${Ei(d, h)}</text>
           `)}
           ${M.map(({ i: d, text: S }) => Q`
             <text class="axis-text x-label" x=${f(d)} y=${Ut - 8} text-anchor="middle">${S}</text>
@@ -1465,13 +1469,13 @@ const Vt = class Vt extends T {
             <text class="end-label" x=${f(e.length - 1) + 8} y=${d.y} dominant-baseline="middle">${d.value.toLocaleString()}</text>
           `) : ""}
           ${x === null ? "" : Q`
-            <line class="crosshair" x1=${f(x)} x2=${f(x)} y1=${w.top} y2=${w.top + u}></line>
+            <line class="crosshair" x1=${f(x)} x2=${f(x)} y1=${y.top} y2=${y.top + u}></line>
             ${B.map((d) => Q`<circle class="dot" cx=${f(x)} cy=${v(e[x][d.key])} r="4" fill=${d.color}></circle>`)}
           `}
-          <rect x=${w.left - 8} y="0" width=${n + 16} height=${Ut} fill="transparent"></rect>
+          <rect x=${y.left - 8} y="0" width=${l + 16} height=${Ut} fill="transparent"></rect>
         </svg>
         ${x === null ? "" : s`
-          <div class="tooltip" style="left:${oi}px; top:${w.top + 24}px" role="status">
+          <div class="tooltip" style="left:${oi}px; top:${y.top + 24}px" role="status">
             <div>${ft(e[x].start, t.interval)}</div>
             ${B.map((d) => s`
               <div><span class="key" style="background:${d.color}"></span><strong>${e[x][d.key].toLocaleString()}</strong> ${d.label}</div>
@@ -1491,10 +1495,10 @@ const Vt = class Vt extends T {
     `;
   }
 };
-yt = new WeakMap(), O = new WeakSet(), Fs = function(t, e, i) {
-  return w.left + (e === 1 ? i / 2 : t / (e - 1) * i);
+wt = new WeakMap(), D = new WeakSet(), Fs = function(t, e, i) {
+  return y.left + (e === 1 ? i / 2 : t / (e - 1) * i);
 }, Ws = function(t, e, i) {
-  const n = t.currentTarget.getBoundingClientRect().left, u = e === 1 ? 0 : (t.clientX - n - w.left) / i;
+  const l = t.currentTarget.getBoundingClientRect().left, u = e === 1 ? 0 : (t.clientX - l - y.left) / i;
   this._active = Math.max(0, Math.min(e - 1, Math.round(u * (e - 1))));
 }, Is = function(t, e) {
   const i = { ArrowRight: 1, ArrowLeft: -1 };
@@ -1509,7 +1513,7 @@ yt = new WeakMap(), O = new WeakSet(), Fs = function(t, e, i) {
   loading: { type: Boolean },
   _width: { state: !0 },
   _active: { state: !0 }
-}, Vt.styles = y`
+}, Vt.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -1659,10 +1663,10 @@ const Ft = class Ft extends T {
     if (!t) return s``;
     if (t.totalVisits === 0)
       return s`<p class="muted no-sources">${this.entryPage ? "No visits started on this page in this period." : "No visits in this period."}</p>`;
-    const e = [...t.channels].sort((u, h) => h.visits - u.visits), i = Math.max(...e.map((u) => u.visits)), n = (u) => `${u.toLocaleString()} ${u === 1 ? "visit" : "visits"}`;
+    const e = [...t.channels].sort((u, h) => h.visits - u.visits), i = Math.max(...e.map((u) => u.visits)), l = (u) => `${u.toLocaleString()} ${u === 1 ? "visit" : "visits"}`;
     return s`
       <div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>
-        <p class="muted total">${this.entryPage ? `${n(t.totalVisits)} started on this page.` : `${n(t.totalVisits)} in total.`}</p>
+        <p class="muted total">${this.entryPage ? `${l(t.totalVisits)} started on this page.` : `${l(t.totalVisits)} in total.`}</p>
         <ul class="channels" aria-label="Visits by channel">
           ${e.map(
       (u) => s`
@@ -1677,20 +1681,20 @@ const Ft = class Ft extends T {
     )}
         </ul>
         <div class="lists">
-          ${l(this, ut, zt).call(this, "Top websites", "websites", t.websites, "No visits from other websites in this period.")}
-          ${l(this, ut, zt).call(this, "Campaigns", "campaigns", t.campaigns, "No campaign visits in this period.")}
+          ${n(this, ut, zt).call(this, "Top websites", "websites", t.websites, "No visits from other websites in this period.")}
+          ${n(this, ut, zt).call(this, "Campaigns", "campaigns", t.campaigns, "No campaign visits in this period.")}
           ${t.aiAssistantsAvailable === !1 ? s`<section class="ai-assistants"><h4>AI assistants</h4>
-                <p class="muted empty ai-unavailable">Not reported by this Matomo (AI assistants need Matomo 5.5 or later).</p></section>` : t.aiAssistants ? l(this, ut, zt).call(this, "AI assistants", "ai-assistants", t.aiAssistants, "No visits from AI assistants in this period.") : ""}
+                <p class="muted empty ai-unavailable">Not reported by this Matomo (AI assistants need Matomo 5.5 or later).</p></section>` : t.aiAssistants ? n(this, ut, zt).call(this, "AI assistants", "ai-assistants", t.aiAssistants, "No visits from AI assistants in this period.") : ""}
         </div>
       </div>
     `;
   }
 };
-ut = new WeakSet(), zt = function(t, e, i, n) {
+ut = new WeakSet(), zt = function(t, e, i, l) {
   return s`
       <section class=${e}>
         <h4>${t}</h4>
-        ${i.length === 0 ? s`<p class="muted empty">${n}</p>` : s`<ol>
+        ${i.length === 0 ? s`<p class="muted empty">${l}</p>` : s`<ol>
               ${i.map((u) => s`<li><span class="name">${u.name}</span><span class="visits">${u.visits.toLocaleString()}</span></li>`)}
             </ol>`}
       </section>
@@ -1699,7 +1703,7 @@ ut = new WeakSet(), zt = function(t, e, i, n) {
   sources: { attribute: !1 },
   loading: { type: Boolean },
   entryPage: { type: Boolean, attribute: "entry-page" }
-}, Ft.styles = y`
+}, Ft.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -1822,7 +1826,7 @@ const Be = "Set them up in Matomo under Goals → Manage goals to see their conv
     if (!a) return s``;
     if (!a.configured && a.goals.length === 0)
       return s`<p class="muted no-goals">No goals are set up in Matomo for this site. ${Be}</p>`;
-    const t = a.goals.some((n) => n.revenue > 0), e = z({ value: a.conversions, previous: (i = a.previous) == null ? void 0 : i.conversions, kind: "count" });
+    const t = a.goals.some((l) => l.revenue > 0), e = z({ value: a.conversions, previous: (i = a.previous) == null ? void 0 : i.conversions, kind: "count" });
     return s`
       <div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>
         ${this.page ? s`<p class="muted attribution">Conversions in visits that viewed this page: a conversion counts for every page its visit viewed.</p>` : ""}
@@ -1842,12 +1846,12 @@ const Be = "Set them up in Matomo under Goals → Manage goals to see their conv
                 </thead>
                 <tbody>
                   ${a.goals.map(
-      (n) => s`
-                      <tr data-goal=${n.id}>
-                        <td class="name">${n.name}</td>
-                        <td class="numeric">${n.conversions.toLocaleString()}${z({ value: n.conversions, previous: n.previousConversions, kind: "count" })}</td>
-                        <td class="numeric">${n.conversionRate.toFixed(2)}%</td>
-                        ${t ? s`<td class="numeric">${Ge(n.revenue)}</td>` : ""}
+      (l) => s`
+                      <tr data-goal=${l.id}>
+                        <td class="name">${l.name}</td>
+                        <td class="numeric">${l.conversions.toLocaleString()}${z({ value: l.conversions, previous: l.previousConversions, kind: "count" })}</td>
+                        <td class="numeric">${l.conversionRate.toFixed(2)}%</td>
+                        ${t ? s`<td class="numeric">${Ge(l.revenue)}</td>` : ""}
                       </tr>
                     `
     )}
@@ -1863,7 +1867,7 @@ Wt.properties = {
   goals: { attribute: !1 },
   loading: { type: Boolean },
   page: { type: Boolean }
-}, Wt.styles = y`
+}, Wt.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -1940,13 +1944,13 @@ Wt.properties = {
       color: var(--uui-color-text-alt, #6f6f72);
     }
   `;
-let we = Wt;
+let ye = Wt;
 const Ti = "Events come from Matomo event tracking, for example a form's submit sent as category Form, action Submit.", It = class It extends T {
   constructor() {
     super(), this.events = null, this.loading = !1, this.page = !1;
   }
   render() {
-    var n, u;
+    var l, u;
     const a = this.events;
     if (!a) return s``;
     const t = (h) => s`<div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>${h}</div>`;
@@ -1958,7 +1962,7 @@ const Ti = "Events come from Matomo event tracking, for example a form's submit 
     return t(s`
       ${this.page ? s`<p class="muted attribution">Events sent from this page.</p>` : ""}
       <p class="summary">
-        <strong>${a.total.toLocaleString()}</strong> ${a.total === 1 ? "event" : "events"}${z({ value: a.total, previous: (n = a.previous) == null ? void 0 : n.total, kind: "count" })}
+        <strong>${a.total.toLocaleString()}</strong> ${a.total === 1 ? "event" : "events"}${z({ value: a.total, previous: (l = a.previous) == null ? void 0 : l.total, kind: "count" })}
         ${i.length > 0 ? s`<span class="highlighted-total"
               >&middot; <strong>${a.highlightedEvents.toLocaleString()}</strong> ${i.join(", ")}${z({
       value: a.highlightedEvents,
@@ -2012,7 +2016,7 @@ It.properties = {
   events: { attribute: !1 },
   loading: { type: Boolean },
   page: { type: Boolean }
-}, It.styles = y`
+}, It.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -2105,7 +2109,7 @@ It.properties = {
       color: var(--uui-color-text-alt, #6f6f72);
     }
   `;
-let ye = It;
+let we = It;
 const Mi = "Turn it on in Matomo under Administration → Websites → Manage: edit the site and enable Site search, with the query parameter your search page uses (for example q).";
 var xt, ke;
 const Ht = class Ht extends T {
@@ -2115,7 +2119,7 @@ const Ht = class Ht extends T {
     this.search = null, this.loading = !1;
   }
   render() {
-    var i, n;
+    var i, l;
     const t = this.search;
     if (!t) return s``;
     const e = (u) => s`<div class="frame ${this.loading ? "loading" : ""}" aria-busy=${this.loading}>${u}</div>`;
@@ -2125,7 +2129,7 @@ const Ht = class Ht extends T {
         <span class="muted no-result-total"
           >&middot; ${t.noResultSearches.toLocaleString()} found nothing${z({
       value: t.noResultSearches,
-      previous: (n = t.previous) == null ? void 0 : n.noResultSearches,
+      previous: (l = t.previous) == null ? void 0 : l.noResultSearches,
       kind: "count",
       lowerIsBetter: !0
     })}</span
@@ -2135,12 +2139,12 @@ const Ht = class Ht extends T {
         <section>
           <h4>Top keywords</h4>
           <p class="muted">What visitors searched for most.</p>
-          ${l(this, xt, ke).call(this, "keywords", t.keywords)}
+          ${n(this, xt, ke).call(this, "keywords", t.keywords)}
         </section>
         <section>
           <h4>Searches that found nothing</h4>
           <p class="muted">Possible content gaps: visitors looked for these and got no results.</p>
-          ${t.noResultKeywords.length > 0 ? l(this, xt, ke).call(this, "no-results", t.noResultKeywords) : s`<p class="muted none-without-results">Every search found something in this period.</p>`}
+          ${t.noResultKeywords.length > 0 ? n(this, xt, ke).call(this, "no-results", t.noResultKeywords) : s`<p class="muted none-without-results">Every search found something in this period.</p>`}
         </section>
         <section>
           <h4>Pages opened after a search</h4>
@@ -2189,7 +2193,7 @@ xt = new WeakSet(), ke = function(t, e) {
 }, Ht.properties = {
   search: { attribute: !1 },
   loading: { type: Boolean }
-}, Ht.styles = y`
+}, Ht.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -2294,7 +2298,7 @@ const Kt = class Kt extends T {
     const t = this.flow;
     if (!t) return s``;
     if (!t.hasData) return s`<p class="muted no-flow">No views of this page in this period, so there is no flow to show.</p>`;
-    const e = (h) => ({ kind: "Page", label: h.label === "Others" ? "Other pages" : h.label, count: h.count }), i = (h) => ({ kind: "Site search", label: h.label === "Others" ? "Other searches" : h.label, count: h.count }), n = [
+    const e = (h) => ({ kind: "Page", label: h.label === "Others" ? "Other pages" : h.label, count: h.count }), i = (h) => ({ kind: "Site search", label: h.label === "Others" ? "Other searches" : h.label, count: h.count }), l = [
       ...t.previousPages.map(e),
       ...t.entrySources.map((h) => ({ kind: "From outside", label: Hs[h.channel] ?? h.channel, count: h.visits })),
       ...t.previousSiteSearches.map(i)
@@ -2314,11 +2318,11 @@ const Kt = class Kt extends T {
         <div class="columns">
           <section>
             <h4>Came from</h4>
-            ${l(this, kt, Le).call(this, "came-from", n, "Nothing recorded.")}
+            ${n(this, kt, Le).call(this, "came-from", l, "Nothing recorded.")}
           </section>
           <section>
             <h4>Went next</h4>
-            ${l(this, kt, Le).call(this, "went-next", u, "Nothing recorded.")}
+            ${n(this, kt, Le).call(this, "went-next", u, "Nothing recorded.")}
           </section>
         </div>
       </div>
@@ -2330,10 +2334,10 @@ kt = new WeakSet(), Le = function(t, e, i) {
       <table class=${t}>
         <tbody>
           ${e.map(
-    (n) => s`<tr>
-              <td class="kind">${n.kind}</td>
-              <td class="label">${n.label}</td>
-              <td class="numeric">${n.count.toLocaleString()}</td>
+    (l) => s`<tr>
+              <td class="kind">${l.kind}</td>
+              <td class="label">${l.label}</td>
+              <td class="numeric">${l.count.toLocaleString()}</td>
             </tr>`
   )}
         </tbody>
@@ -2342,7 +2346,7 @@ kt = new WeakSet(), Le = function(t, e, i) {
 }, Kt.properties = {
   flow: { attribute: !1 },
   loading: { type: Boolean }
-}, Kt.styles = y`
+}, Kt.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -2423,13 +2427,13 @@ const Yt = class Yt extends T {
         </p>
         <div class="groups">
           <div class="devices">
-            ${l(this, N, J).call(this, "Device type", "device-types", t.deviceTypes)}
-            ${l(this, N, J).call(this, "Browser", "browsers", t.browsers)}
-            ${l(this, N, J).call(this, "Operating system", "operating-systems", t.operatingSystems)}
+            ${n(this, N, J).call(this, "Device type", "device-types", t.deviceTypes)}
+            ${n(this, N, J).call(this, "Browser", "browsers", t.browsers)}
+            ${n(this, N, J).call(this, "Operating system", "operating-systems", t.operatingSystems)}
           </div>
           <div class="locations">
-            ${l(this, N, J).call(this, "Country", "countries", t.countries.map((e) => ({ label: e.name, visits: e.visits, share: e.share })))}
-            ${l(this, N, J).call(this, "Region", "regions", t.regions)}
+            ${n(this, N, J).call(this, "Country", "countries", t.countries.map((e) => ({ label: e.name, visits: e.visits, share: e.share })))}
+            ${n(this, N, J).call(this, "Region", "regions", t.regions)}
           </div>
         </div>
       </div>
@@ -2438,7 +2442,7 @@ const Yt = class Yt extends T {
 };
 N = new WeakSet(), J = function(t, e, i) {
   if (i.length === 0) return "";
-  const n = Math.max(...i.map((u) => u.visits));
+  const l = Math.max(...i.map((u) => u.visits));
   return s`
       <section class=${e}>
         <h4>${t}</h4>
@@ -2447,7 +2451,7 @@ N = new WeakSet(), J = function(t, e, i) {
     (u) => s`
               <li title="${u.visits.toLocaleString()} ${u.visits === 1 ? "visit" : "visits"}">
                 <span class="name">${u.label}</span>
-                <span class="track" aria-hidden="true"><span class="bar" style="width:${u.visits / n * 100}%"></span></span>
+                <span class="track" aria-hidden="true"><span class="bar" style="width:${u.visits / l * 100}%"></span></span>
                 <span class="figure">${u.share.toFixed(1)}%</span>
               </li>
             `
@@ -2459,7 +2463,7 @@ N = new WeakSet(), J = function(t, e, i) {
   audience: { attribute: !1 },
   loading: { type: Boolean },
   page: { type: Boolean }
-}, Yt.styles = y`
+}, Yt.styles = w`
     :host {
       display: block;
       max-width: 900px;
@@ -2571,12 +2575,12 @@ function Ve(r) {
   return r.length > 1 && r[1] === r[1].toLowerCase() ? r[0].toLowerCase() + r.slice(1) : r;
 }
 function qi(r) {
-  var n;
+  var l;
   const a = r.report.metrics;
   if (a.length === 0) return null;
   if (r.report.single) {
     const u = a[0];
-    if (r.totals[u.id] === 0 && !((n = r.previousTotals) != null && n[u.id])) return `No ${Ve(u.name)} in this period.`;
+    if (r.totals[u.id] === 0 && !((l = r.previousTotals) != null && l[u.id])) return `No ${Ve(u.name)} in this period.`;
     const m = [];
     return a.forEach((v, f) => {
       var Mt;
@@ -2615,7 +2619,7 @@ function qi(r) {
 function Pi(r) {
   return r.reports.find((a) => a.single) ?? r.reports[0];
 }
-const Ks = y`
+const Ks = w`
   .report {
     margin: 0 0 28px;
     max-width: 900px;
@@ -2713,11 +2717,11 @@ const Xt = class Xt extends T {
   }
   connectedCallback() {
     if (super.connectedCallback(), typeof IntersectionObserver > "u") {
-      U(this, K, !0), l(this, E, $t).call(this);
+      U(this, K, !0), n(this, E, $t).call(this);
       return;
     }
     U(this, dt, new IntersectionObserver((t) => {
-      t.some((e) => e.isIntersecting) && !c(this, K) && (U(this, K, !0), l(this, E, $t).call(this));
+      t.some((e) => e.isIntersecting) && !c(this, K) && (U(this, K, !0), n(this, E, $t).call(this));
     }, { rootMargin: "200px" })), c(this, dt).observe(this);
   }
   disconnectedCallback() {
@@ -2726,7 +2730,7 @@ const Xt = class Xt extends T {
   }
   updated(t) {
     const e = t.has("report") && t.get("report") !== void 0;
-    (t.has("query") && t.get("query") !== void 0 || e) && (this._expanded = !1, e && (this._data = null), c(this, K) && l(this, E, $t).call(this));
+    (t.has("query") && t.get("query") !== void 0 || e) && (this._expanded = !1, e && (this._data = null), c(this, K) && n(this, E, $t).call(this));
   }
   render() {
     if (!this.report) return "";
@@ -2737,7 +2741,7 @@ const Xt = class Xt extends T {
         ${t.description ?? ""}
         ${t.name !== t.originalName ? s` <span class="original">(In Matomo: ${t.originalName})</span>` : ""}
       </p>
-      ${l(this, E, Xs).call(this)}
+      ${n(this, E, Xs).call(this)}
     </section>`;
   }
 };
@@ -2747,28 +2751,28 @@ K = new WeakMap(), dt = new WeakMap(), pt = new WeakMap(), E = new WeakSet(), $t
   this._state = "loading";
   const e = this._expanded ? 100 : 10, i = this.report.single ? "&compare=true" : "";
   try {
-    const n = await this.load(`/reports/report?id=${encodeURIComponent(this.report.id)}&limit=${e}${i}&${this.query}`);
-    if (!n.ok) throw await _(n, n.status === 503 ? "Matomo didn't answer in time" : `HTTP ${n.status}`);
-    const u = await n.json();
+    const l = await this.load(`/reports/report?id=${encodeURIComponent(this.report.id)}&limit=${e}${i}&${this.query}`);
+    if (!l.ok) throw await _(l, l.status === 503 ? "Matomo didn't answer in time" : `HTTP ${l.status}`);
+    const u = await l.json();
     if (t !== c(this, pt)) return;
     this._data = u, this._state = "loaded";
-  } catch (n) {
+  } catch (l) {
     if (t !== c(this, pt)) return;
-    this._error = n instanceof Error ? n.message : "Unknown error", this._state = "error";
+    this._error = l instanceof Error ? l.message : "Unknown error", this._state = "error";
   }
 }, Ys = function() {
-  this._expanded = !0, l(this, E, $t).call(this);
+  this._expanded = !0, n(this, E, $t).call(this);
 }, Xs = function() {
   if (this._state === "error") return s`<p class="error">Could not load this report: ${this._error}</p>`;
   if (!this._data) return s`<p class="muted">Loading&hellip;</p>`;
   const t = this._data, e = t.report.metrics;
-  return t.report.single ? e.some((n) => t.totals[n.id] !== null && t.totals[n.id] !== void 0) ? s`<div class="tiles" aria-busy=${this._state === "loading"}>
-        ${e.map((n) => {
+  return t.report.single ? e.some((l) => t.totals[l.id] !== null && t.totals[l.id] !== void 0) ? s`<div class="tiles" aria-busy=${this._state === "loading"}>
+        ${e.map((l) => {
     var v;
-    const u = t.totals[n.id], h = (v = t.previousTotals) == null ? void 0 : v[n.id];
+    const u = t.totals[l.id], h = (v = t.previousTotals) == null ? void 0 : v[l.id];
     let m = "";
     if (u != null && h !== null && h !== void 0) {
-      if (n.kind === "percent") {
+      if (l.kind === "percent") {
         const f = Math.round((u - h) * 1e3) / 10;
         m = f === 0 ? "no change" : `${f > 0 ? "+" : ""}${f} pts`;
       } else if (h !== 0) {
@@ -2776,9 +2780,9 @@ K = new WeakMap(), dt = new WeakMap(), pt = new WeakMap(), E = new WeakSet(), $t
         m = f === 0 ? "no change" : `${f > 0 ? "+" : ""}${f}%`;
       }
     }
-    return s`<div class="tile" title=${n.description ?? ""}>
-            <span class="label muted">${n.name}</span>
-            <span class="value">${jt(n.kind, u, t.currency)}</span>
+    return s`<div class="tile" title=${l.description ?? ""}>
+            <span class="label muted">${l.name}</span>
+            <span class="value">${jt(l.kind, u, t.currency)}</span>
             ${m ? s`<span class="change muted">${m} vs previous period</span>` : ""}
           </div>`;
   })}
@@ -2787,21 +2791,21 @@ K = new WeakMap(), dt = new WeakMap(), pt = new WeakMap(), E = new WeakSet(), $t
         <thead>
           <tr>
             <th scope="col">${t.report.dimension ?? "Item"}</th>
-            ${e.map((i, n) => s`<th scope="col" class="numeric" title=${i.description ?? ""}>${i.name}${n === 0 ? " (share)" : ""}</th>`)}
+            ${e.map((i, l) => s`<th scope="col" class="numeric" title=${i.description ?? ""}>${i.name}${l === 0 ? " (share)" : ""}</th>`)}
           </tr>
         </thead>
         <tbody>
           ${t.rows.map(
     (i) => s`<tr>
               <td class="item">${i.editUrl ? s`<a href=${i.editUrl}>${i.label}</a>` : i.label}</td>
-              ${e.map((n, u) => s`<td class="numeric">
-                ${jt(n.kind, i.values[n.id], t.currency)}${u === 0 && i.share !== null ? s` <span class="muted">(${Math.round(i.share * 100)}%)</span><span class="share" style="width:${Math.max(2, Math.round(i.share * 60))}px" aria-hidden="true"></span>` : ""}
+              ${e.map((l, u) => s`<td class="numeric">
+                ${jt(l.kind, i.values[l.id], t.currency)}${u === 0 && i.share !== null ? s` <span class="muted">(${Math.round(i.share * 100)}%)</span><span class="share" style="width:${Math.max(2, Math.round(i.share * 60))}px" aria-hidden="true"></span>` : ""}
               </td>`)}
             </tr>`
   )}
         </tbody>
       </table>
-      ${t.hasMore && !this._expanded ? s`<button class="more" @click=${l(this, E, Ys)} ?disabled=${this._state === "loading"}>Show more</button>` : ""}
+      ${t.hasMore && !this._expanded ? s`<button class="more" @click=${n(this, E, Ys)} ?disabled=${this._state === "loading"}>Show more</button>` : ""}
     `;
 }, Xt.properties = {
   report: { attribute: !1 },
@@ -2822,7 +2826,7 @@ const Jt = class Jt extends T {
     this.query = "", this._summary = null;
   }
   updated(t) {
-    (t.has("query") || t.has("section")) && l(this, Qt, Qs).call(this);
+    (t.has("query") || t.has("section")) && n(this, Qt, Qs).call(this);
   }
   render() {
     if (!this.section) return "";
@@ -2837,7 +2841,7 @@ const Jt = class Jt extends T {
       ${[...t.entries()].map(
       ([e, i]) => s`
           ${e && !(i.length === 1 && i[0].name === e) ? s`<h3>${e}</h3>` : ""}
-          ${i.map((n) => s`<content-intelligence-report-block .report=${n} .query=${this.query} .load=${this.load}></content-intelligence-report-block>`)}
+          ${i.map((l) => s`<content-intelligence-report-block .report=${l} .query=${this.query} .load=${this.load}></content-intelligence-report-block>`)}
         `
     )}
     `;
@@ -2851,8 +2855,8 @@ St = new WeakMap(), Qt = new WeakSet(), Qs = async function() {
   try {
     const i = await this.load(`/reports/report?id=${encodeURIComponent(t.id)}&limit=10&compare=true&${this.query}`);
     if (!i.ok) return;
-    const n = await i.json();
-    e === c(this, St) && (this._summary = qi(n));
+    const l = await i.json();
+    e === c(this, St) && (this._summary = qi(l));
   } catch {
   }
 }, Jt.properties = {
@@ -2863,7 +2867,7 @@ St = new WeakMap(), Qt = new WeakSet(), Qs = async function() {
 }, Jt.styles = [
   Tt,
   Ks,
-  y`
+  w`
       .summary {
         max-width: 900px;
         margin: 0 0 20px;
@@ -2885,7 +2889,7 @@ const Fe = {
   siteConfig: "appsettings.json (this site)",
   settings: "Set here"
 };
-var b, Dt, Js, Zs, ti, ei, Re, qe, si;
+var b, Ot, Js, Zs, ti, ei, Re, qe, si;
 const Zt = class Zt extends T {
   constructor() {
     super();
@@ -2893,12 +2897,12 @@ const Zt = class Zt extends T {
     this.site = "", this._settings = null, this._changes = {}, this._state = "loading", this._message = "";
   }
   updated(t) {
-    (t.has("site") || t.has("load") && !this._settings) && l(this, b, Js).call(this);
+    (t.has("site") || t.has("load") && !this._settings) && n(this, b, Js).call(this);
   }
   render() {
     if (this._state === "error") return s`<p class="error">Could not load the settings: ${this._message}</p>`;
     if (!this._settings) return s`<p class="muted">Loading settings&hellip;</p>`;
-    const t = this._settings, e = new Set(t.sections.map((h) => h.id)), i = Ui.filter((h) => !e.has(h.id)), n = Object.keys(this._changes).length > 0, u = this._state === "saving";
+    const t = this._settings, e = new Set(t.sections.map((h) => h.id)), i = Ui.filter((h) => !e.has(h.id)), l = Object.keys(this._changes).length > 0, u = this._state === "saving";
     return s`
       <p class="intro">
         Choose which sections and reports editors see for this site. The settings apply to everyone.
@@ -2908,28 +2912,28 @@ const Zt = class Zt extends T {
       </p>
       ${i.length ? s`<p class="muted missing">Not available in this site's Matomo: ${i.map((h) => h.name).join(", ")}. They appear when the Matomo plugin is active.</p>` : ""}
       <div class="actions">
-        <button @click=${l(this, b, ti)} ?disabled=${!t.canEdit || !n || u}>Save</button>
-        <button @click=${l(this, b, ei)} ?disabled=${!t.canEdit || u}>Reset to defaults</button>
+        <button @click=${n(this, b, ti)} ?disabled=${!t.canEdit || !l || u}>Save</button>
+        <button @click=${n(this, b, ei)} ?disabled=${!t.canEdit || u}>Reset to defaults</button>
         <span role="status" class="muted">${this._message}</span>
       </div>
       ${t.sections.map((h) => {
-      const m = l(this, b, qe).call(this, h.id, h.visible);
+      const m = n(this, b, qe).call(this, h.id, h.visible);
       let v;
       return s`<fieldset>
           <legend>${h.name}</legend>
           <label class="row section-row">
             <input type="checkbox" .checked=${m} ?disabled=${!t.canEdit || u}
-              @change=${(f) => l(this, b, Re).call(this, h.id, f.target.checked)} />
+              @change=${(f) => n(this, b, Re).call(this, h.id, f.target.checked)} />
             <span class=${h.id in this._changes ? "changed" : ""}>Show the ${h.name} tab</span>
             <span class="source muted">${Fe[h.source]}</span>
           </label>
           ${h.reports.map((f) => {
         const q = f.group !== v ? s`<div class="group">${f.group ?? ""}</div>` : "";
         v = f.group;
-        const k = l(this, b, si).call(this, f.hiddenReason);
+        const k = n(this, b, si).call(this, f.hiddenReason);
         return s`${q}<label class="row">
-              <input type="checkbox" .checked=${l(this, b, qe).call(this, f.id, f.visible)} ?disabled=${!t.canEdit || u || !m}
-                @change=${(M) => l(this, b, Re).call(this, f.id, M.target.checked)} />
+              <input type="checkbox" .checked=${n(this, b, qe).call(this, f.id, f.visible)} ?disabled=${!t.canEdit || u || !m}
+                @change=${(M) => n(this, b, Re).call(this, f.id, M.target.checked)} />
               <span class=${f.id in this._changes ? "changed" : ""} title=${`Id for configuration: ${f.id}`}>${f.name}${f.name !== f.originalName ? s` <span class="muted">(${f.originalName})</span>` : ""}</span>
               <span class="source muted">${Fe[f.source]}</span>
               ${k ? s`<span class="note muted">${k}</span>` : ""}
@@ -2940,13 +2944,13 @@ const Zt = class Zt extends T {
     `;
   }
 };
-b = new WeakSet(), Dt = function() {
+b = new WeakSet(), Ot = function() {
   return this.site ? `?site=${encodeURIComponent(this.site)}` : "";
 }, Js = async function() {
   if (this.load) {
     this._state = "loading", this._changes = {};
     try {
-      const t = await this.load(`/reports/settings${c(this, b, Dt)}`);
+      const t = await this.load(`/reports/settings${c(this, b, Ot)}`);
       if (!t.ok) throw await _(t);
       this._settings = await t.json(), this._state = "loaded";
     } catch (t) {
@@ -2959,16 +2963,16 @@ Zs = function() {
   const t = {};
   for (const i of ((e = this._settings) == null ? void 0 : e.sections) ?? []) {
     i.source === "settings" && (t[i.id] = i.visible);
-    for (const n of i.reports) n.source === "settings" && (t[n.id] = n.visible);
+    for (const l of i.reports) l.source === "settings" && (t[l.id] = l.visible);
   }
   return { ...t, ...this._changes };
 }, ti = async function() {
   this._state = "saving";
   try {
-    const t = await this.load(`/reports/settings${c(this, b, Dt)}`, {
+    const t = await this.load(`/reports/settings${c(this, b, Ot)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ overrides: l(this, b, Zs).call(this) })
+      body: JSON.stringify({ overrides: n(this, b, Zs).call(this) })
     });
     if (!t.ok) throw new Error(t.status === 403 ? "Only administrators can change these settings" : `HTTP ${t.status}`);
     this._settings = await t.json(), this._changes = {}, this._message = "Saved. The tabs show the new settings.", this._state = "loaded", this.dispatchEvent(new CustomEvent("content-intelligence-settings-saved", { bubbles: !0, composed: !0 }));
@@ -2978,7 +2982,7 @@ Zs = function() {
 }, ei = async function() {
   this._state = "saving";
   try {
-    const t = await this.load(`/reports/settings${c(this, b, Dt)}`, { method: "DELETE" });
+    const t = await this.load(`/reports/settings${c(this, b, Ot)}`, { method: "DELETE" });
     if (!t.ok) throw new Error(t.status === 403 ? "Only administrators can change these settings" : `HTTP ${t.status}`);
     this._settings = await t.json(), this._changes = {}, this._message = "Back to the defaults from appsettings.json and the built-in settings.", this._state = "loaded", this.dispatchEvent(new CustomEvent("content-intelligence-settings-saved", { bubbles: !0, composed: !0 }));
   } catch (t) {
@@ -2999,7 +3003,7 @@ Zs = function() {
   _message: { state: !0 }
 }, Zt.styles = [
   Tt,
-  y`
+  w`
       .intro {
         max-width: 900px;
       }
@@ -3067,14 +3071,14 @@ const Ci = "/umbraco/api/content-intelligence";
 function ii(r) {
   var t;
   class a extends ui(r) {
-    constructor(...n) {
-      super(...n);
+    constructor(...l) {
+      super(...l);
       g(this, t, this.getContext(li));
       this.apiBase = Ci;
     }
     async requestInit() {
       var h;
-      const n = (h = await c(this, t)) == null ? void 0 : h.getOpenApiConfiguration(), u = await (n == null ? void 0 : n.token());
+      const l = (h = await c(this, t)) == null ? void 0 : h.getOpenApiConfiguration(), u = await (l == null ? void 0 : l.token());
       return { credentials: "include", headers: u ? { Authorization: `Bearer ${u}` } : {} };
     }
   }
@@ -3082,36 +3086,36 @@ function ii(r) {
 }
 class Ai extends ii(oe) {
 }
-var te, Y, Lt, D, Ot, Et, ai;
+var te, Y, Lt, O, Dt, Et, ai;
 class Ni extends ii(fe) {
   constructor() {
     super();
-    g(this, D);
+    g(this, O);
     g(this, te, new ci(this));
     g(this, Y);
     g(this, Lt, null);
     g(this, Et);
     this.consumeContext(pi, (t) => {
-      U(this, Lt, (t == null ? void 0 : t.getVariantId().culture) ?? null), l(this, D, Ot).call(this);
+      U(this, Lt, (t == null ? void 0 : t.getVariantId().culture) ?? null), n(this, O, Dt).call(this);
     }), this.consumeContext(hi, (t) => {
       this.observe(t == null ? void 0 : t.unique, (e) => {
-        U(this, Y, e ?? void 0), l(this, D, Ot).call(this);
+        U(this, Y, e ?? void 0), n(this, O, Dt).call(this);
       }, "observeUnique");
     }), this.consumeContext(ni, (t) => {
       t == null || t.addEventListener(di.TYPE, (e) => {
-        e.getUnique() === c(this, Y) && l(this, D, Ot).call(this);
+        e.getUnique() === c(this, Y) && n(this, O, Dt).call(this);
       });
     });
   }
 }
-te = new WeakMap(), Y = new WeakMap(), Lt = new WeakMap(), D = new WeakSet(), Ot = async function() {
+te = new WeakMap(), Y = new WeakMap(), Lt = new WeakMap(), O = new WeakSet(), Dt = async function() {
   var u, h;
   const t = c(this, Y);
   if (!t) return;
-  const [{ data: e }, i] = await Promise.all([c(this, te).requestItems([t]), l(this, D, ai).call(this, t)]);
+  const [{ data: e }, i] = await Promise.all([c(this, te).requestItems([t]), n(this, O, ai).call(this, t)]);
   if (t !== c(this, Y)) return;
-  const n = (((u = e == null ? void 0 : e[0]) == null ? void 0 : u.urls) ?? []).filter((m) => m.url);
-  this.site = i == null ? void 0 : i.site, this.siteName = i == null ? void 0 : i.name, this.pageUrl = ((h = n.find((m) => m.culture === c(this, Lt)) ?? n[0]) == null ? void 0 : h.url) ?? "";
+  const l = (((u = e == null ? void 0 : e[0]) == null ? void 0 : u.urls) ?? []).filter((m) => m.url);
+  this.site = i == null ? void 0 : i.site, this.siteName = i == null ? void 0 : i.name, this.pageUrl = ((h = l.find((m) => m.culture === c(this, Lt)) ?? l[0]) == null ? void 0 : h.url) ?? "";
 }, Et = new WeakMap(), ai = async function(t) {
   if (c(this, Et) ?? U(this, Et, this.apiGet("/sites").then((i) => i.ok ? i.json() : [], () => [])), (await c(this, Et)).length < 2) return;
   const e = await this.apiGet(`/document-site?key=${encodeURIComponent(t)}`).catch(() => {
@@ -3120,8 +3124,8 @@ te = new WeakMap(), Y = new WeakMap(), Lt = new WeakMap(), D = new WeakSet(), Ot
 };
 customElements.define("content-intelligence-visits-chart", be);
 customElements.define("content-intelligence-sources", _e);
-customElements.define("content-intelligence-goals", we);
-customElements.define("content-intelligence-events", ye);
+customElements.define("content-intelligence-goals", ye);
+customElements.define("content-intelligence-events", we);
 customElements.define("content-intelligence-site-search", xe);
 customElements.define("content-intelligence-page-flow", Se);
 customElements.define("content-intelligence-audience", Ee);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using ContentIntelligence.Application.Events;
+using ContentIntelligence.Application.Insights;
 using ContentIntelligence.Application.Reports;
 using ContentIntelligence.Application.Status;
 using ContentIntelligence.Core;
@@ -130,15 +131,10 @@ public abstract class ContentIntelligenceApiControllerBase(
 
         try
         {
-            var previousTask = OrNullOnFailure(() => provider.GetPageAnalytics(url, period, PeriodWindow.Previous));
-            var siteTask = OrNullOnFailure(() => provider.GetSiteSummary(period));
-            var p = await provider.GetPageAnalytics(url, period);
-            var previous = await previousTask;
-            var status = await EvaluateAsync(provider, url, p, previous, await siteTask, period, StatusOptions,
-                await PreviousShareAsync(provider, period));
+            var (pageUrl, p, previous, status) = await PageInsights.GetPageAsync(provider, url, period, StatusOptions);
             return Ok(new
             {
-                url = p?.Url ?? url,
+                url = pageUrl,
                 hasData = p is not null,
                 pageViews = p?.PageViews ?? 0,
                 visits = p?.Visits ?? 0,
@@ -523,7 +519,8 @@ public abstract class ContentIntelligenceApiControllerBase(
     /// so an earlier top page that has slipped down the list is judged on its real visits; one that
     /// isn't reported at all is judged as having none, as the Insights panel would show it.
     /// Only Watch and NeedsAttention pages are returned, worst first; <c>covered</c> is how many
-    /// pages were judged. <c>editUrl</c> links to the page in the CMS when the adapter can resolve it.
+    /// pages were considered, and <c>leftOut</c> how many of them weren't judged because their
+    /// day-by-day visits took too long (US-1484). <c>editUrl</c> links to the page in the CMS when the adapter can resolve it.
     /// </summary>
     [HttpGet("attention")]
     public async Task<IActionResult> GetAttention(
@@ -540,54 +537,17 @@ public abstract class ContentIntelligenceApiControllerBase(
         var n = Math.Clamp(count ?? options.AttentionPages, 1, PageStatusOptions.MaxAttentionPages);
         try
         {
-            var previousTask = OrNullOnFailure(() => provider.GetPages(period, PeriodWindow.Previous, n));
-            var siteTask = OrNullOnFailure(() => provider.GetSiteSummary(period));
-            var share = await PreviousShareAsync(provider, period);
-            var current = await provider.GetPages(period, PeriodWindow.Current);
-            var previous = (await previousTask ?? []).ToDictionary(page => page.Url);
-            var siteSummary = await siteTask;
-
-            var paths = current.Take(n).Select(page => page.Url).Concat(previous.Keys).Distinct().ToList();
-            var byPath = current.ToDictionary(page => page.Url);
-
-            // Earlier top pages that this period's report doesn't list need their day-by-day visits (see EvaluateAsync).
-            using var lookups = new SemaphoreSlim(MaxParallelDailyLookups);
-            var judged = await Task.WhenAll(paths.Select(async path =>
-            {
-                var (now, before) = (byPath.GetValueOrDefault(path), previous.GetValueOrDefault(path));
-                var fromDays = false;
-                if (now is null && before is not null)
-                {
-                    await lookups.WaitAsync();
-                    try
-                    {
-                        now = await DailyFallbackAsync(provider, path, before, period, options);
-                        fromDays = now is not null;
-                    }
-                    finally
-                    {
-                        lookups.Release();
-                    }
-                }
-                // Day-by-day figures have no bounce or exit rate, so only the trend is judged for them.
-                var status = PageStatusRules.Evaluate(now, before, fromDays ? null : siteSummary, period, options, share);
-                return (Path: path, Current: now, Previous: before, Status: status);
-            }));
-            var flagged = judged
-                .Where(page => page.Status.Level is PageStatusLevel.NeedsAttention or PageStatusLevel.Watch)
-                .OrderByDescending(page => page.Status.Level == PageStatusLevel.NeedsAttention)
-                .ThenByDescending(page => Math.Max(page.Current?.Visits ?? 0, page.Previous?.Visits ?? 0))
-                .ToList();
-
+            var (covered, flagged, leftOut) = await PageInsights.GetAttentionAsync(provider, period, n, options);
             return Ok(new
             {
-                covered = paths.Count,
+                covered,
+                leftOut,
                 pages = flagged.Select(page => new
                 {
-                    url = page.Path,
+                    url = page.Url,
                     visits = page.Current?.Visits ?? 0,
                     previousVisits = page.Previous?.Visits,
-                    editUrl = editLinks?.EditUrlFor(page.Path),
+                    editUrl = editLinks?.EditUrlFor(page.Url),
                     status = StatusJson(page.Status),
                 }),
             });
@@ -596,79 +556,6 @@ public abstract class ContentIntelligenceApiControllerBase(
         {
             return Unavailable(ex);
         }
-    }
-
-    /// <summary>Lookups of day-by-day visits the attention list runs at once against the analytics tool.</summary>
-    private const int MaxParallelDailyLookups = 8;
-
-    /// <summary>
-    /// Judges a page (US-1214). Matomo folds low-traffic pages into "Others" rows in range reports, so a
-    /// page with no row may still have had visits: when it had enough before to judge a drop, its
-    /// day-by-day visits (as in the chart, US-1148) give the real number instead of "down 100%".
-    /// </summary>
-    private static async Task<PageStatus> EvaluateAsync(
-        IAnalyticsProvider provider,
-        string url, PageAnalytics? page, PageAnalytics? previous, SiteSummary? site, ReportPeriod period, PageStatusOptions options,
-        double? previousShare)
-    {
-        var fromDays = false;
-        if (page is null && previous is not null)
-        {
-            page = await DailyFallbackAsync(provider, url, previous, period, options);
-            fromDays = page is not null;
-        }
-        // Day-by-day figures have no bounce or exit rate, so only the trend is judged for them.
-        return PageStatusRules.Evaluate(page, previous, fromDays ? null : site, period, options, previousShare);
-    }
-
-    /// <summary>
-    /// For a period that includes the site's unfinished today (US-1353, review C2): the share of the earlier
-    /// window it has had time to match (full days plus the part of today gone, over the period's days),
-    /// or 0 when it started today. Null for a finished period, or when the site's clock can't be read.
-    /// Last 7/30 days and Yesterday end yesterday, so they are always finished.
-    /// </summary>
-    internal static async Task<double?> PreviousShareAsync(IAnalyticsProvider provider, ReportPeriod period)
-    {
-        if (period.PresetPeriod is not (null or AnalyticsPeriod.Today or AnalyticsPeriod.ThisMonth))
-            return null;
-        DateTime now;
-        try
-        {
-            now = await provider.GetSiteNow();
-        }
-        catch (Exception)
-        {
-            return null; // as before US-1353: compared with the whole earlier window
-        }
-        var today = DateOnly.FromDateTime(now);
-        var (from, to) = period.PresetPeriod switch
-        {
-            AnalyticsPeriod.Today => (today, today),
-            AnalyticsPeriod.ThisMonth => (new DateOnly(today.Year, today.Month, 1), today),
-            _ => (period.From, period.To),
-        };
-        if (to < today)
-            return null;
-        if (from >= today)
-            return 0;
-        var days = to.DayNumber - from.DayNumber + 1;
-        return (today.DayNumber - from.DayNumber + now.TimeOfDay.TotalDays) / days;
-    }
-
-    /// <summary>
-    /// The page's visits and page views summed day by day (rates unknown, left at 0), when it had
-    /// enough visits before for a drop to matter; null when it had none.
-    /// </summary>
-    private static async Task<PageAnalytics?> DailyFallbackAsync(IAnalyticsProvider provider, string url, PageAnalytics previous, ReportPeriod period, PageStatusOptions options)
-    {
-        if (previous.Visits < options.MinVisits)
-            return null;
-        var days = await OrNullOnFailure(() => provider.GetPageVisitsOverTime(url, period));
-        var visits = days?.Points.Sum(p => p.Visits) ?? 0;
-        return visits == 0
-            ? null
-            : new PageAnalytics(url, PageViews: days!.Points.Sum(p => p.PageViews), Visits: visits,
-                BounceRate: 0, AvgTimeOnPageSeconds: 0, ExitRate: 0);
     }
 
     private static object StatusJson(PageStatus status) => new
@@ -798,17 +685,7 @@ public abstract class ContentIntelligenceApiControllerBase(
     private static string JsonName(PageStatusLevel level) => JsonNamingPolicy.CamelCase.ConvertName(level.ToString());
 
     /// <summary>The comparison is a nice-to-have: if it fails, the current figures still go out.</summary>
-    private static async Task<T?> OrNullOnFailure<T>(Func<Task<T>> fetch)
-    {
-        try
-        {
-            return await fetch();
-        }
-        catch (Exception)
-        {
-            return default;
-        }
-    }
+    private static Task<T?> OrNullOnFailure<T>(Func<Task<T>> fetch) => PageInsights.OrNullOnFailure(fetch);
 
     /// <summary>
     /// Whether the signed-in user may change the report settings (ADR-017: administrators). The CMS

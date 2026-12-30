@@ -2,8 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/ContentIntelligence.Application/ContentIntelligence.Application.csproj" />
     <Project Path="src/ContentIntelligence.AspNetCore/ContentIntelligence.AspNetCore.csproj" />
+    <Project Path="src/ContentIntelligence.Assistant/ContentIntelligence.Assistant.csproj" />
     <Project Path="src/ContentIntelligence.Cms.Optimizely/ContentIntelligence.Cms.Optimizely.csproj" />
+    <Project Path="src/ContentIntelligence.Cms.Optimizely.Mark/ContentIntelligence.Cms.Optimizely.Mark.csproj" />
     <Project Path="src/ContentIntelligence.Cms.Umbraco/ContentIntelligence.Cms.Umbraco.csproj" />
+    <Project Path="src/ContentIntelligence.Cms.Umbraco.AI/ContentIntelligence.Cms.Umbraco.AI.csproj" />
     <Project Path="src/ContentIntelligence.Core/ContentIntelligence.Core.csproj" />
     <Project Path="src/ContentIntelligence.Domain/ContentIntelligence.Domain.csproj" />
     <Project Path="src/ContentIntelligence.Infrastructure/ContentIntelligence.Infrastructure.csproj" />
@@ -13,7 +16,10 @@
     <Project Path="tests/ContentIntelligence.Application.Tests/ContentIntelligence.Application.Tests.csproj" />
     <Project Path="tests/ContentIntelligence.ArchitectureTests/ContentIntelligence.ArchitectureTests.csproj" />
     <Project Path="tests/ContentIntelligence.AspNetCore.Tests/ContentIntelligence.AspNetCore.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Assistant.Tests/ContentIntelligence.Assistant.Tests.csproj" />
     <Project Path="tests/ContentIntelligence.Cms.Optimizely.Tests/ContentIntelligence.Cms.Optimizely.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Cms.Optimizely.Mark.Tests/ContentIntelligence.Cms.Optimizely.Mark.Tests.csproj" />
+    <Project Path="tests/ContentIntelligence.Cms.Umbraco.AI.Tests/ContentIntelligence.Cms.Umbraco.AI.Tests.csproj" />
     <Project Path="tests/ContentIntelligence.Cms.Umbraco.Tests/ContentIntelligence.Cms.Umbraco.Tests.csproj" />
     <Project Path="tests/ContentIntelligence.Core.Tests/ContentIntelligence.Core.Tests.csproj" />
     <Project Path="tests/ContentIntelligence.Infrastructure.Tests/ContentIntelligence.Infrastructure.Tests.csproj" />

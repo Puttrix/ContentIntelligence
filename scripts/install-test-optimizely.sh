@@ -10,6 +10,10 @@ set -euo pipefail
 #      configured";
 #   4. starts it with the three settings: the dashboard and the page API must match Matomo, and the
 #      Insights gadget page must load.
+#   5. with the Mark add-on (ContentIntelligence.Optimizely.Mark, US-1374) and the two lines from its readme:
+#      /opal/discovery lists the five tools, calls without a valid Opti ID token are refused by Optimizely's
+#      own check, and the tools' figures match the dashboard API (the tool code run in the site, since only
+#      Mark sends a valid token).
 #
 #   scripts/install-test-optimizely.sh path/to/env-file [cms-version]
 #
@@ -54,7 +58,8 @@ cp "$SCRIPT_DIR/install-test-optimizely/Dockerfile" "$WORK/"
 cp -R "$SCRIPT_DIR/install-test-optimizely/site-extra" "$WORK/site-extra"
 docker run --rm -v "$REPO_ROOT":/src -v "$WORK/pkgs":/out -v ci-nuget:/root/.nuget/packages -w /src \
   mcr.microsoft.com/dotnet/sdk:10.0 \
-  dotnet pack src/ContentIntelligence.Cms.Optimizely/ContentIntelligence.Cms.Optimizely.csproj -c Release -o /out --nologo -v q -p:Version="$PACKAGE_VERSION"
+  sh -c "dotnet pack src/ContentIntelligence.Cms.Optimizely/ContentIntelligence.Cms.Optimizely.csproj -c Release -o /out --nologo -v q -p:Version=$PACKAGE_VERSION \
+    && dotnet pack src/ContentIntelligence.Cms.Optimizely.Mark/ContentIntelligence.Cms.Optimizely.Mark.csproj -c Release -o /out --nologo -v q -p:Version=$PACKAGE_VERSION"
 
 echo "== build an empty Optimizely CMS $CMS_VERSION site with the package"
 docker build -q --build-arg CMS_VERSION="$CMS_VERSION" --build-arg PACKAGE_VERSION="$PACKAGE_VERSION" -t "$IMAGE" "$WORK" >/dev/null

@@ -116,7 +116,9 @@ public class OptimizelyAdapterTests
 
         Assert.NotNull(gadget);
         Assert.Equal(PlugInArea.AssetsDefaultGroup, gadget.PlugInAreas);
-        Assert.Equal("Content Intelligence Insights", gadget.Title);
+        // US-1487: a short title for the assets pane; the description names the product.
+        Assert.Equal("Insights", gadget.Title);
+        Assert.Equal("Content Intelligence: analytics for the page being edited", gadget.Description);
         Assert.Equal(SiteIFrameComponentAttribute.IFrameWidgetType, gadget.WidgetType);
     }
 

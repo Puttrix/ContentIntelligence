@@ -19,13 +19,16 @@ if (!validate(doc)) {
   process.exit(1);
 }
 
-// Checks the schema can't express: what this listing must contain (US-1203 acceptance criteria).
+// Checks the schema can't express: what each listing must contain (US-1203; the Umbraco AI add-on's
+// own listing, US-1369).
 const problems = [];
-if (doc.Category !== "Analytics & Insights") problems.push("Category must be 'Analytics & Insights'.");
-if (doc.AlternateCategory !== "Editor Tools") problems.push("AlternateCategory must be 'Editor Tools'.");
+const addOn = /umbraco-marketplace-contentintelligence\.umbraco\.ai\.json$/.test(file);
+const [category, alternate, minShots] = addOn ? ["Artificial Intelligence", "Analytics & Insights", 2] : ["Analytics & Insights", "Editor Tools", 3];
+if (doc.Category !== category) problems.push(`Category must be '${category}'.`);
+if (doc.AlternateCategory !== alternate) problems.push(`AlternateCategory must be '${alternate}'.`);
 for (const key of ["PackageType", "LicenseTypes", "Tags", "AuthorDetails", "DocumentationUrl", "IssueTrackerUrl"])
   if (doc[key] === undefined || (Array.isArray(doc[key]) && doc[key].length === 0)) problems.push(`${key} is missing.`);
-if ((doc.Screenshots ?? []).length < 3) problems.push("At least three screenshots are needed (US-1204).");
+if ((doc.Screenshots ?? []).length < minShots) problems.push(`At least ${minShots} screenshots are needed (US-1204).`);
 for (const s of doc.Screenshots ?? []) if (!s.Caption) problems.push(`Screenshot ${s.ImageUrl ?? s.VideoUrl} has no caption.`);
 if (problems.length) {
   console.error(problems.join("\n"));

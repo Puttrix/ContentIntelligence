@@ -573,7 +573,7 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
   #renderAttention() {
     if (this._attentionState === "error") return html`<p class="error">Could not load pages that need attention: ${this._attentionError}</p>`;
     if (this._attention === null) return html`<p class="muted">Judging pages&hellip;</p>`;
-    const { covered, pages } = this._attention;
+    const { covered, pages, leftOut = 0 } = this._attention;
     const pagesWord = covered === 1 ? "page" : "pages";
     if (covered === 0) return html`<p class="muted attention-empty">No page traffic to judge in this period.</p>`;
     return html`
@@ -581,6 +581,12 @@ export class ContentIntelligenceDashboardElement extends ContentIntelligenceApiE
         ${pages.length === 0
           ? `None of the ${covered.toLocaleString()} most visited ${pagesWord} in this period and the one before needs attention.`
           : `Based on the ${covered.toLocaleString()} most visited ${pagesWord} in this period and the one before.`}
+        ${leftOut > 0
+          ? html`<span class="attention-left-out">
+              ${leftOut.toLocaleString()} of them ${leftOut === 1 ? "wasn't" : "weren't"} judged: the analytics tool took too long for
+              their day-by-day visits. Reload later to include more.
+            </span>`
+          : ""}
       </p>
       ${pages.length === 0
         ? ""

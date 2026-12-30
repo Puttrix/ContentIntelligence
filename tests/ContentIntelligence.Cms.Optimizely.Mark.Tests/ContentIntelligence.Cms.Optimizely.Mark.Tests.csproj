@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- The tools over HTTP, as Mark calls them (discovery and tool calls), without a CMS. -->
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ContentIntelligence.Cms.Optimizely.Mark\ContentIntelligence.Cms.Optimizely.Mark.csproj" />
+    <ProjectReference Include="..\..\src\ContentIntelligence.Assistant\ContentIntelligence.Assistant.csproj" />
+    <!-- Cms.Optimizely references these with PrivateAssets="All" (flattened at pack time), so they don't flow here. -->
+    <ProjectReference Include="..\..\src\ContentIntelligence.Core\ContentIntelligence.Core.csproj" />
+    <ProjectReference Include="..\..\src\ContentIntelligence.Application\ContentIntelligence.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tool layer's fixed figures, shared with its own tests. -->
+    <Compile Include="..\ContentIntelligence.Assistant.Tests\FakeAnalyticsProvider.cs" Link="FakeAnalyticsProvider.cs" />
+    <None Include="discovery-sample.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

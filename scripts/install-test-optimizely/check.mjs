@@ -26,6 +26,11 @@ async function matomo(params) {
   return res.json();
 }
 
+// US-1381: the dashboard opens on Last month: Matomo's period=month for a day in the previous calendar
+// month. The 1st of last month in UTC, which is the site's last month except in the first hours of a month.
+const now = new Date();
+const LAST_MONTH = { period: "month", date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 10) };
+
 try {
   const anonymous = await page.request.get(`${base}/content-intelligence/api/analytics`, { maxRedirects: 0 });
   assert.ok([401, 302].includes(anonymous.status()), `anonymous API request: expected 401/302, got ${anonymous.status()}`);
@@ -72,14 +77,16 @@ try {
     await values.first().waitFor({ timeout: 120000 });
     assert.equal(await values.count(), 6);
     const visits = Number((await values.first().textContent()).replace(/\D/g, ""));
+    assert.equal(await dashboard.locator("select").first().inputValue(), "LastMonth", "the dashboard opens on Last month (US-1381)");
+    const lastMonth = await matomo({ method: "VisitsSummary.get", ...LAST_MONTH });
+    assert.equal(visits, lastMonth.nb_visits, "Last month visits");
     const m = await matomo({ method: "VisitsSummary.get" });
-    assert.equal(visits, m.nb_visits, "Last 30 days visits");
     // Top pages are on the Behaviour tab since Epic 1309 (the one-page layout when there are no tabs).
     const behaviour = dashboard.locator("[role=tab]", { hasText: "Behaviour" });
     if (await behaviour.count()) await behaviour.first().click();
     await dashboard.locator("table.top-pages tbody tr").first().waitFor({ timeout: 60000 });
     assert.equal(await dashboard.locator(".error, .not-configured").count(), 0, "no errors");
-    console.log(`ok   - with three settings, the dashboard shows live data: ${visits} visits in the last 30 days (Matomo agrees)`);
+    console.log(`ok   - with three settings, the dashboard opens on Last month with live data: ${visits} visits (Matomo agrees)`);
 
     // Live page figures through the package's API, for Matomo's most viewed page without a query
     // string: the sum of its URL forms ("/x", "/x/", "/x/index"), merged by default (US-1233).
@@ -97,6 +104,51 @@ try {
     const api = await (await page.request.get(`${base}/content-intelligence/api/page?url=${encodeURIComponent(topPath)}&period=Last30Days`)).json();
     assert.equal(api.pageViews, groups.get(formKey(top.url)), `page views of ${topPath} from the package's API`);
     console.log(`ok   - the package's page API returns live figures for ${topPath}: ${api.pageViews} page views in the last 30 days (Matomo agrees)`);
+
+    // US-1374: the Mark add-on, set up with the two lines from its readme.
+    const discovery = await (await page.request.get(`${base}/opal/discovery`)).json();
+    const ours = discovery.functions.filter((f) => f.name.startsWith("ci_"));
+    assert.deepEqual(ours.map((f) => f.name).sort(),
+      ["ci_page_insights", "ci_pages_needing_attention", "ci_site_overview", "ci_top_pages", "ci_traffic_sources"], "the five Mark tools");
+    for (const f of ours) {
+      assert.deepEqual(f.auth_requirements, [{ provider: "OptiID", scope_bundle: "default", required: true }], `${f.name} requires Opti ID`);
+      assert.equal(f.endpoint, `/tools/${f.name.replaceAll("_", "-")}`, `${f.name} endpoint`);
+    }
+    console.log(`ok   - /opal/discovery lists the five Mark tools, each requiring Opti ID (${discovery.functions.length} tools in all)`);
+
+    const callTool = (token) => page.request.post(`${base}/opal/tools/ci-site-overview`, {
+      headers: { "Content-Type": "application/json" },
+      data: { parameters: { Period: "last 30 days" }, environment: { execution_mode: "interactive" },
+        ...(token ? { auth: { provider: "OptiID", credentials: { instance_id: "install-test", access_token: token } } } : {}) },
+    });
+    for (const [label, token] of [["no token", null], ["a forged token", "eyJhbGciOiJIUzI1NiJ9.e30.forged"]]) { // gitleaks:allow (a fake token the tools must refuse)
+      const res = await callTool(token);
+      const body = await res.text();
+      assert.equal(res.status(), 400, `Mark tool call with ${label}: ${res.status()} ${body.slice(0, 200)}`);
+      assert.match(body, /Authorization failed/, `refusal with ${label}`);
+      assert.doesNotMatch(body, /Visits/, `no figures with ${label}`);
+    }
+    console.log("ok   - Mark tool calls with no token or a forged token are refused by Optimizely's Opti ID check (400, no figures)");
+
+    const tool = async (id, params = {}) => {
+      const res = await page.request.get(`${base}/install-test/mark?${new URLSearchParams({ tool: id, period: "last 30 days", ...params })}`);
+      assert.equal(res.status(), 200, `${id} in the site: ${res.status()}`);
+      return res.text();
+    };
+    const figure = (text, label) => {
+      const match = text.match(new RegExp(`^${label}: ([\\d,]+)`, "m"));
+      assert.ok(match, `"${label}" in: ${text.slice(0, 300)}`);
+      return Number(match[1].replaceAll(",", ""));
+    };
+    const overview = await tool("ci_site_overview");
+    assert.equal(figure(overview, "Visits"), m.nb_visits, "site overview visits from the Mark tool");
+    const siteName = (await matomo({ method: "SitesManager.getSiteFromId" })).name;
+    assert.ok(overview.includes(`"${siteName}"`), `the answer names the site "${siteName}": ${overview.split("\n")[0]}`);
+    const pageAnswer = await tool("ci_page_insights", { url: topPath });
+    assert.equal(figure(pageAnswer, "Page views"), api.pageViews, `page views of ${topPath} from the Mark tool`);
+    const topAnswer = await tool("ci_top_pages");
+    assert.match(topAnswer, /Top \d+ pages by page views:\n1\. /, `top pages answer: ${topAnswer.slice(0, 200)}`);
+    console.log(`ok   - the Mark tools' figures match the dashboard API: ${m.nb_visits} visits, ${api.pageViews} page views of ${topPath}`);
 
     const siteList = await (await page.request.get(`${base}/content-intelligence/api/sites`)).json();
     const matomoSite = await matomo({ method: "SitesManager.getSiteFromId" });

@@ -36,4 +36,11 @@ public sealed class PageStatusOptions
     public int AttentionPages { get; set; } = 50;
 
     public const int MaxAttentionPages = 200;
+
+    /// <summary>
+    /// Seconds the "needs attention" list waits for day-by-day visits of earlier top pages that this
+    /// period's report folds into "Others" (US-1484). Pages not looked up in time aren't judged, and the
+    /// list says how many. 0 skips the lookups.
+    /// </summary>
+    public int AttentionDailyLookupSeconds { get; set; } = 20;
 }

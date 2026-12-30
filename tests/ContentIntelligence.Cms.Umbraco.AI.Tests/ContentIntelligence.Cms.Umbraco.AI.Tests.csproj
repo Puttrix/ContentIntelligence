@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <!-- Security floor (test project only): Umbraco brings Microsoft.Extensions.Identity.Core 10.0.12,
+         flagged by CVE-2026-136581 (GHSA-47j5-f64q-w7xc, published 2026-12-10, fixed in 10.0.16).
+         The package itself doesn't depend on it. -->
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ContentIntelligence.Cms.Umbraco.AI\ContentIntelligence.Cms.Umbraco.AI.csproj" />
+    <ProjectReference Include="..\..\src\ContentIntelligence.Assistant\ContentIntelligence.Assistant.csproj" />
+    <!-- Cms.Umbraco and the add-on reference these with PrivateAssets="All" (flattened at pack time), so they don't flow here. -->
+    <ProjectReference Include="..\..\src\ContentIntelligence.AspNetCore\ContentIntelligence.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\ContentIntelligence.Core\ContentIntelligence.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tool layer's fixed figures, shared with its own tests. -->
+    <Compile Include="..\ContentIntelligence.Assistant.Tests\FakeAnalyticsProvider.cs" Link="FakeAnalyticsProvider.cs" />
+  </ItemGroup>
+
+</Project>

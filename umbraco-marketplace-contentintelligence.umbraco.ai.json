@@ -1,0 +1,40 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "Title": "Content Intelligence for Umbraco AI",
+  "Category": "Artificial Intelligence",
+  "AlternateCategory": "Analytics & Insights",
+  "PackageType": "Integration",
+  "LicenseTypes": [
+    "Free"
+  ],
+  "Tags": [
+    "matomo",
+    "analytics",
+    "umbraco ai",
+    "copilot",
+    "ai agent"
+  ],
+  "AuthorDetails": {
+    "Name": "Putte Arvfors",
+    "Url": "https://github.com/Puttrix",
+    "ImageUrl": "https://github.com/Puttrix.png"
+  },
+  "DocumentationUrl": "https://github.com/Puttrix/ContentIntelligence/blob/HEAD/docs/package/umbraco-ai/README.md",
+  "IssueTrackerUrl": "https://github.com/Puttrix/ContentIntelligence/issues",
+  "RelatedPackages": [
+    {
+      "PackageId": "ContentIntelligence.Umbraco",
+      "Description": "Required: Matomo analytics in the Umbraco backoffice, which this add-on reads from."
+    }
+  ],
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/v0.5.0/docs/package/umbraco-ai/screenshots/copilot-starter-prompts.png",
+      "Caption": "The Content Intelligence assistant in the Copilot, with its two starter prompts: improve this page from its figures, and which pages need attention."
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Puttrix/ContentIntelligence/v0.5.0/docs/package/umbraco-ai/screenshots/copilot-answer.png",
+      "Caption": "Asked how the open page is doing, the model calls the page figures tool and answers from Matomo's figures, naming the period and site."
+    }
+  ]
+}

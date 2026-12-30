@@ -1,6 +1,20 @@
 # Changelog
 
-Both packages, `ContentIntelligence.Umbraco` and `ContentIntelligence.Optimizely`, share one version number.
+All packages, `ContentIntelligence.Umbraco`, `ContentIntelligence.Umbraco.AI`, `ContentIntelligence.Optimizely` and `ContentIntelligence.Optimizely.Mark`, share one version number.
+
+## 0.5.0
+
+AI assistants: two new add-on packages let Umbraco AI's Copilot and Optimizely's Mark answer editors' questions with Content Intelligence's figures. Also faster "pages needing attention" on busy Matomo sites, and the Optimizely gadget is now titled "Insights". The base packages need no setting changes; each add-on's readme describes its setup.
+
+- **New package, `ContentIntelligence.Umbraco.AI`:** an add-on that lets Umbraco AI's agents and the Agent Copilot answer with Content Intelligence's figures. It has five read-only tools, under Umbraco AI's content-read scope: page figures, site overview, pages needing attention, top pages and traffic sources. In the Copilot, "How is this page doing?" gets the open page's figures, in the language being edited and from the site the page belongs to. Users without the Content Intelligence section get "no access". The readme sets up a ready-made Content Intelligence assistant with two starter prompts. Requires Umbraco.AI 17.11 or later and Umbraco.AI.Agent; installs `ContentIntelligence.Umbraco` at the same version.
+
+- **New package, `ContentIntelligence.Optimizely.Mark`:** Content Intelligence's five read-only tools for Optimizely's AI assistant Mark. They are registered inside the CMS site next to Optimizely's own CMS tools, in the same `/opal/discovery` document, and Mark calls them with the editor's Opti ID. Calls without a valid token get no figures, users without CMS edit access get "No access", and page figures follow the editor's read access. A page's URL works in any form (with or without the language prefix or trailing slash, or the CMS preview URL) and gives the same figures as the Insights gadget. Editors need the Content Editors or Content Admins role on the CMS instance in Opti ID. Each editor may make 60 tool calls a minute (`ContentIntelligence:Mark:CallsPerMinute`). The readme sets up a Content Intelligence agent in Mark, with instructions and a starter prompt. Installs `ContentIntelligence.Optimizely` at the same version.
+
+- **AI assistant answers name the site** by its Matomo name and URL, for example `"Alloy" (https://www.example.com/)`, not just its key, in Umbraco AI too. The URL comes from the site's `SiteUrl` setting, else from Matomo.
+
+- **Pages needing attention load within about 20 seconds on busy Matomo sites.** Day-by-day lookups for pages that Matomo folds into "Others" now have a time budget (`ContentIntelligence:PageStatus:AttentionDailyLookupSeconds`, default 20), and run three at a time, starting with the pages that had the most visits before. Pages not looked up in time aren't judged; the dashboard and the AI assistant say how many were left out, and a reload includes more. The attention API returns the count as `leftOut`. On a large test site, the list went from 209 s to 22 s.
+
+- **Optimizely: the assets pane gadget is titled "Insights"** instead of "Content Intelligence Insights", so it fits the pane's tab. Its description in the "Add Gadgets" list names Content Intelligence. Editors who already have the gadget in their layout see the new title after updating; nothing to reset.
 
 ## 0.4.6
 

@@ -28,9 +28,10 @@ jobs:
         run: git diff --exit-code -- src/ContentIntelligence.Cms.Umbraco/wwwroot src/ContentIntelligence.Cms.Optimizely/wwwroot
       - name: Version and CHANGELOG.md section
         run: scripts/release-check.sh
-      - name: Pack both packages
+      # The AI add-ons (ADR-018) are packed to check they pack; release.yml publishes them too (US-1369, US-1375).
+      - name: Pack the packages
         run: |
-          for project in ContentIntelligence.Cms.Umbraco ContentIntelligence.Cms.Optimizely; do
+          for project in ContentIntelligence.Cms.Umbraco ContentIntelligence.Cms.Optimizely ContentIntelligence.Cms.Umbraco.AI ContentIntelligence.Cms.Optimizely.Mark; do
             dotnet pack "src/$project/$project.csproj" -c Release -o artifacts -p:ContinuousIntegrationBuild=true
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

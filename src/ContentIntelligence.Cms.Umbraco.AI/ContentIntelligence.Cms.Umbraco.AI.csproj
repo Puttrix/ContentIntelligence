@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Umbraco AI add-on (ADR-018, US-1365): Content Intelligence's assistant tools for Umbraco AI's
+       agents and the Agent Copilot. A separate package, so sites without Umbraco AI don't get it. -->
+  <ItemGroup>
+    <!-- Becomes a NuGet dependency on ContentIntelligence.Umbraco at exactly this version (see
+         UseExactProjectReferenceVersions): the bundled tool layer is built against that package's DLLs. -->
+    <ProjectReference Include="..\ContentIntelligence.Cms.Umbraco\ContentIntelligence.Cms.Umbraco.csproj" />
+    <!-- The CMS-neutral tool layer has no package of its own (ADR-018): its DLL is bundled here. -->
+    <ProjectReference Include="..\ContentIntelligence.Assistant\ContentIntelligence.Assistant.csproj" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ADR-018: one add-on across Umbraco 17-19, with the Umbraco AI line of each major: 17.11+ (the first
+         of the per-major lines), 18.x, 19.x. Built against the lowest. The install test runs it on
+         Umbraco 17.8, 18.3 and 19.0 with their Umbraco AI. -->
+    <PackageReference Include="Umbraco.AI.Core" Version="[17.11.0, 20.0.0)" />
+    <!-- Umbraco.AI.Core 17.11 asks for Umbraco.Cms.Api.Management 17.5, whose Swashbuckle brings a vulnerable
+         Microsoft.OpenApi (GHSA-v5pm-xwqc-g5wc). Lifting it to the base package's Umbraco floor, 17.8, fixes that. -->
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[17.8.0, 20.0.0)" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>ContentIntelligence.Umbraco.AI</PackageId>
+    <Title>Content Intelligence for Umbraco AI</Title>
+    <Description>Content Intelligence's Matomo figures for Umbraco AI's agents and the Agent Copilot: page figures and status, site overview, pages needing attention, top pages and traffic sources, as read-only tools. Needs ContentIntelligence.Umbraco and Umbraco.AI.</Description>
+    <PackageTags>umbraco-marketplace;umbraco;umbraco-cms;umbraco-ai;matomo;analytics;ai;copilot;agent</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyAssistantToPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ContentIntelligence.Cms.Umbraco.AI.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\package\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\docs\package\umbraco-ai\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!-- Only the tool layer's DLL is bundled; everything else comes with ContentIntelligence.Umbraco. -->
+  <Target Name="CopyAssistantToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Filename)' == 'ContentIntelligence.Assistant' And '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ADR-018: the dependency on ContentIntelligence.Umbraco is the exact same version, [x.y.z], not >= x.y.z. -->
+  <Target Name="UseExactProjectReferenceVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(_ProjectReferencesWithVersions.ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+
+</Project>

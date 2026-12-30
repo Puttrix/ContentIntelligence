@@ -1186,20 +1186,24 @@ It = function() {
 }, Xs = function() {
   if (this._attentionState === "error") return r`<p class="error">Could not load pages that need attention: ${this._attentionError}</p>`;
   if (this._attention === null) return r`<p class="muted">Judging pages&hellip;</p>`;
-  const { covered: t, pages: e } = this._attention, i = t === 1 ? "page" : "pages";
+  const { covered: t, pages: e, leftOut: i = 0 } = this._attention, o = t === 1 ? "page" : "pages";
   return t === 0 ? r`<p class="muted attention-empty">No page traffic to judge in this period.</p>` : r`
       <p class="muted attention-note">
-        ${e.length === 0 ? `None of the ${t.toLocaleString()} most visited ${i} in this period and the one before needs attention.` : `Based on the ${t.toLocaleString()} most visited ${i} in this period and the one before.`}
+        ${e.length === 0 ? `None of the ${t.toLocaleString()} most visited ${o} in this period and the one before needs attention.` : `Based on the ${t.toLocaleString()} most visited ${o} in this period and the one before.`}
+        ${i > 0 ? r`<span class="attention-left-out">
+              ${i.toLocaleString()} of them ${i === 1 ? "wasn't" : "weren't"} judged: the analytics tool took too long for
+              their day-by-day visits. Reload later to include more.
+            </span>` : ""}
       </p>
       ${e.length === 0 ? "" : r`<ul class="attention" aria-busy=${this._attentionState === "loading"}>
             ${e.map(
-    (o) => {
-      var n;
+    (n) => {
+      var l;
       return r`
-                <li data-level=${o.status.level}>
-                  ${Hs(o.status.level)}
-                  <span class="page">${o.editUrl ? r`<a href=${o.editUrl}>${o.url}</a>` : o.url}</span>
-                  <span class="muted reason">${((n = o.status.reasons[0]) == null ? void 0 : n.text) ?? ""}</span>
+                <li data-level=${n.status.level}>
+                  ${Hs(n.status.level)}
+                  <span class="page">${n.editUrl ? r`<a href=${n.editUrl}>${n.url}</a>` : n.url}</span>
+                  <span class="muted reason">${((l = n.status.reasons[0]) == null ? void 0 : l.text) ?? ""}</span>
                 </li>
               `;
     }

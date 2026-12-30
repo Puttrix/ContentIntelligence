@@ -22,6 +22,8 @@ export interface AttentionPage {
 export interface AttentionList {
   /** How many pages were judged (this period's and the earlier window's most visited). */
   covered: number;
+  /** How many of those weren't judged: their day-by-day visits took too long (US-1484). */
+  leftOut?: number;
   pages: AttentionPage[];
 }
 

@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Mark add-on (ADR-018, ADR-019, US-1371): Content Intelligence's assistant tools for Optimizely's AI
+       assistant Mark (formerly Opal), registered inside the CMS app next to Optimizely's own CMS tools and
+       called with the editor's Opti ID. A separate package, so sites without Mark don't get it. -->
+  <ItemGroup>
+    <!-- Becomes a NuGet dependency on ContentIntelligence.Optimizely at exactly this version (see
+         UseExactProjectReferenceVersions): the bundled tool layer is built against that package's DLLs. -->
+    <ProjectReference Include="..\ContentIntelligence.Cms.Optimizely\ContentIntelligence.Cms.Optimizely.csproj" />
+    <!-- The CMS-neutral tool layer has no package of its own (ADR-018): its DLL is bundled here. -->
+    <ProjectReference Include="..\ContentIntelligence.Assistant\ContentIntelligence.Assistant.csproj" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Optimizely's CMS tools for Mark (Optimizely's NuGet feed, like CMS 13): the Opal tools SDK and the Opti ID
+         token check (IOptiIdTokenHelper) its own tools use (ADR-019). 13.4.1 is the version the spike (US-1370)
+         and the OptiPaasTest site checked. -->
+    <PackageReference Include="Optimizely.Cms.Opal.Tools" Version="[13.4.1, 14.0.0)" />
+    <!-- Its SDK, at the version the spike ran (US-1370): Optimizely.Cms.Opal.Tools asks for >= 0.4.0, which the
+         feed no longer has (NU1603). -->
+    <PackageReference Include="Optimizely.Opal.Tools" Version="[0.7.13, 1.0.0)" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>ContentIntelligence.Optimizely.Mark</PackageId>
+    <Title>Content Intelligence for Optimizely Mark</Title>
+    <Description>Content Intelligence's Matomo figures for Optimizely's AI assistant Mark: page figures and status, site overview, pages needing attention, top pages and traffic sources, as read-only tools in the CMS app, called with the editor's Opti ID. Needs ContentIntelligence.Optimizely.</Description>
+    <PackageTags>optimizely;optimizely-cms;mark;opal;matomo;analytics;ai;agent</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);CopyAssistantToPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ContentIntelligence.Cms.Optimizely.Mark.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\package\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\docs\package\optimizely-mark\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!-- Only the tool layer's DLL is bundled; everything else comes with ContentIntelligence.Optimizely. -->
+  <Target Name="CopyAssistantToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Filename)' == 'ContentIntelligence.Assistant' And '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ADR-018: the dependency on ContentIntelligence.Optimizely is the exact same version, [x.y.z], not >= x.y.z. -->
+  <Target Name="UseExactProjectReferenceVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(_ProjectReferencesWithVersions.ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+
+</Project>

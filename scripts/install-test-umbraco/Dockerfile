@@ -5,6 +5,8 @@ ARG DOTNET_VERSION=10.0
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}
 ARG UMBRACO_VERSION=17.8.0
 ARG PACKAGE_VERSION=0.1.0-local
+# More packages as id:version pairs, e.g. Umbraco.AI for the Umbraco AI add-on's test (US-1365).
+ARG EXTRA_PACKAGES=""
 RUN dotnet new install Umbraco.Templates::${UMBRACO_VERSION}
 WORKDIR /site
 RUN dotnet new umbraco -n InstallTest -o . --development-database-type SQLite \
@@ -16,6 +18,7 @@ COPY site-extra/ ./
 RUN dotnet nuget add source /pkgs --name local-content-intelligence \
     && dotnet add package ContentIntelligence.Umbraco --version $PACKAGE_VERSION \
     && grep -q ContentIntelligence.Umbraco InstallTest.csproj \
+    && for p in $EXTRA_PACKAGES; do dotnet add package "${p%%:*}" --version "${p#*:}" || exit 1; done \
     && dotnet publish -c Release -o /app --nologo -v q
 WORKDIR /app
 # HTTPS with a development certificate: Umbraco's login (OpenIddict) refuses plain http, and the

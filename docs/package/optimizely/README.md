@@ -14,12 +14,12 @@ Matomo analytics inside Optimizely CMS, so editors can see whether a page is wor
 - Top pages, traffic sources (search engines, direct, websites, social networks, campaigns, and AI assistants such as ChatGPT), goals, events, site search (including searches that found nothing), devices and locations.
 - A Settings tab for administrators, to hide or show sections and reports per site.
 
-**A Content Intelligence Insights gadget** in the edit view, for the page being edited:
+**An Insights gadget** in the edit view's assets pane, for the page being edited:
 - Its figures and trend, and a status (Healthy, Watch, Needs attention) with the reasons.
 - Where its visitors came from, its goals and events, and its devices and locations.
 - Its page flow: the pages visitors came from and went to next, shown when the editor asks for it.
 
-![The Content Intelligence Insights gadget in the edit view](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/optimizely/screenshots/insights-gadget.png)
+![The Insights gadget in the edit view](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/optimizely/screenshots/insights-gadget.png)
 
 ![The gadget's status, figures, visits per day and traffic sources for one page](https://raw.githubusercontent.com/Puttrix/ContentIntelligence/HEAD/docs/package/optimizely/screenshots/insights-panel.png)
 
@@ -120,6 +120,10 @@ Use a token that can only read: create a Matomo user with **view** access to the
 - **A page's first load can be slow:** page figures use Matomo segments, which Matomo processes the first time they're asked for.
 - **Page flow** is built from raw visit data on every request and can take around 20 seconds for 30 days on a busy site.
 - **Large sites:** unless reports are processed in advance, Matomo builds a report over a date range when it's first asked for, and on a busy site that can pass PHP's time limit. The report then says "Matomo took too long to build this report", and a shorter period usually works. Matomo's own fix is to turn off browser-triggered archiving and process reports by cron (see Matomo's guide "How to set up auto-archiving of your reports").
+
+## AI assistant
+
+The optional add-on [ContentIntelligence.Optimizely.Mark](https://www.nuget.org/packages/ContentIntelligence.Optimizely.Mark) lets Optimizely's AI assistant, Mark, answer questions such as "How is this page doing?" with these figures, called with the editor's Opti ID.
 
 ## More
 

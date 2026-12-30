@@ -14,7 +14,7 @@ body:
     attributes:
       label: Versions
       description: Package, CMS and Matomo versions, and whether Matomo is self-hosted or Matomo Cloud
-      placeholder: "0.4.6, Umbraco 17.8, Matomo 5.5 self-hosted"
+      placeholder: "0.5.0, Umbraco 17.8, Matomo 5.5 self-hosted"
     validations:
       required: true
   - type: textarea

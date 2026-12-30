@@ -10,7 +10,8 @@ namespace ContentIntelligence.Providers.Matomo;
 
 /// <summary>The result of asking Matomo for one configured site (US-1230).</summary>
 /// <param name="Problem">Why the site can't be read, in plain words; null when it can. Never contains the token.</param>
-public sealed record MatomoSiteStatus(string SiteKey, int SiteId, string? MatomoName, string? Problem)
+/// <param name="MainUrl">The site's main URL as Matomo has it (US-1371, for the assistant tools' answers); null if unknown.</param>
+public sealed record MatomoSiteStatus(string SiteKey, int SiteId, string? MatomoName, string? Problem, string? MainUrl = null)
 {
     public bool Ok => Problem is null;
 }
@@ -55,6 +56,24 @@ public sealed class MatomoConnectionCheck : IAnalyticsSetupWarnings, IAnalyticsS
         return statuses
             .Where(s => s.Ok && !string.IsNullOrWhiteSpace(s.MatomoName) && !factory.HasConfiguredName(s.SiteKey))
             .ToDictionary(s => s.SiteKey, s => s.MatomoName!);
+    }
+
+    /// <summary>
+    /// The sites' public URLs (US-1371): <c>SiteUrl</c> from the settings, else the main URL Matomo has for
+    /// the site, read once per app start. Sites with neither are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> GetUrlsAsync(CancellationToken cancellationToken = default)
+    {
+        var urls = factory.Sites.Select(s => (s.Key, Url: factory.ConfiguredUrl(s.Key)))
+            .Where(s => s.Url is not null).ToDictionary(s => s.Key, s => s.Url!);
+        if (urls.Count == factory.Sites.Count || factory.SetupProblems.Count > 0)
+            return urls;
+        IReadOnlyList<MatomoSiteStatus> statuses;
+        try { statuses = await StartupStatusesAsync(cancellationToken); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { return urls; }
+        foreach (var status in statuses.Where(s => s.Ok && s.MainUrl is not null && !urls.ContainsKey(s.SiteKey)))
+            urls[status.SiteKey] = status.MainUrl!;
+        return urls;
     }
 
     /// <summary>
@@ -194,7 +213,8 @@ public sealed class MatomoConnectionCheck : IAnalyticsSetupWarnings, IAnalyticsS
             using var document = JsonDocument.Parse(body);
             var root = document.RootElement;
             var name = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("name", out var n) ? n.GetString() : null;
-            return new MatomoSiteStatus(siteKey, connection.SiteId, name, null);
+            var mainUrl = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("main_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+            return new MatomoSiteStatus(siteKey, connection.SiteId, name, null, string.IsNullOrWhiteSpace(mainUrl) ? null : mainUrl);
         }
         catch (HttpRequestException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.TryAgain or SocketError.NoData })
         {

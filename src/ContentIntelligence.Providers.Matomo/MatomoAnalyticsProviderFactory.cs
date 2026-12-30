@@ -19,6 +19,7 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
 
     private readonly IReadOnlyDictionary<string, MatomoOptions> _connections;
     private readonly IReadOnlySet<string> _namedInSettings = new HashSet<string>();
+    private readonly IReadOnlyDictionary<string, string> _siteUrls = new Dictionary<string, string>();
     private readonly ConcurrentDictionary<string, MatomoSiteClock> _clocks = new();
     private readonly IHttpClientFactory _httpClients;
     private readonly ProviderResponseCache _cache;
@@ -43,6 +44,7 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
             Sites = sites;
             _connections = connections;
             _namedInSettings = NamedInSettings(options.Value);
+            _siteUrls = SiteUrls(options.Value);
         }
         else
         {
@@ -76,6 +78,14 @@ public sealed class MatomoAnalyticsProviderFactory : IAnalyticsProviderFactory
 
     /// <summary>Whether the site's name comes from the settings (US-1232: otherwise Matomo's name is used).</summary>
     internal bool HasConfiguredName(string siteKey) => _namedInSettings.Contains(siteKey);
+
+    /// <summary>The site's <c>SiteUrl</c> from the settings, or null (US-1371).</summary>
+    internal string? ConfiguredUrl(string siteKey) => _siteUrls.GetValueOrDefault(siteKey);
+
+    private static Dictionary<string, string> SiteUrls(MatomoOptions options) => options.Sites
+        .Where(s => !string.IsNullOrWhiteSpace(s.SiteUrl))
+        .GroupBy(s => string.IsNullOrWhiteSpace(s.Key) ? s.SiteId.ToString(System.Globalization.CultureInfo.InvariantCulture) : s.Key!)
+        .ToDictionary(g => g.Key, g => g.First().SiteUrl!);
 
     private static HashSet<string> NamedInSettings(MatomoOptions options) => options.Sites
         .Where(s => !string.IsNullOrWhiteSpace(s.Name))

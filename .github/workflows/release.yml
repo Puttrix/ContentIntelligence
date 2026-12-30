@@ -1,4 +1,4 @@
-# Publishes ContentIntelligence.Umbraco and ContentIntelligence.Optimizely to nuget.org when a version
+# Publishes ContentIntelligence.Umbraco, ContentIntelligence.Umbraco.AI, ContentIntelligence.Optimizely and ContentIntelligence.Optimizely.Mark to nuget.org when a version
 # tag (v0.3.0, ...) is pushed, and creates a GitHub Release from the version's CHANGELOG.md section
 # (ADR-016). The tag must equal <Version> in Directory.Build.props.
 # Uses nuget.org trusted publishing: no stored API key. The nuget.org trusted publishing policy must
@@ -32,14 +32,14 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: .NET tests
         run: dotnet test ContentIntelligence.slnx -c Release
-      - name: Pack both packages
+      - name: Pack the packages
         run: |
-          for project in ContentIntelligence.Cms.Umbraco ContentIntelligence.Cms.Optimizely; do
+          for project in ContentIntelligence.Cms.Umbraco ContentIntelligence.Cms.Umbraco.AI ContentIntelligence.Cms.Optimizely ContentIntelligence.Cms.Optimizely.Mark; do
             dotnet pack "src/$project/$project.csproj" -c Release -o artifacts -p:ContinuousIntegrationBuild=true
           done
           packages=(artifacts/*."${{ steps.version.outputs.version }}".nupkg)
           printf '%s\n' "${packages[@]}"
-          [[ ${#packages[@]} -eq 2 && -f "${packages[0]}" ]]
+          [[ ${#packages[@]} -eq 4 && -f "${packages[0]}" ]]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages

@@ -18,7 +18,14 @@ RUN dotnet add package EPiServer.CMS --version $CMS_VERSION \
     && dotnet nuget add source /pkgs --name local-content-intelligence \
     && dotnet add package ContentIntelligence.Optimizely --version $PACKAGE_VERSION \
     && grep -q ContentIntelligence.Optimizely InstallTest.csproj \
-    && ! grep -q "ContentIntelligence\|MapControllers" Startup.cs \
+    && ! grep -q "ContentIntelligence\|MapControllers" Startup.cs
+# The Mark add-on (US-1374): its package, Optimizely's Opti ID package (so Optimizely's own token check
+# answers the tool calls) and the two lines from the add-on's readme: the tools, and MapOpalTools("/opal/").
+RUN dotnet add package ContentIntelligence.Optimizely.Mark --version $PACKAGE_VERSION \
+    && dotnet add package EPiServer.OptimizelyIdentity --version $CMS_VERSION \
+    && perl -0pi -e 's/(public void ConfigureServices\(IServiceCollection services\)\s*\{)/$1\n        ContentIntelligence.Cms.Optimizely.Mark.MarkServiceCollectionExtensions.AddContentIntelligenceMarkTools(services);/' Startup.cs \
+    && sed -i 's/^\(\s*\)endpoints\.MapContent();/\1endpoints.MapContent();\n\1Optimizely.Opal.Tools.OpalDependencyInjectionExtensions.MapOpalTools(endpoints, "\/opal\/");/' Startup.cs \
+    && grep -q AddContentIntelligenceMarkTools Startup.cs && grep -q MapOpalTools Startup.cs \
     && dotnet publish -c Release -o /app --nologo -v q
 WORKDIR /app
 ENV ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://0.0.0.0:8090

@@ -1,0 +1,162 @@
+{
+  "_recorded": "GET /opal/discovery from an Optimizely CMS 13.5.0 site with Optimizely.Cms.Opal.Tools 13.4.1, Optimizely.Opal.Tools 0.7.13 and ContentIntelligence.Optimizely.Mark, 2026-12-30 (US-1371 check); only the ci_ tools, and the document's own top-level keys.",
+  "document_keys": [
+    "functions",
+    "response_kind_declared"
+  ],
+  "functions": [
+    {
+      "name": "ci_page_insights",
+      "description": "Content Intelligence (Matomo): one page's visits, page views, bounce rate, time on page and exit rate, compared with the earlier period, and the page's status (healthy, watch, needs attention) with plain-language reasons. Use it when the editor asks how a page is doing, or before suggesting changes to a page. Give the page's public URL; Mark doesn't pass the open page, so in the CMS edit view use its public or preview URL.",
+      "parameters": [
+        {
+          "name": "Url",
+          "type": "string",
+          "description": "The page's public URL or path as a visitor sees it, for example https://www.example.com/en/about/ or /en/about/. Any form works: with or without the language prefix and the trailing slash. In the CMS edit view, use the open page's public URL (the CMS preview URL works too).",
+          "required": true
+        },
+        {
+          "name": "Period",
+          "type": "string",
+          "description": "The period, in words or as a key: today, yesterday, last 7 days, last 30 days, this month, last week or last month (the default), or a date range as yyyy-MM-dd..yyyy-MM-dd.",
+          "required": false
+        },
+        {
+          "name": "Site",
+          "type": "string",
+          "description": "The analytics site's key, only for a CMS with several configured sites. Leave empty for the default site.",
+          "required": false
+        }
+      ],
+      "endpoint": "/tools/ci-page-insights",
+      "auth_requirements": [
+        {
+          "provider": "OptiID",
+          "scope_bundle": "default",
+          "required": true
+        }
+      ],
+      "http_method": "POST"
+    },
+    {
+      "name": "ci_site_overview",
+      "description": "Content Intelligence (Matomo): the whole site's visits, page views, unique visitors, bounce rate, time on site and goal conversions, compared with the earlier period.",
+      "parameters": [
+        {
+          "name": "Period",
+          "type": "string",
+          "description": "The period, in words or as a key: today, yesterday, last 7 days, last 30 days, this month, last week or last month (the default), or a date range as yyyy-MM-dd..yyyy-MM-dd.",
+          "required": false
+        },
+        {
+          "name": "Site",
+          "type": "string",
+          "description": "The analytics site's key, only for a CMS with several configured sites. Leave empty for the default site.",
+          "required": false
+        }
+      ],
+      "endpoint": "/tools/ci-site-overview",
+      "auth_requirements": [
+        {
+          "provider": "OptiID",
+          "scope_bundle": "default",
+          "required": true
+        }
+      ],
+      "http_method": "POST"
+    },
+    {
+      "name": "ci_pages_needing_attention",
+      "description": "Content Intelligence (Matomo): the site's most visited pages that need attention or are worth watching (for example falling visits, high bounce or exit rates), with the reasons. Use it when the editor asks what content to update.",
+      "parameters": [
+        {
+          "name": "Period",
+          "type": "string",
+          "description": "The period, in words or as a key: today, yesterday, last 7 days, last 30 days, this month, last week or last month (the default), or a date range as yyyy-MM-dd..yyyy-MM-dd.",
+          "required": false
+        },
+        {
+          "name": "Site",
+          "type": "string",
+          "description": "The analytics site's key, only for a CMS with several configured sites. Leave empty for the default site.",
+          "required": false
+        }
+      ],
+      "endpoint": "/tools/ci-pages-needing-attention",
+      "auth_requirements": [
+        {
+          "provider": "OptiID",
+          "scope_bundle": "default",
+          "required": true
+        }
+      ],
+      "http_method": "POST"
+    },
+    {
+      "name": "ci_top_pages",
+      "description": "Content Intelligence (Matomo): the site's most viewed pages with page views, unique visitors and bounce rate.",
+      "parameters": [
+        {
+          "name": "Count",
+          "type": "integer",
+          "description": "How many pages, 1 to 20 (default 10).",
+          "required": false
+        },
+        {
+          "name": "Period",
+          "type": "string",
+          "description": "The period, in words or as a key: today, yesterday, last 7 days, last 30 days, this month, last week or last month (the default), or a date range as yyyy-MM-dd..yyyy-MM-dd.",
+          "required": false
+        },
+        {
+          "name": "Site",
+          "type": "string",
+          "description": "The analytics site's key, only for a CMS with several configured sites. Leave empty for the default site.",
+          "required": false
+        }
+      ],
+      "endpoint": "/tools/ci-top-pages",
+      "auth_requirements": [
+        {
+          "provider": "OptiID",
+          "scope_bundle": "default",
+          "required": true
+        }
+      ],
+      "http_method": "POST"
+    },
+    {
+      "name": "ci_traffic_sources",
+      "description": "Content Intelligence (Matomo): where visits came from (search, direct, websites, social, AI assistants and campaigns) with the top referring websites, campaigns and AI assistants. For the whole site, or for visits that entered on one page.",
+      "parameters": [
+        {
+          "name": "Url",
+          "type": "string",
+          "description": "A page's public URL or path, for the visits that entered the site on that page. Leave empty for the whole site.",
+          "required": false
+        },
+        {
+          "name": "Period",
+          "type": "string",
+          "description": "The period, in words or as a key: today, yesterday, last 7 days, last 30 days, this month, last week or last month (the default), or a date range as yyyy-MM-dd..yyyy-MM-dd.",
+          "required": false
+        },
+        {
+          "name": "Site",
+          "type": "string",
+          "description": "The analytics site's key, only for a CMS with several configured sites. Leave empty for the default site.",
+          "required": false
+        }
+      ],
+      "endpoint": "/tools/ci-traffic-sources",
+      "auth_requirements": [
+        {
+          "provider": "OptiID",
+          "scope_bundle": "default",
+          "required": true
+        }
+      ],
+      "http_method": "POST"
+    }
+  ]
+}

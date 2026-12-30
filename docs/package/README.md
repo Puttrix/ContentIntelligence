@@ -43,7 +43,7 @@ No code is needed: the package registers the dashboard, the Insights tab, its AP
 
 ```xml
 <!-- Directory.Packages.props -->
-<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.4.6" />
+<PackageVersion Include="ContentIntelligence.Umbraco" Version="0.5.0" />
 
 <!-- the Umbraco site's .csproj -->
 <PackageReference Include="ContentIntelligence.Umbraco" />
@@ -152,6 +152,10 @@ A token from a user with more access also works, but gives the site more rights 
 - **Page flow** is built from raw visit data on every request, so it can take around 20 seconds for 30 days on a busy site. If Matomo gives up, a shorter period usually works.
 - **Large sites:** unless reports are processed in advance, Matomo builds a report over a date range when it's first asked for, and on a busy site that can pass PHP's time limit. The report then says "Matomo took too long to build this report", and a shorter period usually works. Matomo's own fix is to turn off browser-triggered archiving and process reports by cron (see Matomo's guide "How to set up auto-archiving of your reports").
 - **Regions** need a location database in Matomo (Administration → System → Geolocation); without one they're left out.
+
+## AI assistants
+
+The optional add-on [ContentIntelligence.Umbraco.AI](https://www.nuget.org/packages/ContentIntelligence.Umbraco.AI) lets Umbraco AI's agents and the Copilot answer questions such as "How is this page doing?" with these figures.
 
 ## More
 

@@ -8,4 +8,11 @@ public interface IAnalyticsSiteNames
 {
     /// <summary>Site key to name, for sites without a configured name whose name could be read; empty otherwise.</summary>
     Task<IReadOnlyDictionary<string, string>> GetNamesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Site key to the site's public URL, where known (US-1371: the assistant tools name the site with it, so an
+    /// AI assistant can tell which site the figures are for); empty by default.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>> GetUrlsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
 }

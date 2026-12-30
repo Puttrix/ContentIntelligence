@@ -310,4 +310,22 @@ public class MatomoSiteNameTests
 
         Assert.Equal(new Dictionary<string, string> { ["7"] = "Webshop" }, names);
     }
+
+    [Fact]
+    public async Task Site_urls_come_from_the_settings_else_from_Matomo()
+    {
+        // US-1371: the assistant tools name the site with its URL.
+        var handler = new FakeHttpMessageHandler
+        {
+            Respond = body => body!.Contains("idSite=5") ? Json("""{"idsite":"5","name":"Corporate site","main_url":"https://www.example.com"}""")
+                : Json("""{"idsite":"7","name":"Webshop","main_url":"https://shop.example.com"}"""),
+        };
+        using var services = Services(handler,
+            ("ContentIntelligence:Matomo:Sites:0:SiteId", "5"),
+            ("ContentIntelligence:Matomo:Sites:1:SiteId", "7"), ("ContentIntelligence:Matomo:Sites:1:SiteUrl", "https://webshop.example.com/"));
+
+        var urls = await services.GetRequiredService<ContentIntelligence.Core.IAnalyticsSiteNames>().GetUrlsAsync();
+
+        Assert.Equal(new Dictionary<string, string> { ["5"] = "https://www.example.com", ["7"] = "https://webshop.example.com/" }, urls);
+    }
 }

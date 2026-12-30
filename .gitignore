@@ -87,3 +87,6 @@ obj/
 
 # ── Claude Code (local overrides only — project config is committed) ──────────
 .claude/settings.local.json
+
+# Packages built for a manual check (US-1374 Mark check list)
+artifacts/

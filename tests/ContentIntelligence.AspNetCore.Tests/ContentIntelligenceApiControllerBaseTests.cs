@@ -786,7 +786,7 @@ public class ContentIntelligenceApiControllerBaseTests
         // /a halved and /d lost all its visits (NeedsAttention, most visits first); /c bounces 14.5 points
         // above the site's 25.5% (Watch). /b is steady and /e has too few visits: not listed, but covered.
         Assert.Equal(
-            """{"covered":5,"pages":[""" +
+            """{"covered":5,"leftOut":0,"pages":[""" +
             """{"url":"/a","visits":100,"previousVisits":200,"editUrl":"/edit/a","status":{"level":"needsAttention","reasons":[{"code":"visits-down","level":"needsAttention","text":"Visits down 50% vs the previous 30 days."}]}},""" +
             """{"url":"/d","visits":0,"previousVisits":80,"editUrl":"/edit/d","status":{"level":"needsAttention","reasons":[{"code":"visits-down","level":"needsAttention","text":"Visits down 100% vs the previous 30 days."}]}},""" +
             """{"url":"/c","visits":100,"previousVisits":100,"editUrl":"/edit/c","status":{"level":"watch","reasons":[{"code":"bounce-rate","level":"watch","text":"Bounce rate 40% is 14.5 points above the site\u0027s 25.5%."},{"code":"visits-steady","level":"healthy","text":"Visits steady vs the previous 30 days (\u002B0%)."}]}}""" +
@@ -829,7 +829,7 @@ public class ContentIntelligenceApiControllerBaseTests
 
         var json = Json(await new TestController(provider).GetAttention(AnalyticsPeriod.Last30Days, count: 2));
 
-        Assert.StartsWith("""{"covered":3,"pages":[{"url":"/x","visits":50,"previousVisits":100,""", json);
+        Assert.StartsWith("""{"covered":3,"leftOut":0,"pages":[{"url":"/x","visits":50,"previousVisits":100,""", json);
         Assert.Contains("Visits down 50% vs the previous 30 days.", json);
     }
 
@@ -841,7 +841,7 @@ public class ContentIntelligenceApiControllerBaseTests
         var result = await new TestController(provider).GetAttention(AnalyticsPeriod.Last7Days);
 
         Assert.IsType<OkObjectResult>(result);
-        Assert.StartsWith("""{"covered":1,"pages":[{"url":"/a","visits":100,"previousVisits":null""", Json(result));
+        Assert.StartsWith("""{"covered":1,"leftOut":0,"pages":[{"url":"/a","visits":100,"previousVisits":null""", Json(result));
     }
 
     [Fact]
