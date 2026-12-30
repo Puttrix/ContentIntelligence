@@ -24,6 +24,15 @@ Tested on Optimizely CMS 13.5 with `Optimizely.Cms.Opal.Tools` 13.4.1 and `EPiSe
 
    It comes with `Optimizely.Cms.Opal.Tools` from Optimizely's NuGet feed, which a CMS 13 site already uses.
 
+   It also needs `Optimizely.Opal.Tools`, which Optimizely publishes on nuget.org rather than on its own feed. If your `nuget.config` uses package source mapping and sends `Optimizely.*` to Optimizely's feed, add this exact id under nuget.org, or the restore fails with NU1101:
+
+   ```xml
+   <packageSource key="nuget.org">
+     <package pattern="*" />
+     <package pattern="Optimizely.Opal.Tools" />
+   </packageSource>
+   ```
+
 2. In `Startup.cs`, register the tools and map them. If the site already has Optimizely's CMS tools for Mark, only the first line is new:
 
    ```csharp
